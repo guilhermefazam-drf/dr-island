@@ -44,6 +44,9 @@ public struct FocusTimer: Codable, Equatable, Sendable {
 
     public var isRunning: Bool { endsAt != nil }
 
+    /// Back at the very start (first focus round, full time, not running): «parar» has nothing left to do.
+    public var isStopped: Bool { !isRunning && pausedRemaining == nil && phase == .focus && completedRounds == 0 }
+
     public func duration(of phase: Phase, _ config: Config) -> TimeInterval {
         switch phase {
         case .focus: return TimeInterval(config.focusMinutes * 60)
@@ -77,6 +80,12 @@ public struct FocusTimer: Codable, Equatable, Sendable {
 
     /// Back to the first focus round, stopped.
     public mutating func reset() { self = FocusTimer() }
+
+    /// Runs the current phase again from its full time, keeping the rounds already done.
+    public mutating func restart(now: Date, _ config: Config) {
+        pausedRemaining = nil
+        endsAt = now.addingTimeInterval(duration(of: phase, config))
+    }
 
     /// Jumps to the next phase without counting the current one as finished (focus skipped does not count as a round).
     public mutating func skip(now: Date, _ config: Config) {

@@ -24,6 +24,31 @@ import Testing
         #expect(!timer.isRunning)   // waits for the user unless autoStart
     }
 
+    @Test func restartRunsTheCurrentPhaseFromTheTopKeepingTheRounds() {
+        var timer = FocusTimer()
+        timer.start(now: t0, config)
+        timer.tick(now: t0.addingTimeInterval(25 * 60), config)   // round done, now a short break
+        timer.start(now: t0.addingTimeInterval(25 * 60), config)
+        timer.pause(now: t0.addingTimeInterval(27 * 60), config)
+        let later = t0.addingTimeInterval(40 * 60)
+        timer.restart(now: later, config)
+        #expect(timer.isRunning)
+        #expect(timer.phase == .shortBreak)
+        #expect(timer.completedRounds == 1)
+        #expect(timer.remaining(now: later, config) == 5 * 60)
+    }
+
+    @Test func stoppedOnlyWhenBackAtTheStart() {
+        var timer = FocusTimer()
+        #expect(timer.isStopped)
+        timer.start(now: t0, config)
+        #expect(!timer.isStopped)
+        timer.pause(now: t0.addingTimeInterval(60), config)
+        #expect(!timer.isStopped)   // paused keeps its time: «parar» still has something to do
+        timer.reset()
+        #expect(timer.isStopped)
+    }
+
     @Test func pauseKeepsTheTimeLeft() {
         var timer = FocusTimer()
         timer.start(now: t0, config)

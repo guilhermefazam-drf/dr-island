@@ -20,6 +20,16 @@ struct KPITile: View {
         var color: Color?
     }
 
+    /// A small round button in the tile's header (e.g. the focus timer's pause, restart and stop).
+    struct Control: Identifiable {
+        let symbol: String
+        let help: String
+        var filled = false
+        var enabled = true
+        let action: () -> Void
+        var id: String { symbol }
+    }
+
     struct Model: Identifiable {
         let id: String
         let title: String
@@ -35,6 +45,7 @@ struct KPITile: View {
         var titleInCompact = false
         var tip: String?
         var action: (() -> Void)?
+        var controls: [Control] = []
     }
 
     let model: Model
@@ -67,6 +78,8 @@ struct KPITile: View {
                 SourceTile(icon: model.icon, source: model.source)
                 Text(model.title).font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
                     .foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
+                Spacer(minLength: 4)
+                controls
             }
             .frame(height: CGFloat(metrics.tile))
             Spacer().frame(height: 8)
@@ -108,6 +121,21 @@ struct KPITile: View {
                     + Text(aside.value).fontWeight(.semibold).foregroundStyle(aside.color ?? Color(palette.text)))
                     .font(.system(size: CGFloat(metrics.metaSize)).monospacedDigit())
                     .lineLimit(1)
+            }
+            if !model.controls.isEmpty { Spacer(minLength: 4); controls }
+        }
+    }
+
+    /// The tile's buttons; each takes its own tap, so the tile's `action` does not fire with it.
+    @ViewBuilder private var controls: some View {
+        if !model.controls.isEmpty {
+            HStack(spacing: 4) {
+                ForEach(model.controls) { control in
+                    CircleButton(symbol: control.symbol, size: CGFloat(metrics.tile), filled: control.filled,
+                                 help: control.help, action: control.action)
+                        .disabled(!control.enabled)
+                        .opacity(control.enabled ? 1 : 0.35)
+                }
             }
         }
     }

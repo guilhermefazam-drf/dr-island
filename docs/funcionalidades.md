@@ -266,7 +266,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 | Auto-iniciar | desligado | — |
 
 - Estado puro (`FocusTimer`): fases foco / pausa / pausa longa. Pausar guarda o tempo restante.
-- Saltar uma fase de foco NÃO conta ronda; reset volta à 1ª ronda, parado.
+- Saltar uma fase de foco NÃO conta ronda; reset («Parar») volta à 1ª ronda, parado; reiniciar (`restart`) recomeça a fase atual do tempo todo, a correr, sem mexer nas rondas.
 - A contagem só avança no fim real de foco; após N rondas completas → pausa longa.
 - Estado persistido: sobrevive a reinício e recupera fases que acabaram com a app fechada.
 - O fim de fase avisa pelos canais de aviso (pulso, mini ilha, som, notificação), respeitando Não incomodar.
@@ -382,7 +382,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 
 **Estilo: Camadas ou Bento** (Definições → Aparência → «Tema e tamanho» → «Estilo»; `islandStyle`, default Camadas)
 - **Camadas**: os blocos nas colunas escolhidas em «Layout».
-- **Bento**: em cima, números grandes (`KPITile`): Claude (% da sessão, reinicia em, barra e, à direita, «Semana N%» na cor do limiar, com «Mostrar semana» ligado; o tooltip diz quando a semana reinicia), Pull requests (abertos, teus · a rever, barra dividida), Sprint (dia X / Y dias, tuas · aprovações, progresso) e Foco (tempo, ronda, pontos; clicar começa/pausa). Com 3 colunas juntam-se Jira (tasks, aprovações) e Avisos (eventos de hoje, clicar abre o histórico). A ordem é a do utilizador (modo «Editar»; por omissão a desta lista). 1 coluna: grelha 2×2; 2: uma linha de 4; 3: uma linha de 6. Fontes desligadas saem da faixa. Em Compacto cada número fica numa linha (ícone e valor; o Claude junta «semana N%» à direita).
+- **Bento**: em cima, números grandes (`KPITile`): Claude (% da sessão, reinicia em, barra e, à direita, «Semana N%» na cor do limiar, com «Mostrar semana» ligado; o tooltip diz quando a semana reinicia), Pull requests (abertos, teus · a rever, barra dividida), Sprint (dia X / Y dias, tuas · aprovações, progresso) e Foco (tempo, ronda, pontos; no cabeçalho os botões começar/pausar, «Reiniciar esta fase» e «Parar», estes dois esbatidos com o timer parado no início; também em Compacto, à direita). Com 3 colunas juntam-se Jira (tasks, aprovações) e Avisos (eventos de hoje, clicar abre o histórico). A ordem é a do utilizador (modo «Editar»; por omissão a desta lista). 1 coluna: grelha 2×2; 2: uma linha de 4; 3: uma linha de 6. Fontes desligadas saem da faixa. Em Compacto cada número fica numa linha (ícone e valor; o Claude junta «semana N%» à direita).
 - Por baixo, as listas: os blocos do layout menos os que estão noutro sítio (Claude e Foco nos números, Música no dock, Avisos na faixa com menos de 3 colunas), cada um na coluna e na posição que o utilizador escolheu, como em Camadas (`BentoLayout.listColumns`, DrIslandCore). Uma coluna só com blocos mostrados noutro sítio fica vazia.
 - Faixa de avisos ao fundo (menos de 3 colunas; escondida com o Resumo do dia ativo): os últimos avisos lado a lado (4, ou 2 com 1 coluna), com origem e há quanto tempo; em Compacto, uma linha com o último.
 - Música no dock, quando há algo a tocar: capa, título, «a tocar» e play/pausa.

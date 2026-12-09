@@ -452,7 +452,12 @@ struct IslandView: View {
                          value: String(format: "%d:%02d", remaining / 60, remaining % 60),
                          detail: detail + (timer.isRunning ? "" : " · em pausa"),
                          gauge: .dots(total: total, done: done, Color(p.green)),
-                         tip: timer.isRunning ? "Pausar" : "Começar", action: { focusStore.toggle() })
+                         controls: [
+                            .init(symbol: timer.isRunning ? "pause.fill" : "play.fill", help: timer.isRunning ? "Pausar" : "Começar",
+                                  filled: true) { focusStore.toggle() },
+                            .init(symbol: "arrow.counterclockwise", help: "Reiniciar esta fase", enabled: !timer.isStopped) { focusStore.restart() },
+                            .init(symbol: "stop.fill", help: "Parar", enabled: !timer.isStopped) { focusStore.reset() },
+                         ])
         case .jira:
             return .init(id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
                          value: "\(jiraStore.tasks.count)", unit: "tasks", detail: "\(approvalCount) aprovações")

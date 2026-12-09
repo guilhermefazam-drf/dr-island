@@ -27,6 +27,7 @@ final class FocusStore {
 
     func skip() { timer.skip(now: Date(), config); changed() }
     func reset() { timer.reset(); changed() }
+    func restart() { timer.restart(now: Date(), config); changed() }
 
     private func changed() { save(); schedule() }
 
