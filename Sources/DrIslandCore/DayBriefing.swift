@@ -51,14 +51,19 @@ public enum DayBriefing {
             .joined(separator: " · ")
     }
 
-    /// The briefing opens by itself only when something happened: right after the app starts or the Mac wakes (what
-    /// changed since the island was last seen), and otherwise at most once per calendar day, from `autoFromHour`.
-    public static func shouldAutoShow(lastShown: Date?, pending: Int, now: Date, afterLaunch: Bool = false, calendar: Calendar = .current) -> Bool {
-        guard pending > 0 else { return false }
-        if afterLaunch { return true }
-        guard calendar.component(.hour, from: now) >= autoFromHour else { return false }
-        guard let lastShown else { return true }
-        return !calendar.isDate(lastShown, inSameDayAs: now)
+    /// The daily briefing runs once per day, on the first refresh of the day: from `autoFromHour`, when it has not run
+    /// since then and every source (`refreshes`, the last completed reading of each) has read again since then, so what
+    /// changed overnight is already in the log. Relaunches, wakes and later readings never run it a second time.
+    public static func isDailyDue(lastShown: Date?, refreshes: [Date], now: Date, calendar: Calendar = .current) -> Bool {
+        guard let dayStart = calendar.date(bySettingHour: autoFromHour, minute: 0, second: 0, of: now), now >= dayStart else { return false }
+        if let lastShown, lastShown >= dayStart { return false }
+        return !refreshes.isEmpty && refreshes.allSatisfy { $0 >= dayStart }
+    }
+
+    /// Where the daily briefing counts from: the previous day's briefing, so each one lists what changed since the
+    /// other day (and back to the last workday after a weekend); the last 24 hours when there was none.
+    public static func dailySince(lastShown: Date?, now: Date) -> Date {
+        lastShown ?? now.addingTimeInterval(-86_400)
     }
 
     /// "Desde ontem · 18:12", "Desde as 09:30", or the day for older ones.

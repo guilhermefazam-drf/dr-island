@@ -355,8 +355,8 @@ Bloco "Foco" (`showFocus`, default desligado).
 
 **Resumo/briefing**
 - Enquanto o resumo está ativo, o bloco "Avisos recentes" fica escondido (mostraria as mesmas linhas).
-- Digest do que mudou desde a última vez que viste a ilha (`briefingLastSeen`; sem isso, 24h atrás).
-- Anunciado sozinho ~30 s depois de a app arrancar (relançar ou ligar o Mac) e ~60 s depois de o Mac acordar, a qualquer hora, se houver algo novo desde a última vez que viste a ilha. Fora disso abre sozinho no máximo 1×/dia, a partir das 05:00. Sempre só com algo novo e `briefingAuto` ligado (default).
+- Automático (`briefingAuto` ligado, default): exatamente 1×/dia, no primeiro refresh do dia, ou seja, quando o GitHub e o Jira terminaram ambos uma leitura (boa ou falhada) depois das 05:00 de hoje (`.sourceRefreshed` → `DayBriefing.isDailyDue`). Mostra o que mudou desde o resumo automático do dia anterior (`briefingLastShown`; sem isso, 24h atrás), por isso apanha a noite e, à segunda, o fim de semana. Esse primeiro refresh gasta o dia mesmo sem novidades (nesse caso não mostra nada); relançar a app, acordar o Mac ou leituras seguintes não o voltam a abrir até ao dia seguinte.
+- Manual (botão "resumo"): o que mudou desde a última vez que viste a ilha (`briefingLastSeen`; sem isso, 24h atrás).
 - Anunciado na mini ilha ("Resumo do dia: 3 PRs · 2 Jira"); o bloco completo aparece na abertura seguinte até "ok" (marca como visto).
 - Etiquetas: "Desde as 09:30", "Desde ontem · 18:12", "Desde 12 out · 18:12". O botão "resumo" mostra-o manualmente.
 

@@ -19,11 +19,7 @@ enum Briefing {
     /// Where a briefing starts counting: the last time the island was looked at, or a day back when never.
     private static func start(now: Date) -> Date { lastSeen ?? now.addingTimeInterval(-86_400) }
 
-    static func pendingCount(now: Date = Date()) -> Int {
-        DayBriefing.entries(AlertLog.decode(defaults.string(forKey: SettingsKey.alertHistory)), since: start(now: now)).count
-    }
-
-    /// Shows the briefing block (by the button, or by itself in the morning).
+    /// Shows the briefing block from the «resumo» button: what changed since the island was last looked at.
     static func activate(now: Date = Date()) {
         defaults.set(start(now: now).timeIntervalSince1970, forKey: SettingsKey.briefingSince)
         defaults.set(true, forKey: SettingsKey.briefingActive)
@@ -41,20 +37,19 @@ enum Briefing {
         defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingLastSeen)
     }
 
-    /// True when there is something new and the briefing is allowed to open by itself: after a launch or a wake, or
-    /// once a day in the morning.
-    static func shouldOpenByItself(afterLaunch: Bool = false, now: Date = Date()) -> Bool {
-        guard defaults.bool(forKey: SettingsKey.briefingAuto), !isActive else { return false }
-        return DayBriefing.shouldAutoShow(lastShown: lastShown, pending: pendingCount(now: now), now: now, afterLaunch: afterLaunch)
-    }
-
-    /// "3 PRs · 2 Jira" for what the briefing would list, for the mini island.
-    static func summaryText(now: Date = Date()) -> String {
-        DayBriefing.summary(DayBriefing.entries(AlertLog.decode(defaults.string(forKey: SettingsKey.alertHistory)), since: start(now: now)))
-    }
-
-    static func openedByItself(now: Date = Date()) {
+    /// The daily briefing, called whenever a source finishes a reading (`refreshes`: the last completed reading of each).
+    /// On the first refresh of the day it lists what changed since the previous day's briefing and returns the summary
+    /// for the mini island ("3 PRs · 2 Jira"). The day is used up even when nothing changed, so a later reading,
+    /// relaunch or wake never runs it again until tomorrow.
+    static func runDailyIfDue(refreshes: [Date], now: Date = Date()) -> String? {
+        guard defaults.bool(forKey: SettingsKey.briefingAuto),
+              DayBriefing.isDailyDue(lastShown: lastShown, refreshes: refreshes, now: now) else { return nil }
+        let since = DayBriefing.dailySince(lastShown: lastShown, now: now)
         defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingLastShown)
-        activate(now: now)
+        let entries = DayBriefing.entries(AlertLog.decode(defaults.string(forKey: SettingsKey.alertHistory)), since: since)
+        guard !entries.isEmpty else { return nil }
+        defaults.set(since.timeIntervalSince1970, forKey: SettingsKey.briefingSince)
+        defaults.set(true, forKey: SettingsKey.briefingActive)
+        return DayBriefing.summary(entries)
     }
 }

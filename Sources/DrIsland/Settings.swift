@@ -244,6 +244,9 @@ extension Notification.Name {
     static let islandPreviewEffect = Notification.Name("islandPreviewEffect")
     /// Posted by `PullRequestStore` when a reading brought new changes (object: nothing; read `lastChanges`).
     static let prChangesDetected = Notification.Name("prChangesDetected")
+    /// Posted by `PullRequestStore` and `JiraStore` after each reading, good or failed (object: the source's name), so
+    /// the daily briefing runs on the first refresh of the day.
+    static let sourceRefreshed = Notification.Name("sourceRefreshed")
     /// Posted by the settings window to fire a sample alert with the current options.
     static let prAlertTest = Notification.Name("prAlertTest")
     /// Posted when this Mac added to or cleared the alert history, so the backup is updated.

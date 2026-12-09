@@ -64,6 +64,7 @@ final class PullRequestStore {
                 self.inFlight = true
                 let delay = await self.refresh()
                 self.inFlight = false
+                NotificationCenter.default.post(name: .sourceRefreshed, object: "github")
                 try? await Task.sleep(for: .seconds(delay))
             }
         }

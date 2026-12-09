@@ -33,18 +33,29 @@ import Testing
         #expect(DayBriefing.summary([]) == "")
     }
 
-    @Test func autoShowsOncePerDayAfterFiveWhenSomethingHappened() {
-        #expect(DayBriefing.shouldAutoShow(lastShown: nil, pending: 2, now: date(21, 9), calendar: calendar))
-        #expect(DayBriefing.shouldAutoShow(lastShown: date(20, 9), pending: 1, now: date(21, 9), calendar: calendar))
-        #expect(!DayBriefing.shouldAutoShow(lastShown: date(21, 8), pending: 3, now: date(21, 14), calendar: calendar))
-        #expect(!DayBriefing.shouldAutoShow(lastShown: nil, pending: 0, now: date(21, 9), calendar: calendar))
-        #expect(!DayBriefing.shouldAutoShow(lastShown: nil, pending: 4, now: date(21, 3), calendar: calendar))
+    @Test func dueOnTheFirstRefreshOfTheDayFromFive() {
+        // Every source read after five today, and nothing shown yet today.
+        #expect(DayBriefing.isDailyDue(lastShown: nil, refreshes: [date(21, 9), date(21, 9, 1)], now: date(21, 9, 1), calendar: calendar))
+        #expect(DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 5, 30)], now: date(21, 5, 30), calendar: calendar))
+        // Already done today: never again, whatever happens later (relaunch, wake, new alerts).
+        #expect(!DayBriefing.isDailyDue(lastShown: date(21, 8), refreshes: [date(21, 14)], now: date(21, 14), calendar: calendar))
+        // Before five it is still the night before.
+        #expect(!DayBriefing.isDailyDue(lastShown: nil, refreshes: [date(21, 3)], now: date(21, 3), calendar: calendar))
+        // Shown at 02:00 last night does not count as today's.
+        #expect(DayBriefing.isDailyDue(lastShown: date(21, 2), refreshes: [date(21, 6)], now: date(21, 6), calendar: calendar))
     }
 
-    @Test func afterLaunchShowsWhateverChangedAtAnyHour() {
-        // Already shown today and before five: a launch or a wake still announces what changed since the last look.
-        #expect(DayBriefing.shouldAutoShow(lastShown: date(21, 2), pending: 1, now: date(21, 3), afterLaunch: true, calendar: calendar))
-        #expect(!DayBriefing.shouldAutoShow(lastShown: nil, pending: 0, now: date(21, 9), afterLaunch: true, calendar: calendar))
+    @Test func waitsUntilEverySourceHasReadToday() {
+        // One source still holds a reading from yesterday (or from before five): today's picture is not complete yet.
+        #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 9), date(20, 23)], now: date(21, 9), calendar: calendar))
+        #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 9), date(21, 4, 59)], now: date(21, 9), calendar: calendar))
+        #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [], now: date(21, 9), calendar: calendar))
+    }
+
+    @Test func dailyWindowStartsAtThePreviousDaysBriefing() {
+        #expect(DayBriefing.dailySince(lastShown: date(20, 9, 15), now: date(21, 9)) == date(20, 9, 15))
+        // Never shown: the last 24 hours.
+        #expect(DayBriefing.dailySince(lastShown: nil, now: date(21, 9)) == date(20, 9))
     }
 
     @Test func sinceLabelNamesTodayYesterdayAndOlder() {

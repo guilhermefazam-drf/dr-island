@@ -35,7 +35,7 @@ struct ContentPage: View {
                 ToggleRow("Dono nas linhas", detail: "Uma marca no fim de cada PR e task com as iniciais do autor ou do responsável; nas tuas não aparece nada.", isOn: $showOwner)
                 ToggleRow("Sprint", detail: "No topo do card Jira: nome, datas e uma barra com o tempo decorrido da sprint ativa. Só aparece com o Jira ligado e uma sprint ativa.", isOn: $showSprint)
                 ToggleRow("Linha do tempo", detail: "Um gráfico de linha com os eventos de hoje por hora, com os botões «resumo» e «detalhes» (página Dia). Só mostra o que a ilha já regista (PRs e Jira).", isOn: $showTimeline)
-                ToggleRow("Resumo do dia automático", detail: "De manhã, uma vez por dia, a ilha abre sozinha a dizer o que mudou desde a última vez que a viste. Também podes pedi-lo no botão «resumo» da linha do tempo.", isOn: $briefingAuto)
+                ToggleRow("Resumo do dia automático", detail: "Uma vez por dia, no primeiro refresh do dia (a partir das 05:00), a ilha anuncia o que mudou desde o dia anterior. Também podes pedi-lo no botão «resumo» da linha do tempo, com o que mudou desde a última vez que viste a ilha.", isOn: $briefingAuto)
             }
             Section("Extras") {
                 ToggleRow("Leitor de música", detail: "O que está a tocar (Spotify, Música, Brave, Safari…) com os botões de controlo. Só aparece quando há uma faixa. Para o Spotify e a Música, o macOS pede permissão de Automação; para controlar o Brave, o Safari e outras apps (pausar, saltar), pede permissão de Acessibilidade na primeira vez que clicares num botão.", isOn: $showMusic)

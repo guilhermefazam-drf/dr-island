@@ -15,7 +15,9 @@ final class IslandController {
     private let openSettings: () -> Void
     private var instances: [CGDirectDisplayID: IslandInstance] = [:]
     private var monitors: [Any] = []
-    private var briefingTimer: Timer?
+    /// When each alert source last finished a reading, for the daily briefing.
+    private var lastRefresh: [String: Date] = [:]
+    private static let briefingSources = ["github", "jira"]
 
     init(store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore, focusStore: FocusStore, managementStore: ManagementStore, openSettings: @escaping () -> Void) {
         self.store = store
@@ -60,17 +62,15 @@ final class IslandController {
                 self?.instances.values.forEach { $0.peek(changes) }
             }
         }
-        // The briefing: what changed since the island was last seen, announced a little after launch and after the Mac
-        // wakes (the stores need a moment to catch up); otherwise once a day in the morning, checked every 5 min.
-        checkBriefing(after: 30, afterLaunch: true)
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkBriefing(after: 60, afterLaunch: true) }
-        }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.screensDidWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.checkBriefing(after: 60) }
-        }
-        briefingTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.openBriefingIfDue() }
+        // The daily briefing: what changed since the previous day, once a day, on the first refresh of the day (once
+        // GitHub and Jira have both finished a reading, so what changed overnight is already in the log).
+        NotificationCenter.default.addObserver(forName: .sourceRefreshed, object: nil, queue: .main) { [weak self] note in
+            let source = note.object as? String
+            MainActor.assumeIsolated {
+                guard let self, let source else { return }
+                self.lastRefresh[source] = Date()
+                self.openBriefingIfDue()
+            }
         }
         NotificationCenter.default.addObserver(forName: .islandHotKey, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
@@ -105,20 +105,12 @@ final class IslandController {
         return target.scroll(event, at: point)
     }
 
-    /// The stores need a moment to catch up after launch or a wake before the briefing has anything to say.
-    private func checkBriefing(after seconds: Double, afterLaunch: Bool = false) {
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(seconds))
-            self?.openBriefingIfDue(afterLaunch: afterLaunch)
-        }
-    }
-
-    private func openBriefingIfDue(afterLaunch: Bool = false) {
-        guard Briefing.shouldOpenByItself(afterLaunch: afterLaunch) else { return }
+    private func openBriefingIfDue() {
+        // Both alert sources must have read: the first to finish alone would leave the other's overnight changes out.
+        guard Self.briefingSources.allSatisfy({ lastRefresh[$0] != nil }) else { return }
         let point = NSEvent.mouseLocation
-        guard let target = instances.values.first(where: { $0.containsMouse(point) }) ?? instances.values.first else { return }
-        let summary = Briefing.summaryText()
-        Briefing.openedByItself()
+        guard let target = instances.values.first(where: { $0.containsMouse(point) }) ?? instances.values.first,
+              let summary = Briefing.runDailyIfDue(refreshes: Self.briefingSources.compactMap { lastRefresh[$0] }) else { return }
         // The mini island announces it; the full block waits for the next time the island is opened.
         target.peek([PRChange(prID: "briefing", ref: "Resumo", title: summary, kind: .briefing)])
     }

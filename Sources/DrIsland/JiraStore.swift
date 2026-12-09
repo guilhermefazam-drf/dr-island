@@ -72,6 +72,7 @@ final class JiraStore {
                 self.inFlight = true
                 let delay = await self.refresh()
                 self.inFlight = false
+                NotificationCenter.default.post(name: .sourceRefreshed, object: "jira")
                 try? await Task.sleep(for: .seconds(delay))
             }
         }
