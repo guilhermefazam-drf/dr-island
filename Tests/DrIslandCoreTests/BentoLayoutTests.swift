@@ -36,21 +36,27 @@ import Testing
         #expect(BentoLayout.kpiRows(count: 0, columns: 2) == 0)
     }
 
-    @Test func blocksShownElsewhereLeaveTheLists() {
-        let two = IslandLayoutConfig.twoColumns
-        let lists = BentoLayout.listBlocks(two)
-        #expect(!lists.contains(.claude)); #expect(!lists.contains(.focus)); #expect(!lists.contains(.music))
-        #expect(!lists.contains(.alerts))
-        #expect(lists.contains(.pullRequests)); #expect(lists.contains(.history))
-        // With three columns the alerts are a column card again.
-        #expect(BentoLayout.listBlocks(.threeColumns).contains(.alerts))
+    @Test func listsKeepTheUsersColumnsMinusBlocksShownElsewhere() {
+        // twoColumns: [briefing, claude, focus, music, history, alerts] | [pullRequests, sprint, backlog, jira, timeline]
+        #expect(BentoLayout.listColumns(.twoColumns) == [[.briefing, .history], [.pullRequests, .sprint, .backlog, .jira, .timeline]])
+        // With three columns the alerts are a column card again, in the column the user put them.
+        #expect(BentoLayout.listColumns(.threeColumns) == [[.briefing, .history], [.pullRequests, .sprint, .backlog, .jira], [.timeline, .alerts]])
     }
 
-    @Test func distributeBalancesAndKeepsOrder() {
-        let h: [IslandBlock: Double] = [.pullRequests: 200, .sprint: 300, .jira: 150, .backlog: 100, .history: 80]
-        let cols = BentoLayout.distribute([.pullRequests, .sprint, .jira, .backlog, .history], columns: 2, gap: 10) { h[$0]! }
-        #expect(cols == [[.pullRequests, .jira, .history], [.sprint, .backlog]])
-        #expect(BentoLayout.distribute([.jira], columns: 3, gap: 10) { _ in 1 } == [[.jira], [], []])
-        #expect(BentoLayout.distribute([.jira, .sprint], columns: 1, gap: 10) { _ in 1 } == [[.jira, .sprint]])
+    @Test func numbersFollowTheUsersOrder() {
+        let all = Set(BentoLayout.KPI.allCases)
+        let order: [BentoLayout.KPI] = [.jira, .focus, .alerts, .claude, .sprint, .pullRequests]
+        #expect(BentoLayout.kpis(columns: 3, available: all, order: order) == order)
+        #expect(BentoLayout.kpis(columns: 2, available: all, order: order) == [.focus, .claude, .sprint, .pullRequests])
+        #expect(BentoLayout.kpis(columns: 2, available: [.sprint, .focus], order: order) == [.focus, .sprint])
+    }
+
+    @Test func reorderingASubsetLeavesHiddenNumbersInPlace() {
+        let order: [BentoLayout.KPI] = [.claude, .jira, .pullRequests, .sprint, .alerts, .focus]
+        let subset: [BentoLayout.KPI] = [.claude, .pullRequests, .sprint, .focus]   // two columns
+        // Focus to the front: Jira and alerts keep their slots (1 and 4).
+        #expect(BentoLayout.reordering(order, subset: subset, moving: .focus, to: 0) == [.focus, .jira, .claude, .pullRequests, .alerts, .sprint])
+        #expect(BentoLayout.reordering(order, subset: subset, moving: .claude, to: 99) == [.pullRequests, .jira, .sprint, .focus, .alerts, .claude])
+        #expect(BentoLayout.reordering(order, subset: subset, moving: .jira, to: 0) == order)   // not in the subset
     }
 }

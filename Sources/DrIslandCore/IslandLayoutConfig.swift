@@ -47,15 +47,30 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     public private(set) var columns: [[IslandBlock]]
     /// Width added to every column on top of the default, so a layout can have wider (or, below zero, narrower) columns.
     public private(set) var extraColumnWidth: Double
+    /// Bento's numbers on top, in the user's order (every one exactly once; which of them show depends on the column
+    /// count and the sources that are on, see `BentoLayout.kpis`).
+    public private(set) var kpiOrder: [BentoLayout.KPI]
 
-    public init(columns: [[IslandBlock]], extraColumnWidth: Double = 0) {
+    public init(columns: [[IslandBlock]], extraColumnWidth: Double = 0, kpiOrder: [BentoLayout.KPI] = BentoLayout.KPI.allCases) {
         self.columns = columns
         self.extraColumnWidth = min(max(extraColumnWidth, -60), Self.maxExtraColumnWidth)
+        var seen = Set<BentoLayout.KPI>()
+        let kept = kpiOrder.filter { seen.insert($0).inserted }
+        self.kpiOrder = kept + BentoLayout.KPI.allCases.filter { !seen.contains($0) }
         normalize()
     }
 
+    /// The same layout with other columns (the width and the numbers' order are kept).
+    private func with(columns: [[IslandBlock]]) -> IslandLayoutConfig {
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: kpiOrder)
+    }
+
     public func withExtraColumnWidth(_ extra: Double) -> IslandLayoutConfig {
-        IslandLayoutConfig(columns: columns, extraColumnWidth: extra)
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extra, kpiOrder: kpiOrder)
+    }
+
+    public func withKPIOrder(_ order: [BentoLayout.KPI]) -> IslandLayoutConfig {
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: order)
     }
 
     public static let vertical = IslandLayoutConfig(columns: [[.briefing, .claude, .pullRequests, .sprint, .backlog, .jira, .focus, .history, .music, .timeline, .alerts]])
@@ -113,7 +128,7 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
         guard columns.indices.contains(target) else { return self }
         var copy = columns.map { $0.filter { $0 != block } }
         copy[target].append(block)
-        return IslandLayoutConfig(columns: copy, extraColumnWidth: extraColumnWidth)
+        return with(columns: copy)
     }
 
     /// Moves a block one place up (-1) or down (+1) inside its column.
@@ -124,7 +139,16 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
         let target = index + offset
         guard copy[c].indices.contains(target) else { return self }
         copy[c].swapAt(index, target)
-        return IslandLayoutConfig(columns: copy, extraColumnWidth: extraColumnWidth)
+        return with(columns: copy)
+    }
+
+    /// Moves a block to `index` of `column` (counted after taking the block out, clamped to the column); an invalid
+    /// column leaves the layout as it is. Used by the island's «Editar» mode when a tile is dropped.
+    public func inserting(_ block: IslandBlock, column target: Int, at index: Int) -> IslandLayoutConfig {
+        guard columns.indices.contains(target) else { return self }
+        var copy = columns.map { $0.filter { $0 != block } }
+        copy[target].insert(block, at: min(max(index, 0), copy[target].count))
+        return with(columns: copy)
     }
 
     /// Changes the number of columns: removed columns hand their blocks to the last one kept; new columns start empty.
@@ -138,7 +162,7 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
         } else {
             while copy.count < n { copy.append([]) }
         }
-        return IslandLayoutConfig(columns: copy, extraColumnWidth: extraColumnWidth)
+        return with(columns: copy)
     }
 
     public static func decode(_ json: String?) -> IslandLayoutConfig {
@@ -156,11 +180,13 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     }
 
     // Decoding goes through the normalising initialiser, so a hand-edited or older value is repaired.
-    private enum CodingKeys: String, CodingKey { case columns, extraColumnWidth }
+    private enum CodingKeys: String, CodingKey { case columns, extraColumnWidth, kpiOrder }
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let raw = try container.decode([[String]].self, forKey: .columns)
         let extra = try container.decodeIfPresent(Double.self, forKey: .extraColumnWidth) ?? 0
-        self.init(columns: raw.map { $0.compactMap(Self.block(named:)) }, extraColumnWidth: extra)
+        // Unknown names (from a newer version) are dropped; a layout saved before the order existed gets the default.
+        let order = (try container.decodeIfPresent([String].self, forKey: .kpiOrder) ?? []).compactMap(BentoLayout.KPI.init(rawValue:))
+        self.init(columns: raw.map { $0.compactMap(Self.block(named:)) }, extraColumnWidth: extra, kpiOrder: order)
     }
 }

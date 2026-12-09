@@ -90,4 +90,42 @@ import Testing
         #expect(old.columns[0].prefix(3) == [.claude, .jira, .music])
         #expect(old.columns.flatMap { $0 }.count == IslandBlock.allCases.count)
     }
+
+    @Test func insertingWithinColumn() {
+        let first: [IslandBlock] = [.claude, .pullRequests, .sprint]
+        let l = IslandLayoutConfig(columns: [first, IslandBlock.allCases.filter { !first.contains($0) }])
+        #expect(l.inserting(.claude, column: 0, at: 2).columns[0] == [.pullRequests, .sprint, .claude])
+        #expect(l.inserting(.sprint, column: 0, at: 0).columns[0] == [.sprint, .claude, .pullRequests])
+    }
+
+    @Test func insertingAtOwnPlaceIsNoOp() {
+        let l = IslandLayoutConfig.twoColumns
+        let block = l.columns[0][2]
+        #expect(l.inserting(block, column: 0, at: 2) == l)
+    }
+
+    @Test func insertingAcrossColumns() {
+        let l = IslandLayoutConfig.twoColumns.withExtraColumnWidth(40)
+        let moved = l.inserting(.music, column: 1, at: 1)
+        #expect(moved.columns[1][1] == .music)
+        #expect(!moved.columns[0].contains(.music))
+        #expect(moved.extraColumnWidth == 40)
+    }
+
+    @Test func insertingClampsIndexAndRejectsBadColumn() {
+        let l = IslandLayoutConfig.twoColumns
+        #expect(l.inserting(.claude, column: 1, at: 99).columns[1].last == .claude)
+        #expect(l.inserting(.claude, column: 1, at: -5).columns[1].first == .claude)
+        #expect(l.inserting(.claude, column: 2, at: 0) == l)
+    }
+
+    @Test func kpiOrderIsNormalisedKeptAndEncoded() {
+        let l = IslandLayoutConfig.twoColumns.withKPIOrder([.focus, .focus, .jira]).withExtraColumnWidth(20)
+        #expect(l.kpiOrder == [.focus, .jira, .claude, .pullRequests, .sprint, .alerts])
+        #expect(IslandLayoutConfig.decode(l.encoded()) == l)
+        #expect(l.inserting(.music, column: 1, at: 0).kpiOrder == l.kpiOrder)
+        #expect(l.resized(to: 3).kpiOrder == l.kpiOrder)
+        #expect(IslandLayoutConfig.decode(#"{"columns":[["claude"]]}"#).kpiOrder == BentoLayout.KPI.allCases)
+        #expect(IslandLayoutConfig.decode(#"{"columns":[["claude"]],"kpiOrder":["alerts","nope"]}"#).kpiOrder.first == .alerts)
+    }
 }

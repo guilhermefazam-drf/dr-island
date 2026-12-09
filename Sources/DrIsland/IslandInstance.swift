@@ -114,6 +114,8 @@ final class IslandInstance {
         if ProcessInfo.processInfo.environment["DR_ISLAND_COLLAPSED"] == nil {
             setExpanded(true, reason: "snapshot")
             pinned = true   // the real pointer must not close it before the snapshot
+            // `DR_ISLAND_EDIT=1` renders the «Editar» mode's tiles instead of the cards.
+            if ProcessInfo.processInfo.environment["DR_ISLAND_EDIT"] == "1" { state.editingLayout = true }
         }
         // `DR_ISLAND_PAGE=management` renders the «Gestão» page instead, after giving Jira time to answer.
         let showsManagement = ProcessInfo.processInfo.environment["DR_ISLAND_PAGE"] == "management"
@@ -141,7 +143,7 @@ final class IslandInstance {
 
     /// A scroll event over this island: a horizontal two-finger swipe turns the page. True when the event was consumed.
     func scroll(_ event: NSEvent, at point: CGPoint) -> Bool {
-        guard Settings.showManagement, state.expanded, !previewing, expandedRect.contains(point) else { return false }
+        guard Settings.showManagement, state.expanded, !state.editingLayout, !previewing, expandedRect.contains(point) else { return false }
         return swiper.handle(event, state: state, width: state.visibleWidth) { [weak state] in state?.go(to: $0) }
     }
 
@@ -149,6 +151,7 @@ final class IslandInstance {
         guard !previewing else { return }
         if state.expanded {
             pinned = false
+            state.editingLayout = false
             setExpanded(false, reason: "atalho")
         } else {
             setExpanded(true, reason: "atalho")
@@ -252,7 +255,7 @@ final class IslandInstance {
         // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
         panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
         if state.expanded {
-            if pinned || expandedRect.contains(point) || hotRect.contains(point) { cancelCollapse() } else { scheduleCollapse() }
+            if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) { cancelCollapse() } else { scheduleCollapse() }
         } else if hotRect.contains(point) {
             setExpanded(true, reason: "hover")
         }
@@ -275,7 +278,7 @@ final class IslandInstance {
                 guard let self else { return }
                 self.collapseWork = nil
                 let point = NSEvent.mouseLocation
-                if !self.expandedRect.contains(point), !self.hotRect.contains(point) { self.setExpanded(false, reason: "rato-fora") }
+                if !self.state.editingLayout, !self.expandedRect.contains(point), !self.hotRect.contains(point) { self.setExpanded(false, reason: "rato-fora") }
             }
         }
         collapseWork = work
@@ -290,7 +293,7 @@ final class IslandInstance {
     private func setExpanded(_ expanded: Bool, reason: String) {
         guard state.expanded != expanded else { return }
         logTransition(expanded, reason: reason)
-        if !expanded { pinned = false; briefingPinned = false; Briefing.markSeen() }
+        if !expanded { pinned = false; briefingPinned = false; state.editingLayout = false; Briefing.markSeen() }
         cancelCollapse()
         if expanded { peekWork?.cancel(); state.peek = [] }
         state.expanded = expanded

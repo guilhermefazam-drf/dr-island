@@ -387,14 +387,24 @@ struct IslandView: View {
 
     private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
 
-    private func kpiModels(now: Date) -> [KPITile.Model] {
+    /// The numbers whose source is on (and, for the sprint, has one).
+    private var kpiAvailable: Set<BentoLayout.KPI> {
         var available: Set<BentoLayout.KPI> = [.claude]
         if prStore.status != .disabled { available.insert(.pullRequests) }
         if showSprint, jiraStore.status != .disabled, !sprintSections.isEmpty { available.insert(.sprint) }
         if showFocus { available.insert(.focus) }
         if jiraStore.status != .disabled { available.insert(.jira) }
         if showAlertsBlock { available.insert(.alerts) }
-        return BentoLayout.kpis(columns: layout.columnCount, available: available).map { kpiModel($0, now: now) }
+        return available
+    }
+
+    private func kpiModels(now: Date) -> [KPITile.Model] {
+        BentoLayout.kpis(columns: layout.columnCount, available: kpiAvailable, order: layout.kpiOrder).map { kpiModel($0, now: now) }
+    }
+
+    /// The numbers the «Editar» mode lets the user order: every one shown at this column count, even if its source is off.
+    private var editableKPIs: [BentoLayout.KPI] {
+        isBento ? BentoLayout.kpis(columns: layout.columnCount, available: Set(BentoLayout.KPI.allCases), order: layout.kpiOrder) : []
     }
 
     private func kpiModel(_ kpi: BentoLayout.KPI, now: Date) -> KPITile.Model {
@@ -495,7 +505,13 @@ struct IslandView: View {
 
     // MARK: Layout (columns of blocks)
 
+    /// «Editar» changes made while a debug override (`DR_ISLAND_COLUMNS`, `DR_ISLAND_DEMO`) is on: kept for this run
+    /// only, so a test run never rewrites the user's saved layout.
+    @State private var sessionLayout: IslandLayoutConfig?
+    private var savesLayout: Bool { IslandOverrides.columns == nil && !DemoData.isOn }
+
     private var layout: IslandLayoutConfig {
+        if let sessionLayout { return sessionLayout }
         let saved = IslandLayoutConfig.decode(layoutJSON)
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
@@ -563,6 +579,25 @@ struct IslandView: View {
         }
     }
 
+    /// Switched on in Settings (or, for the Jira cards, Jira connected): an «Editar» tile that is off shows «desligado».
+    private func isEnabled(_ block: IslandBlock) -> Bool {
+        switch block {
+        case .sprint: return showSprint && jiraStore.status != .disabled
+        case .backlog: return showBacklog && jiraStore.status != .disabled
+        case .jira: return jiraStore.status != .disabled
+        case .focus: return showFocus
+        case .history: return showHistory
+        case .timeline: return showTimeline
+        case .alerts: return showAlertsBlock
+        case .claude, .pullRequests, .music, .briefing: return true
+        }
+    }
+
+    private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
+        LayoutEditing.tileState(enabled: isEnabled(block), shown: isVisible(block),
+                                heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount))
+    }
+
     private func height(of block: IslandBlock) -> CGFloat {
         let m = islandMetrics
         func card(_ content: CGFloat) -> CGFloat { CGFloat(m.card(Double(content))) }
@@ -587,12 +622,9 @@ struct IslandView: View {
         }
     }
 
-    /// Camadas: the user's columns as they are. Bento: the blocks not shown elsewhere, spread over the columns so
-    /// they end up about the same height.
+    /// The user's columns as they are; Bento leaves out the blocks it shows elsewhere (numbers, dock, events strip).
     private var visibleColumns: [[IslandBlock]] {
-        guard isBento else { return layout.columns.map { $0.filter(isVisible) } }
-        return BentoLayout.distribute(BentoLayout.listBlocks(layout).filter(isVisible), columns: layout.columnCount,
-                                      gap: islandMetrics.sectionSpacing) { Double(height(of: $0)) }
+        (isBento ? BentoLayout.listColumns(layout) : layout.columns).map { $0.filter(isVisible) }
     }
 
     private func naturalHeight(of column: [IslandBlock]) -> CGFloat {
@@ -619,6 +651,7 @@ struct IslandView: View {
     /// The overview page's height; the «Gestão» page has its own, and the island glides between the two with the swipe.
     private var overviewHeight: CGFloat {
         let top = metrics.height + 6, bottom: CGFloat = 10
+        if state.editingLayout { return top + LayoutEditor.height(layout: layout, metrics: islandMetrics, highlights: !editableKPIs.isEmpty) + bottom }
         return top + kpiExtra + columnsHeight + stripExtra + dockExtra + bottom
     }
 
@@ -1015,9 +1048,15 @@ struct IslandView: View {
                     .clipShape(shape)
             }
             .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }   // fixed: it stays on both pages
-            .overlay(alignment: .topTrailing) { HStack(alignment: .top, spacing: 2) { liveBadge; managementButton; restartButton; gearButton } }
+            .overlay(alignment: .topTrailing) { HStack(alignment: .top, spacing: 2) {
+                liveBadge
+                if !state.editingLayout { managementButton }
+                if state.page == .overview { editButton }
+                refreshButton
+                gearButton
+            } }
             .overlay(alignment: .bottom) {
-                if showManagement {
+                if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }
                         .opacity(showContent ? 1 : 0)
                         .allowsHitTesting(showContent)
@@ -1079,13 +1118,41 @@ struct IslandView: View {
         .allowsHitTesting(showContent)
     }
 
-    private var restartButton: some View {
-        Button(action: { ErrorLog.relaunch() }) {
+    /// Enters and leaves the «Editar» mode, where the blocks become tiles that are dragged to a new place.
+    private var editButton: some View {
+        let editing = state.editingLayout
+        return Button(action: {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.9)) { state.editingLayout.toggle() }
+        }) {
+            Group {
+                if editing {
+                    Text("Concluído").font(.system(size: 11, weight: .semibold)).foregroundStyle(Color(notchPalette.accent))
+                        .padding(.horizontal, 8)
+                } else {
+                    Image(systemName: "pencil").font(.system(size: 12, weight: .medium)).foregroundStyle(headerInk.opacity(0.65))
+                        .frame(width: 24)
+                }
+            }
+            .frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 7).fill(editing ? Color(notchPalette.accent).opacity(0.18) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .islandTip(editing ? "Terminar a edição" : "Editar layout")
+        .padding(.top, (metrics.height - 24) / 2)
+        .scaleEffect(showContent || reduceMotion ? 1 : 0.5)
+        .opacity(showContent ? 1 : 0)
+        .allowsHitTesting(showContent)
+    }
+
+    /// Same as «Atualizar agora» (⌘R) in the menu bar; restarting the app stays in that menu.
+    private var refreshButton: some View {
+        Button(action: { store.refreshNow(); prStore.refreshNow(); jiraStore.refreshNow() }) {
             Image(systemName: "arrow.clockwise").font(.system(size: 12)).foregroundStyle(headerInk.opacity(0.65))
                 .frame(width: 24, height: 24).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .islandTip("Reiniciar o Dr Island")
+        .islandTip("Atualizar agora")
         .padding(.top, (metrics.height - 24) / 2)
         .scaleEffect(showContent || reduceMotion ? 1 : 0.5)
         .opacity(showContent ? 1 : 0)
@@ -1201,36 +1268,12 @@ struct IslandView: View {
 
     private var details: some View {
         VStack(spacing: CGFloat(islandMetrics.sectionSpacing)) {
-            if kpiRows > 0 { kpiGrid }
-            HStack(alignment: .top, spacing: columnGap) {
-                ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
-                            ForEach(column, id: \.self) { block in
-                                blockView(block)
-                                    .environment(\.listKeyCharacters, keyCharacters(for: block))
-                            }
-                        }
-                        .frame(width: columnWidth, alignment: .topLeading)
-                        // Room to scroll the last card above the fade (only when the column overflows).
-                        .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
-                    }
-                    .defaultScrollAnchor(.top)   // a column that grows while open keeps its top in view
-                    .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
-                    .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
-                    .environment(\.islandColumnWidth, columnWidth)
-                }
-            }
-            .frame(height: columnsHeight, alignment: .top)
-            if showsEventStrip {
-                BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
-            }
-            if bottomRowHeight > 0 {
-                ZStack {
-                    if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
-                    brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .frame(height: bottomRowHeight)
+            if state.editingLayout {
+                let available = kpiAvailable
+                LayoutEditor(layout: layout, columnWidth: columnWidth, columnGap: columnGap,
+                             state: tileState, highlights: editableKPIs, highlightEnabled: { available.contains($0) }, save: { if savesLayout { layoutJSON = $0.encoded() } else { sessionLayout = $0 } })
+            } else {
+                overviewContent
             }
         }
         .padding(.horizontal, Self.sidePadding)
@@ -1239,6 +1282,41 @@ struct IslandView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .preferredColorScheme(islandPalette.isLight ? .light : .dark)
         .foregroundStyle(Color(islandPalette.text))
+    }
+
+    /// The overview's cards: the Bento numbers, the columns, the events strip and the dock row.
+    @ViewBuilder private var overviewContent: some View {
+        if kpiRows > 0 { kpiGrid }
+        HStack(alignment: .top, spacing: columnGap) {
+            ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                        ForEach(column, id: \.self) { block in
+                            blockView(block)
+                                .environment(\.listKeyCharacters, keyCharacters(for: block))
+                        }
+                    }
+                    .frame(width: columnWidth, alignment: .topLeading)
+                    // Room to scroll the last card above the fade (only when the column overflows).
+                    .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                }
+                .defaultScrollAnchor(.top)   // a column that grows while open keeps its top in view
+                .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
+                .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
+                .environment(\.islandColumnWidth, columnWidth)
+            }
+        }
+        .frame(height: columnsHeight, alignment: .top)
+        if showsEventStrip {
+            BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
+        }
+        if bottomRowHeight > 0 {
+            ZStack {
+                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .frame(height: bottomRowHeight)
+        }
     }
 
     /// The second page: the manager's burndown, in the same side padding as the overview.

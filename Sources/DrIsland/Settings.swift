@@ -248,6 +248,8 @@ extension Notification.Name {
     static let prAlertTest = Notification.Name("prAlertTest")
     /// Posted when this Mac added to or cleared the alert history, so the backup is updated.
     static let alertHistoryChanged = Notification.Name("alertHistoryChanged")
+    /// Posted when the island leaves its «Editar» mode, so the layout goes to the gist at once.
+    static let settingsEditFinished = Notification.Name("settingsEditFinished")
     static let prConfettiTest = Notification.Name("prConfettiTest")
     static let newSessionTest = Notification.Name("newSessionTest")
     /// Asks the open settings window to go to a page (object: the page's raw value).

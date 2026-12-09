@@ -38,6 +38,9 @@ final class HistorySyncStore {
             MainActor.assumeIsolated { self?.scheduleSync() }
         })
         lastSettings = SyncedSettings.values()
+        observers.append(center.addObserver(forName: .settingsEditFinished, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.scheduleSettingsCheck(after: .zero, debounce: false) }
+        })
         observers.append(center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.scheduleSettingsCheck() }
         })
@@ -53,17 +56,22 @@ final class HistorySyncStore {
     func syncNow() { Task { await sync() } }
 
     /// UserDefaults changes all the time (readings, baselines); after a short pause, see whether a synced preference
-    /// changed here and, if so, stamp it and back it up.
-    private func scheduleSettingsCheck() {
+    /// changed here and, if so, stamp it and back it up. `debounce: false` (the island's «Concluído») sends it at once.
+    private func scheduleSettingsCheck(after delay: Duration = .seconds(2), debounce: Bool = true) {
         settingsCheck?.cancel()
         settingsCheck = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: delay)
             guard !Task.isCancelled, let self else { return }
             let now = SyncedSettings.values()
-            guard now != self.lastSettings else { return }
+            guard now != self.lastSettings else {
+                // Already stamped by the check after the last drop, but maybe still waiting for its write.
+                if !debounce, self.pending != nil { self.pending?.cancel(); self.pending = nil; await self.sync() }
+                return
+            }
             self.lastSettings = now
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: SettingsKey.settingsChangedAt)
-            if Settings.settingsSyncEnabled && Settings.historySyncMode == .gist { self.scheduleSync() }
+            guard Settings.settingsSyncEnabled && Settings.historySyncMode == .gist else { return }
+            if debounce { self.scheduleSync() } else { self.pending?.cancel(); self.pending = nil; await self.sync() }
         }
     }
 
@@ -73,6 +81,7 @@ final class HistorySyncStore {
         pending = Task { [weak self] in
             try? await Task.sleep(for: Self.debounce)
             guard !Task.isCancelled else { return }
+            self?.pending = nil
             await self?.sync()
         }
     }

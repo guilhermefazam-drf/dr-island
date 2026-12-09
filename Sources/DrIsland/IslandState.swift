@@ -37,6 +37,12 @@ final class IslandState {
     var page: IslandPage = .overview
     var pageProgress: Double = 0
     var isSwiping = false
+    /// «Editar» mode: the blocks are compact tiles that can be dragged. Kept for the session only; while it is set,
+    /// `IslandInstance` keeps the island open and ignores page swipes.
+    var editingLayout = false {
+        // However it ends («Concluído», the island closing, the hotkey), the new layout is backed up at once.
+        didSet { if oldValue && !editingLayout { NotificationCenter.default.post(name: .settingsEditFinished, object: nil) } }
+    }
 
     /// Settles on a page (after a swipe, from the dots or from the sprint card). Reduce Motion cross-fades instead of sliding.
     func go(to target: IslandPage) {
