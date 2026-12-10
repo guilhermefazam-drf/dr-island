@@ -22,7 +22,7 @@ struct AlertsPage: View {
                 ToggleRow("Ponto de novidade", detail: "Um ponto ao lado do notch até abrires a ilha e a fechares.", isOn: $dot)
                 ToggleRow("Destacar a linha", detail: "O item que mudou fica com fundo colorido e uma etiqueta («CI falhou», «novo review»…).", isOn: $row)
                 ToggleRow("Mini ilha", detail: "Desce do notch uns segundos, só com o que mudou. Se estiver ligada, o pulso desenha-se na borda dela.", isOn: $banner)
-                ToggleRow("Confetti", detail: "Uma festa sobre a mini ilha quando um PR é aprovado ou merged. Só aparece com a mini ilha ligada.", isOn: $confetti)
+                ToggleRow("Celebrações", detail: "Confetti sobre a mini ilha quando um PR fica aprovado ou é merged, e, quando alguém aprova um PR teu, um brilho verde à volta da mini ilha com o avatar de quem aprovou. Só aparecem com a mini ilha ligada.", isOn: $confetti)
                 ToggleRow("Notificação do macOS", detail: "Pede permissão na primeira vez.", isOn: $notification)
                 ToggleRow("Som", detail: "Um som curto, diferente para falhas, sucessos e novidades.", isOn: $sound)
             } header: {
@@ -33,6 +33,7 @@ struct AlertsPage: View {
             Section {
                 Button("Testar avisos") { NotificationCenter.default.post(name: .prAlertTest, object: nil) }
                 Button("Testar confetti") { NotificationCenter.default.post(name: .prConfettiTest, object: nil) }
+                Button("Testar aprovação de review") { NotificationCenter.default.post(name: .prAlertTest, object: PRChange.Kind.reviewApproved.rawValue) }
             }
             Section {
                 ToggleRow("Silenciar agora", detail: "Desliga o som e as notificações até o desmarcares (também no menu da barra). O resto dos avisos continua.", isOn: $muted)

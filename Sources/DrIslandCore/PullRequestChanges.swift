@@ -16,8 +16,11 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
     public var title: String?
     /// Initials of who opened it, `nil` for the user's own PRs (and when stored by an older version).
     public var authorInitials: String?
+    /// Who approved it so far (lowercased logins); `nil` when unknown or stored by an older version, so no alert fires.
+    public var approvers: [String]?
 
     public init(_ pr: PullRequest) {
+        approvers = pr.approvers?.map { $0.lowercased() }
         id = pr.id
         title = pr.title
         authorInitials = Owner.label(name: pr.author, isMine: pr.isMine)
@@ -29,6 +32,8 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
 public struct PRChange: Codable, Equatable, Identifiable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case reviewRequested, ciStarted, ciFailed, ciPassed, approved, changesRequested, conflicts, left
+        /// Someone approved one of the user's PRs; `title` holds who. `approved` is the whole approval bar being met.
+        case reviewApproved
         case newComment, mentioned, merged
         /// Jira tasks, same channels (see `JiraDiff`).
         case jiraNew, jiraStatus, jiraComment, jiraApprovers
@@ -75,7 +80,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         case .ciFailed, .offline: return .critical
         case .changesRequested, .conflicts: return .warning
         case .reviewRequested, .ciStarted: return .info
-        case .approved, .ciPassed: return .success
+        case .approved, .reviewApproved, .ciPassed: return .success
         case .left: return .neutral
         case .merged, .claudeSession, .online: return .success
         case .briefing, .splash: return .info
@@ -91,6 +96,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         case .ciFailed: return "CI falhou"
         case .ciPassed: return "CI passou"
         case .approved: return "aprovado"
+        case .reviewApproved: return "aprovou"
         case .changesRequested: return "alterações"
         case .conflicts: return "conflitos"
         case .left: return "fechado"
@@ -118,6 +124,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         case .ciFailed: return "CI falhou: \(ref)"
         case .ciPassed: return "CI passou: \(ref)"
         case .approved: return "PR aprovado: \(ref)"
+        case .reviewApproved: return title.isEmpty ? "Review aprovou \(ref)" : "\(title) aprovou \(ref)"
         case .changesRequested: return "Alterações pedidas: \(ref)"
         case .conflicts: return "Conflitos: \(ref)"
         // Someone else's PR carries who opened it; without initials (the user's own, closed without merge) it only left the list.
@@ -168,6 +175,14 @@ public enum PullRequestDiff {
             if pr.ci == .failing, before.ci != .failing { change(.ciFailed) }
             if pr.ci == .passing, before.ci != .passing { change(.ciPassed) }
             if pr.review == .approved, before.review != .approved { change(.approved) }
+            // Each new approving review; when it also completes the bar, "PR aprovado" alone says it.
+            else if let now = pr.approvers, let was = before.approvers {
+                let known = Set(was)
+                let added = now.filter { !known.contains($0.lowercased()) }
+                if !added.isEmpty {
+                    result.append(PRChange(prID: pr.id, ref: PRFingerprint(pr).ref, title: added.joined(separator: ", "), kind: .reviewApproved))
+                }
+            }
             if pr.review == .changesRequested, before.review != .changesRequested { change(.changesRequested) }
             if pr.hasConflicts, !before.hasConflicts { change(.conflicts) }
         }

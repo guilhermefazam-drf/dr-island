@@ -126,14 +126,15 @@ final class PullRequestStore {
     /// Fires a sample alert (from the settings window) without touching the cache.
     /// It targets a real PR from the list, so the tag shows on its row, and cycles through the reasons to show each colour.
     func simulateAlert(kind forced: PRChange.Kind? = nil) {
-        let kinds: [PRChange.Kind] = [.ciFailed, .changesRequested, .conflicts, .approved, .newComment, .reviewRequested]
+        let kinds: [PRChange.Kind] = [.ciFailed, .changesRequested, .conflicts, .reviewApproved, .approved, .newComment, .reviewRequested]
         let kind = forced ?? kinds[sampleIndex % kinds.count]
         if forced == nil { sampleIndex += 1 }
         // A review request is about someone else's PR, so it goes on the first one waiting for my review.
         let target = kind == .reviewRequested
             ? snapshot.reviewRequested.first ?? snapshot.authored.first
             : snapshot.authored.first ?? snapshot.reviewRequested.first
-        let sample = target.map { PRChange(prID: $0.id, ref: PRFingerprint($0).ref, title: $0.title, kind: kind) }
+        // An approval's title is who approved it, not the PR's.
+        let sample = target.map { PRChange(prID: $0.id, ref: PRFingerprint($0).ref, title: kind == .reviewApproved ? "Ana Silva" : $0.title, kind: kind) }
             ?? PRChange(prID: "sample", ref: "#1", title: "PR de exemplo", kind: kind)
         unseen = unseen.filter { $0.prID != sample.prID } + [sample]
         sampleIDs.insert(sample.id)   // saveUnseen leaves it out: a sample on a real PR must never be read back as a real alert

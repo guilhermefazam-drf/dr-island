@@ -21,6 +21,38 @@ import Testing
     }
     private func kinds(_ changes: [PRChange]) -> [PRChange.Kind] { changes.map(\.kind) }
 
+    @Test func eachApprovingReviewRaisesItsOwnAlert() {
+        func mine(_ approvers: [String]?, review: ReviewState = .reviewRequired, role: PullRequest.Role = .authored) -> PullRequest {
+            PullRequest(number: 5, title: "PR 5", url: URL(string: "https://github.com/o/r/pull/5")!, repository: "o/r", isDraft: false, ci: .none,
+                        review: review, hasConflicts: false, role: role, approvers: approvers)
+        }
+        let old = PullRequestDiff.fingerprints(of: snap(authored: [mine(["Ana"])]))
+        let changes = PullRequestDiff.changes(from: old, to: snap(authored: [mine(["ana", "Rui"])]))
+        #expect(kinds(changes) == [.reviewApproved])
+        #expect(changes.first?.message == "GIT - Rui aprovou #5")
+        // Same approvers, or one withdrawn: nothing.
+        #expect(PullRequestDiff.changes(from: old, to: snap(authored: [mine(["Ana"])])).isEmpty)
+        #expect(PullRequestDiff.changes(from: old, to: snap(authored: [mine([])])).isEmpty)
+        // The approval that completes the bar is announced only as "PR aprovado".
+        #expect(kinds(PullRequestDiff.changes(from: old, to: snap(authored: [mine(["Ana", "coderabbitai"], review: .approved)]))) == [.approved])
+        // A cache from before approvers were stored stays quiet.
+        var legacy = old; legacy[0].approvers = nil
+        #expect(PullRequestDiff.changes(from: legacy, to: snap(authored: [mine(["Ana", "Rui"])])).isEmpty)
+        // Someone else's PR never raises it.
+        let theirs = PullRequestDiff.fingerprints(of: snap(review: [mine(["Ana"], role: .reviewRequested)]))
+        #expect(PullRequestDiff.changes(from: theirs, to: snap(review: [mine(["Ana", "Rui"], role: .reviewRequested)])).isEmpty)
+    }
+
+    @Test func approversAreNamedFromApprovingReviewsWithoutTheUser() {
+        let node: [String: Any] = ["latestOpinionatedReviews": ["nodes": [
+            ["state": "APPROVED", "author": ["login": "ana", "name": "Ana Silva"]],
+            ["state": "CHANGES_REQUESTED", "author": ["login": "rui"]],
+            ["state": "APPROVED", "author": ["login": "me"]],
+            ["state": "APPROVED", "author": ["login": "coderabbitai"]],
+        ]]]
+        #expect(GitHubParser.approvers(in: node, excluding: "ME") == ["Ana Silva", "coderabbitai"])
+    }
+
     @Test func myOwnCommentsDoNotRaiseNewComment() {
         func mine(comments: Int, own: Int) -> PullRequest {
             PullRequest(number: 9, title: "PR 9", url: URL(string: "https://github.com/o/r/pull/9")!, repository: "o/r", isDraft: false, ci: .none,

@@ -48,7 +48,7 @@ public struct GitHubClient: Sendable {
       reviews(last: 30) { nodes { author { login } body } }
       reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
       repository { nameWithOwner }
-      latestOpinionatedReviews(first: 30) { nodes { state author { login } } }
+      latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
       commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
     }
     """

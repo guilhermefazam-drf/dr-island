@@ -182,6 +182,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 | menção | PR onde fui mencionado |
 | novo comentário | sobem os comentários dos OUTROS (total − meus); os meus não avisam; não em PRs a rever. Ver nota abaixo |
 | CI a correr / CI falhou / CI passou / aprovado / alterações pedidas / conflitos | só PRs próprios |
+| review aprovou (`reviewApproved`, tag "aprovou") | só PRs próprios: cada nova aprovação de uma pessoa (ou do CodeRabbit) avisa com quem aprovou: "GIT - Ana Silva aprovou #123" (várias na mesma leitura juntam-se: "Ana Silva, Rui Costa aprovou #123"). Os nomes (ou o login, sem nome) vêm de `latestOpinionatedReviews` com estado APPROVED, sem o próprio utilizador (`PullRequest.approvers`, guardados em `PRFingerprint.approvers`). A aprovação que completa a barra (2 humanos + CodeRabbit) só mostra "PR aprovado". Retirar uma aprovação não avisa; caches de versões antigas (sem aprovadores) não avisam na 1.ª leitura |
 | merged | PR sai da lista, é meu e está nos merged recentes; a mensagem inclui o título do PR (guardado na fingerprint): "GIT - PR merged: #123 Título" |
 | left (de outra pessoa) | a mensagem junta as iniciais de quem abriu o PR (guardadas na fingerprint): "GIT - PR #123 de LC foi aceito"; sem iniciais (PRs meus fechados sem merge, ou guardados por versões antigas): "GIT - PR #123 saiu da lista" |
 | fechado/left | PR sai da lista; só reportado se `alertOnClose`; PRs revistos ainda abertos não contam como fechados; menções não reportam saída |
@@ -202,7 +203,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 | crítico | CI falhou, offline |
 | aviso | alterações pedidas, conflitos |
 | info | review pedido, CI a correr, comentário, menção, Jira, resumo |
-| sucesso | aprovado, CI passou, merged, online, nova sessão |
+| sucesso | aprovado, review aprovou, CI passou, merged, online, nova sessão |
 | neutro | fechado |
 
 ### 3. Jira
@@ -289,6 +290,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 | Ponto azul | ligado | até abrir a ilha |
 | Linha destacada com tag | ligado | |
 | Confetti | ligado | só aparece com a Mini ilha ligada; definição `alertConfetti` (default ligado) em Definições → Avisos; botão "Testar confetti" simula um PR aprovado; ~2,2 s, 36 peças, animação guiada pelo relógio (`ConfettiBurst`, TimelineView) que dispara em PR aprovado ou merged |
+| Aprovação de review | ligado (mesma definição) | quando um review aprova um PR meu (`reviewApproved`): um cometa verde dá a volta ao contorno da mini ilha (~1 s) a largar faíscas (riscos curtos brancos, verdes e âmbar que saltam para fora da cabeça, abrandam, caem um pouco e apagam-se; fixos e repetíveis, desenhados num `Canvas`), com uma pequena explosão de faíscas onde a volta fecha; a borda acende quando fecha e, logo a seguir, sai de trás da borda direita um avatar redondo com as iniciais de quem aprovou (um por aprovador, máx. 3, sobrepostos) com um pequeno visto verde; ~2,8 s no total, guiado pelo relógio (`ApprovalCelebration`). Não toca se o confetti já disparar no mesmo aviso. Partilha `alertConfetti` (o interruptor chama-se agora «Celebrações»); botão «Testar aprovação de review»; desligado com Reduzir movimento |
 | Banner | desligado | a ilha abre sozinha uns segundos |
 | Notificação macOS | desligado | requer bundle `.app` |
 | Som | desligado | Basso = crítico, Glass = sucesso, Tink = resto |

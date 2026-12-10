@@ -45,6 +45,9 @@ struct IslandView: View {
     @State private var peekOpacity: Double = 1
     @State private var peekItems: [PRChange] = []   // kept while the mini island folds back, so it does not go blank
     @State private var confettiTick = 0
+    /// One review approved one of my PRs: a green comet laps the mini island and the approvers' avatars slide out beside it.
+    @State private var approvalTick = 0
+    @State private var approvalNames: [String] = []
     @AppStorage(SettingsKey.alertConfetti) private var alertConfetti = true
     /// The pulse follows the mini island when that alert is on, otherwise the notch ring.
     @State private var alertOnMini = false
@@ -148,6 +151,14 @@ struct IslandView: View {
                 // A PR approved (or merged) gets a little party over the mini island, once: only an alert that was not
                 // already showing starts it, so others joining the list do not set it off again.
                 if alertConfetti, items.contains(where: { item in (item.kind == .approved || item.kind == .merged) && !old.contains { $0.id == item.id } }) { confettiTick += 1 }
+                // A single review approving gets its own, smaller celebration, unless the party above is already on.
+                else if alertConfetti {
+                    let approvals = items.filter { item in item.kind == .reviewApproved && !old.contains { $0.id == item.id } }
+                    if !approvals.isEmpty {
+                        approvalNames = approvals.flatMap { $0.title.components(separatedBy: ", ") }
+                        approvalTick += 1
+                    }
+                }
                 withAnimation(.spring(response: 0.42 / speed, dampingFraction: min(openDamping + 0.05, 0.9))) { peekProgress = 1 }
                 withAnimation(.easeOut(duration: 0.25).delay(0.1 / speed)) { peekContent = 1 }
             }
@@ -688,6 +699,12 @@ struct IslandView: View {
         return metrics.height + 6 + max(rows, IslandLayout.peekRowHeight) + 10
     }
 
+    /// Height of the mini island rows above the first review approval.
+    private var approvalRowOffset: CGFloat {
+        peekItems.prefix { $0.kind != .reviewApproved }
+            .reduce(0) { $0 + ($1.kind == .splash ? IslandLayout.splashRowHeight : IslandLayout.peekRowHeight) }
+    }
+
     /// A small island under the notch that lists only the PRs that just changed.
     private var miniIsland: some View {
         let shape = IslandShape(widthProgress: peekProgress, heightProgress: peekProgress,
@@ -717,6 +734,11 @@ struct IslandView: View {
                     .opacity(alertOnMini ? alertOpacity : 0)
             }
             .overlay(alignment: .top) { if newSessionOnMini { miniSessionAnimation } }
+            .overlay(alignment: .top) {
+                ApprovalCelebration(tick: approvalTick, approvers: approvalNames, notchWidth: metrics.width,
+                                    notchHeight: metrics.height, thickness: CGFloat(thickness), rowOffset: approvalRowOffset)
+                    .frame(width: IslandLayout.peekWidth, height: miniHeight, alignment: .top)
+            }
             .opacity(state.expanded ? 0 : peekOpacity)
             .allowsHitTesting(false)
     }

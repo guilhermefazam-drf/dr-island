@@ -36,9 +36,13 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     /// False for a PR the user already approved or rejected and that no longer asks for their review: it stays listed
     /// but is not a review request, so it never raises the "novo review" alert.
     public let reviewPending: Bool
+    /// Everyone whose latest verdict is an approval (their name, or login when they have none; CodeRabbit included, the
+    /// user excluded), nil when unknown. A new one on one of the user's own PRs raises the "review aprovou" alert.
+    public let approvers: [String]?
 
     public init(number: Int, title: String, url: URL, repository: String, isDraft: Bool,
-                ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil) {
+                ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil, approvers: [String]? = nil) {
+        self.approvers = approvers
         self.ownCommentCount = ownCommentCount
         self.unresolvedThreadCount = unresolvedThreadCount
         self.author = author
@@ -97,7 +101,7 @@ public struct PullRequestSnapshot: Equatable, Sendable {
             list.map { pr in
                 guard !pr.conflictsKnown, let was = previous[pr.id], was != pr.hasConflicts else { return pr }
                 return PullRequest(number: pr.number, title: pr.title, url: pr.url, repository: pr.repository, isDraft: pr.isDraft,
-                                   ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount)
+                                   ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers)
             }
         }
         var copy = self
@@ -175,7 +179,8 @@ public enum GitHubParser {
                 author: name,
                 isMine: role == .authored || (viewer != nil && login?.lowercased() == viewer?.lowercased()),
                 ownCommentCount: viewer.map { ownComments(in: node, login: $0) },
-                unresolvedThreadCount: viewer.map { unresolvedThreads(in: node, login: $0) }
+                unresolvedThreadCount: viewer.map { unresolvedThreads(in: node, login: $0) },
+                approvers: approvers(in: node, excluding: viewer)
             )
         }
     }
@@ -199,6 +204,20 @@ public enum GitHubParser {
         let bodies = nodes("reviews", in: node).filter { isMe($0) && !(($0["body"] as? String) ?? "").isEmpty }.count
         let inline = nodes("reviewThreads", in: node).reduce(0) { $0 + nodes("comments", in: $1).filter(isMe).count }
         return conversation + bodies + inline
+    }
+
+    /// Who approved, by the latest opinionated reviews in GitHub's order, without the user's own: each one's name, or
+    /// their login when they have none.
+    static func approvers(in node: [String: Any], excluding login: String?) -> [String] {
+        let reviews = ((node["latestOpinionatedReviews"] as? [String: Any])?["nodes"] as? [[String: Any]]) ?? []
+        var seen = Set<String>()
+        return reviews.compactMap { review in
+            let author = review["author"] as? [String: Any]
+            guard (review["state"] as? String) == "APPROVED",
+                  let handle = author?["login"] as? String, !handle.isEmpty,
+                  handle.lowercased() != login?.lowercased(), seen.insert(handle.lowercased()).inserted else { return nil }
+            return (author?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? handle
+        }
     }
 
     /// The user's own verdict on a PR they were asked to review (nil while they have not approved or rejected it).
