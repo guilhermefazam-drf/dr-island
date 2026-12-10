@@ -145,9 +145,24 @@ final class IslandInstance {
 
     private func refreshFullscreen() {
         let now = displayID.map(FullscreenDetector.isFullscreen(displayID:)) ?? false
-        guard state.fullscreen != now else { return }
-        state.fullscreen = now
-        if !now { showHeldPeek() }
+        if state.fullscreen != now {
+            state.fullscreen = now
+            if !now { showHeldPeek() }
+        }
+        applyFullscreenHiding()
+    }
+    /// Floating at the bottom, the bar would sit on the fullscreen app's own controls: it goes away until the app
+    /// leaves fullscreen. At the top it stays as under the notch (border and dots hidden, alerts still shown).
+    private var hiddenForFullscreen: Bool { state.fullscreen && placement?.edge == .bottom }
+
+    private func applyFullscreenHiding() {
+        guard let panel else { return }
+        let alpha: CGFloat = hiddenForFullscreen ? 0 : 1
+        if panel.alphaValue != alpha { panel.alphaValue = alpha }
+        if hiddenForFullscreen {
+            panel.ignoresMouseEvents = true
+            cancelHoverOpen()
+        }
     }
 
     func close() {
@@ -337,13 +352,13 @@ final class IslandInstance {
 
     /// The closed pill or bar while it can be dragged: only on screens without a notch.
     private var dragRect: CGRect? {
-        guard !metrics.hasNotch, !state.expanded, !previewing, panel != nil else { return nil }
+        guard !metrics.hasNotch, !state.expanded, !previewing, !hiddenForFullscreen, panel != nil else { return nil }
         if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
         return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
     }
 
     func mouseMoved(at point: CGPoint) {
-        guard dragOrigin == nil else { return }
+        guard dragOrigin == nil, !hiddenForFullscreen else { return }
         // The panel is always max size, so only catch clicks over the visible island (or the bar that can be
         // dragged); everywhere else passes through.
         let overDrag = dragRect?.contains(point) == true

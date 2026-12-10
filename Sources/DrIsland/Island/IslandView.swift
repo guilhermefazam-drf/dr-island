@@ -117,8 +117,15 @@ struct IslandView: View {
 
     private let notchCornerRadius: CGFloat = 10
 
+    /// The screen edge the island hangs from (only off-centre can it be the bottom).
+    private var anchor: IslandAnchor { placement?.edge == .bottom ? .bottom : .top }
+    private var floats: Bool { anchor == .bottom }
+
     var body: some View {
         ZStack(alignment: .top) {
+            // At the bottom everything below is drawn mirrored, so it grows upwards; text is turned back with
+            // `islandUpright()`. It floats `bottomGap` above the panel's edge, which has the Dock right under it.
+            ZStack(alignment: .top) {
             Color.clear
             // Everything drawn around the pill follows the bar when the island was dragged off-centre.
             ZStack(alignment: .top) {
@@ -138,9 +145,13 @@ struct IslandView: View {
                 syncIndicator
                 openNotice
             }
-            .offset(x: barOffset)
+            .offset(x: barOffset, y: floats ? IslandPlacement.bottomGap : 0)
+            }
+            .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
+            .scaleEffect(x: 1, y: floats ? -1 : 1)
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
+        .environment(\.islandAnchor, anchor)
         .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
         .coordinateSpace(.named(islandRootSpace))
         .environment(tips)
@@ -733,12 +744,18 @@ struct IslandView: View {
     @ViewBuilder private var stripRow: some View {
         let row = HStack(alignment: .top, spacing: columnGap) {
             if stripHasNumbers {
-                TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
-                    VStack(spacing: CGFloat(islandMetrics.cardGap)) {
-                        ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                // Scrolls like the cards beside it once the numbers are taller than the strip.
+                ScrollView(.vertical, showsIndicators: false) {
+                    TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
+                        VStack(spacing: CGFloat(islandMetrics.cardGap)) {
+                            ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                        }
                     }
+                    .padding(.bottom, stripNumbersHeight > maxColumnHeight ? ColumnFade.height : 0)
                 }
+                .defaultScrollAnchor(.top)
                 .frame(width: stripColumnWidth, height: min(stripNumbersHeight, maxColumnHeight), alignment: .top)
+                .columnFade(active: stripNumbersHeight > maxColumnHeight)
             }
             ForEach(stripBlocks, id: \.self) { block in
                 let natural = height(of: block)
@@ -976,13 +993,13 @@ struct IslandView: View {
         let shape = IslandShape(
             widthProgress: peekProgress, heightProgress: peekProgress,
             notchWidth: metrics.width, notchHeight: metrics.height,
-            collapsedRadius: notchCornerRadius, expandedRadius: 18)
+            collapsedRadius: notchCornerRadius, expandedRadius: 18, closedTop: floats)
         return Color.clear
             .frame(width: IslandLayout.peekWidth, height: miniHeight)
             .background(alignment: .top) { shape.fill(Color.black) }
             .overlay(alignment: .top) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(peekItems) { change in peekRow(change) }
+                    ForEach(peekItems) { change in peekRow(change).islandUpright() }
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, metrics.height + 6)
@@ -992,15 +1009,17 @@ struct IslandView: View {
             }
             .clipShape(shape)
             .background(alignment: .top) {
-                IslandShoulders(widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10)
-                    .fill(Color.black)
+                if !floats {
+                    IslandShoulders(widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10)
+                        .fill(Color.black)
+                }
             }
             .overlay(alignment: .top) {
                 // Same silhouette as the mini island, stroked: the pulse hugs its border.
                 IslandShape(
                     widthProgress: peekProgress, heightProgress: peekProgress,
                     notchWidth: metrics.width, notchHeight: metrics.height,
-                    collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true
+                    collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true, closedTop: floats
                 )
                 .stroke(alertColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                 .shadow(color: alertColor.opacity(0.9), radius: 7)
@@ -1023,7 +1042,7 @@ struct IslandView: View {
         let t = CGFloat(thickness)
         let outline = IslandShape(
             widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, notchHeight: metrics.height,
-            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true)
+            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true, closedTop: floats)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
             (0.30, 0.20, 0.20, 0), (0.20, 0.10, 0.45, 0.5), (0.10, 0.03, 0.80, 1), (0.03, 0, 1, 2),
         ]
@@ -1104,6 +1123,7 @@ struct IslandView: View {
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             .contentShape(Rectangle())
             .onTapGesture { state.openNotice = [] }
+            .islandUpright()
             .padding(.top, metrics.height + 4)
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice)
@@ -1126,10 +1146,11 @@ struct IslandView: View {
     /// Full ring flashing in the change's colour, drawn even when the normal border is turned off.
     private var alertRing: some View {
         let t = showBorder ? CGFloat(thickness) : 3
-        return NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+        return NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2, closed: floats)
             .stroke(alertColor, style: StrokeStyle(lineWidth: t + 1.5, lineCap: .round))
             .shadow(color: alertColor.opacity(0.9), radius: 7)
-            .frame(width: metrics.width + 2 * t, height: metrics.height + t)
+            .frame(width: metrics.width + 2 * t, height: metrics.height + (floats ? 2 * t : t))
+            .offset(y: floats ? -t : 0)
             .opacity(state.expanded || state.fullscreen || alertOnMini ? 0 : alertOpacity)
             .allowsHitTesting(false)
     }
@@ -1188,6 +1209,7 @@ struct IslandView: View {
             TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
                 IslandBar(parts: barParts(now: context.date), claudeColor: statusColor, palette: notchPalette)
             }
+            .islandUpright()
             .frame(width: metrics.width, height: metrics.height)
             .opacity(shown ? 1 : 0)
             .animation(shown ? .easeIn(duration: 0.2).delay(0.3) : nil, value: shown)
@@ -1215,7 +1237,7 @@ struct IslandView: View {
     @ViewBuilder private var ring: some View {
         if showBorder, !state.fullscreen {
             let t = CGFloat(thickness)
-            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2, closed: floats)
             ZStack {
                 shape.stroke(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: t))
                 if store.hasValue, store.sessionFraction > 0.001 {
@@ -1241,7 +1263,8 @@ struct IslandView: View {
                     .stroke(Color.white.opacity(0.95 * sweepOpacity), style: StrokeStyle(lineWidth: t, lineCap: .round))
                     .shadow(color: .white.opacity(0.8 * sweepOpacity), radius: 4)
             }
-            .frame(width: metrics.width + 2 * t, height: metrics.height + t)
+            .frame(width: metrics.width + 2 * t, height: metrics.height + (floats ? 2 * t : t))
+            .offset(y: floats ? -t : 0)
             .opacity(ringHidden ? 0 : 1)
             // Hidden at once when the island opens (the open spring would otherwise leave it fading while the shape grows);
             // it comes back softly, after the island has closed.
@@ -1434,7 +1457,7 @@ struct IslandView: View {
         let shape = IslandShape(
             widthProgress: widthProgress, heightProgress: heightProgress,
             notchWidth: metrics.width, notchHeight: metrics.height,
-            funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius)
+            funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius, closedTop: floats)
         let hinge = effect == .hinge && !reduceMotion ? -78 * (1 - min(max(heightProgress, 0), 1)) : 0
         return Color.clear
             .frame(width: layoutWidth, height: contentHeight)
@@ -1447,7 +1470,7 @@ struct IslandView: View {
                 )
                 .clipShape(shape)
             }
-            .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
+            .overlay(alignment: .topLeading) { watermark.islandUpright().opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
                 HStack(alignment: .top, spacing: 2) {
                     liveBadge
@@ -1456,21 +1479,24 @@ struct IslandView: View {
                     refreshButton
                     gearButton
                 }
+                .islandUpright()
             }
             .overlay(alignment: .bottom) {
                 if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }
+                        .islandUpright()
                         .opacity(showContent ? 1 : 0)
                         .allowsHitTesting(showContent)
                 }
             }
             .overlay(alignment: .top) {
-                IslandPager(progress: state.pageProgress, width: layoutWidth) {
+                IslandPager(progress: state.pageProgress, width: layoutWidth, alignment: floats ? .bottom : .top) {
                     details
                 } second: {
                     managementPage
                 }
-                .frame(width: layoutWidth, height: contentHeight, alignment: .top)
+                .frame(width: layoutWidth, height: contentHeight, alignment: floats ? .bottom : .top)
+                .islandUpright()
                 .scaleEffect(x: showContent ? 1 : from.x, y: showContent ? 1 : from.y, anchor: .top)
                 .blur(radius: showContent ? 0 : from.blur)
                 .opacity(showContent ? 1 : 0)
@@ -1480,12 +1506,14 @@ struct IslandView: View {
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
-                IslandShoulders(
-                    widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
-                    funnel: effect == .genie && !reduceMotion
-                )
-                .fill(Color(islandPalette.collar))
-                .allowsHitTesting(false)
+                if !floats {
+                    IslandShoulders(
+                        widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
+                        funnel: effect == .genie && !reduceMotion
+                    )
+                    .fill(Color(islandPalette.collar))
+                    .allowsHitTesting(false)
+                }
             }
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
@@ -1744,15 +1772,17 @@ struct IslandView: View {
             }
         }
         .padding(.horizontal, Self.sidePadding)
-        .padding(.top, metrics.height + 6)
-        .padding(.bottom, 10)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, floats ? 10 : metrics.height + 6)
+        .padding(.bottom, floats ? metrics.height + 6 : 10)
+        .frame(maxHeight: .infinity, alignment: floats ? .bottom : .top)
         .preferredColorScheme(islandPalette.isLight ? .light : .dark)
         .foregroundStyle(Color(islandPalette.text))
     }
 
     /// The overview's cards: the Bento numbers, the columns, the events strip and the dock row.
     @ViewBuilder private var overviewContent: some View {
+        // Floating at the bottom the dock goes on top, away from the bar (as it is below the cards under the notch).
+        if floats { dockRow }
         if isStrip {
             stripRow
         } else {
@@ -1762,6 +1792,10 @@ struct IslandView: View {
         if showsEventStrip {
             BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
         }
+        if !floats { dockRow }
+    }
+
+    @ViewBuilder private var dockRow: some View {
         if bottomRowHeight > 0 {
             ZStack {
                 if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
@@ -1799,9 +1833,9 @@ struct IslandView: View {
     private var managementPage: some View {
         ManagementPage(store: managementStore, columns: managementColumns, gridHeight: managementGridHeight)
             .padding(.horizontal, Self.sidePadding)
-            .padding(.top, metrics.height + 6)
-            .padding(.bottom, 10)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, floats ? 10 : metrics.height + 6)
+            .padding(.bottom, floats ? metrics.height + 6 : 10)
+            .frame(maxHeight: .infinity, alignment: floats ? .bottom : .top)
             .preferredColorScheme(islandPalette.isLight ? .light : .dark)
             .foregroundStyle(Color(islandPalette.text))
     }

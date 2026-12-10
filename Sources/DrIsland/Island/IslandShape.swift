@@ -14,6 +14,8 @@ struct IslandShape: Shape {
     var expandedRadius: CGFloat = 28
     /// Only the left side, bottom and right side (no top edge), for stroking a border that hugs the island.
     var outlineOnly = false
+    /// Rounds the edge next to the pill too: the bar floating at the bottom of the screen is not tucked under anything.
+    var closedTop = false
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(widthProgress, heightProgress) }
@@ -37,6 +39,11 @@ struct IslandShape: Shape {
         let cx = rect.midX
         let y0 = rect.minY
 
+        if closedTop {
+            let box = CGRect(x: cx - bottomWidth / 2, y: y0, width: bottomWidth, height: height)
+            let top = min(collapsedRadius, height / 2), r = min(radius, height / 2)
+            return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: r, bottomTrailingRadius: r, topTrailingRadius: top).path(in: box)
+        }
         guard funnel else {
             if outlineOnly {
                 let x0 = cx - bottomWidth / 2, x1 = cx + bottomWidth / 2, yb = y0 + height

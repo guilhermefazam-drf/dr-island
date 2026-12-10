@@ -15,6 +15,8 @@ struct ApprovalCelebration: View {
     /// How far below the top of the rows the approval's own row starts, so the avatars sit beside it.
     var rowOffset: CGFloat = 0
     @Environment(\.islandPalette) private var palette
+    /// Drawn mirrored at the bottom of the screen: the outline closes, gravity flips and the avatars stay upright.
+    @Environment(\.islandAnchor) private var anchor
     @State private var startedAt: Date?
 
     private static let duration: TimeInterval = 2.8
@@ -55,7 +57,7 @@ struct ApprovalCelebration: View {
         let green = Color(palette.green)
         let outline = IslandShape(
             widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-            collapsedRadius: 10, expandedRadius: 18, outlineOnly: true)
+            collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor == .bottom)
         // The head goes round in the first ~1 s, the tail leaves a little later (lap runs to 1.3).
         let lap = Self.lap(t)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
@@ -114,11 +116,12 @@ struct ApprovalCelebration: View {
     private func sparks(_ t: Double) -> some View {
         let margin: CGFloat = 40  // room for sparks that fly past the island's edge
         let green = palette.green, amber = palette.amber
+        let gravity: CGFloat = anchor == .bottom ? -70 : 70
         return Canvas { context, size in
             let rect = CGRect(x: margin, y: 0, width: size.width - 2 * margin, height: size.height - margin)
             let path = IslandShape(
                 widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-                collapsedRadius: 10, expandedRadius: 18, outlineOnly: true
+                collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor == .bottom
             ).path(in: rect)
             let centre = CGPoint(x: rect.midX, y: rect.minY + notchHeight / 2)
             func point(at f: CGFloat) -> CGPoint? {
@@ -136,9 +139,9 @@ struct ApprovalCelebration: View {
                 let fade0 = 1 - age / spark.life  // the streak shortens as it burns out
                 // Drag: travel eases off; gravity pulls down.
                 let travel = spark.speed * k * (1 - 0.6 * k / CGFloat(spark.life))
-                let head = CGPoint(x: origin.x + cos(base) * travel, y: origin.y + sin(base) * travel + 70 * k * k)
+                let head = CGPoint(x: origin.x + cos(base) * travel, y: origin.y + sin(base) * travel + gravity * k * k)
                 let tailTravel = max(0, travel - 4 - 6 * CGFloat(fade0))
-                let tail = CGPoint(x: origin.x + cos(base) * tailTravel, y: origin.y + sin(base) * tailTravel + 70 * k * k * 0.8)
+                let tail = CGPoint(x: origin.x + cos(base) * tailTravel, y: origin.y + sin(base) * tailTravel + gravity * k * k * 0.8)
                 let fade = 1 - age / spark.life
                 let color: Color = spark.colorIndex < 4 ? .white : spark.colorIndex < 8 ? Color(green) : Color(amber)
                 var line = Path(); line.move(to: tail); line.addLine(to: head)
@@ -162,6 +165,7 @@ struct ApprovalCelebration: View {
                 let local = max(0, min(1, (t - 0.34 - Double(index) * 0.05) / 0.16))
                 let out = Self.backOut(local)
                 avatar(text)
+                    .islandUpright()
                     .offset(x: -(Self.avatar + gap) * (1 - out))  // starts tucked behind the island's edge
                     .scaleEffect(0.6 + 0.4 * CGFloat(min(1, local * 1.5)))
                     .opacity(min(1, local * 2) * min(1, (1 - t) * 6))

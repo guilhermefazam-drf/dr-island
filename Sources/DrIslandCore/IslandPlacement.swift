@@ -19,6 +19,8 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
     public static let dragThreshold: CGFloat = 4
     /// Room kept between the open strip and the screen's sides.
     public static let stripMargin: CGFloat = 12
+    /// At the bottom the bar floats this far above the Dock (its border needs the room inside the panel).
+    public static let bottomGap: CGFloat = 6
     /// How close to the top centre still counts as "back in the centre".
     public static let centreTolerance = 0.02
 
@@ -53,7 +55,7 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
 
     /// The closed bar, for hover and drag hit-testing.
     public func barRect(screen: CGRect, visible: CGRect, barHeight: CGFloat) -> CGRect {
-        let y = edge == .top ? screen.maxY - barHeight : visible.minY
+        let y = edge == .top ? screen.maxY - barHeight : visible.minY + Self.bottomGap
         return CGRect(x: barCentreX(in: screen) - Self.barWidth / 2, y: y, width: Self.barWidth, height: barHeight)
     }
 
