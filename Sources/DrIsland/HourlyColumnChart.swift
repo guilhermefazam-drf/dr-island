@@ -2,8 +2,10 @@ import AppKit
 import SwiftUI
 import DrIslandCore
 
-/// Events per hour as slim columns on a hairline baseline: an hour with nothing keeps a faint stub so the day still
-/// reads, the busiest hour carries its count and the current hour is labelled in full ink. Hovering a column names it.
+/// Events per hour as rounded columns on a hairline baseline, in the «Brilho» style (`ChartGlow`): every hour is dimmed
+/// except the current one and the busiest, which are fully lit and glow; an hour with nothing keeps a faint stub so the
+/// day still reads, the busiest hour carries its count and the current hour is labelled in full ink. Hovering a column
+/// names it.
 /// Used small in the island and large in the settings.
 struct HourlyColumnChart: View {
     let counts: [Int]
@@ -26,7 +28,7 @@ struct HourlyColumnChart: View {
         GeometryReader { geo in
             let width = geo.size.width
             let slot = width / CGFloat(max(hours.count, 1))
-            let column = min(max(slot * 0.56, 3), 14)
+            let column = min(max(slot * 0.62, 3), 16)
             let baseline = geo.size.height - Self.axisHeight - 3
             let plotH = baseline - Self.valueHeight
             ZStack(alignment: .topLeading) {
@@ -35,9 +37,13 @@ struct HourlyColumnChart: View {
                     let x = slot * (CGFloat(i) + 0.5)
                     let isNow = hours[i] == nowHour
                     let h = values[i] > 0 ? max(3, plotH * CGFloat(Double(values[i]) / top)) : 2
-                    UnevenRoundedRectangle(topLeadingRadius: min(3, column / 2), topTrailingRadius: min(3, column / 2))
-                        .fill(values[i] > 0 ? Color(palette.accent) : Color(palette.text).opacity(isNow ? 0.3 : 0.1))
+                    let lit = values[i] > 0 && (isNow || i == peakIndex)
+                    UnevenRoundedRectangle(topLeadingRadius: min(4, column / 2), topTrailingRadius: min(4, column / 2))
+                        .fill(values[i] > 0
+                              ? Color(palette.accent).opacity(lit ? 1 : ChartGlow.dimmed)
+                              : Color(palette.text).opacity(isNow ? 0.3 : 0.1))
                         .frame(width: column, height: h)
+                        .glow(Color(palette.accent), palette, radius: lit ? 5 : 0)
                         .position(x: x, y: baseline - h / 2)
                     // A wider, invisible target, so the hover does not need to land on a 4 pt column.
                     Color.clear.contentShape(Rectangle())

@@ -2,7 +2,8 @@ import SwiftUI
 import Charts
 import DrIslandCore
 
-/// Remaining work as a line with a soft wash under it, the ideal as a thin dashed guide, the scope as a quiet step line,
+/// In the «Brilho» style (`ChartGlow`): remaining work as a glowing line with a wash under it, its latest value a
+/// breathing dot, the ideal as a thin dashed guide, the scope as a quiet step line,
 /// the days still to come shaded, «hoje» as a pill and a dashed forecast to the sprint's last day. Hovering a day shows
 /// its numbers.
 struct BurndownChart: View {
@@ -32,14 +33,15 @@ struct BurndownChart: View {
             }
             ForEach(points, id: \.date) { point in
                 AreaMark(x: .value("Dia", point.date), y: .value("Por fazer", point.remaining))
-                    .foregroundStyle(LinearGradient(colors: [accent.opacity(0.24), accent.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [accent.opacity(0.32), accent.opacity(0)], startPoint: .top, endPoint: .bottom))
                 LineMark(x: .value("Dia", point.date), y: .value("Âmbito", point.scope), series: .value("Série", "Âmbito"))
                     .foregroundStyle(Color(palette.textTertiary).opacity(0.8))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .interpolationMethod(.stepEnd)
                 LineMark(x: .value("Dia", point.date), y: .value("Por fazer", point.remaining), series: .value("Série", "Por fazer"))
                     .foregroundStyle(accent)
-                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    .glow(accent, palette, radius: 5)
             }
             // The ideal and the scope carry on to the last day; the ideal reaches 0 there.
             ForEach(idealLine(to: lastDay), id: \.date) { point in
@@ -76,7 +78,7 @@ struct BurndownChart: View {
             }
             if let last, selected == nil {
                 PointMark(x: .value("Dia", last.date), y: .value("Por fazer", last.remaining))
-                    .symbol { dot(accent, ring: plot) }
+                    .symbol { PulseDot(color: accent, ring: plot) }
                     .annotation(position: .topTrailing, spacing: 2) {
                         Text("\(Self.format(last.remaining))").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Color(palette.text))
                     }
@@ -107,7 +109,7 @@ struct BurndownChart: View {
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: scale.ticks) {
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color(palette.text).opacity(0.08))
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(ChartGlow.grid(palette))
                 AxisValueLabel().font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
             }
         }

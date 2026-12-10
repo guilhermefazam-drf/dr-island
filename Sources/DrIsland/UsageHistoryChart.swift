@@ -1,7 +1,8 @@
 import SwiftUI
 import DrIslandCore
 
-/// Peak session usage for the last 14 days: the first seven (dimmer) are the previous week, for comparison.
+/// Peak session usage for the last 14 days in the «Brilho» style (`ChartGlow`): the first seven (faintest) are the
+/// previous week, for comparison, this week is dimmed and today is fully lit with a glow.
 struct UsageHistoryChart: View {
     let history: [DayUsage]
     /// The amber and red limits (percentages), so each bar has the colour it had that day.
@@ -27,14 +28,17 @@ struct UsageHistoryChart: View {
             HStack(alignment: .bottom, spacing: 3) {
                 ForEach(Array(days.enumerated()), id: \.element.date) { index, entry in
                     let peak = entry.usage?.sessionPeak
+                    let isToday = index == days.count - 1
+                    let color = peak.map { Brand.color(forFraction: $0, amber: amber, red: red, palette: palette) }
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         // Square on the baseline, rounded at the top; a day without data is a faint stub.
-                        UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
-                            .fill(peak.map { Brand.color(forFraction: $0, amber: amber, red: red, palette: palette) } ?? Color(palette.text).opacity(0.1))
-                            .opacity(index < 7 ? 0.45 : 1)
+                        UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
+                            .fill(color ?? Color(palette.text).opacity(0.1))
+                            .opacity(index < 7 ? 0.28 : isToday ? 1 : ChartGlow.dimmed + 0.2)
                             .frame(height: peak.map { max(3, 28 * $0) } ?? 2)
-                            .frame(maxWidth: 10)
+                            .frame(maxWidth: 12)
+                            .glow(color ?? .clear, palette, radius: isToday && color != nil ? 5 : 0)
                     }
                     .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28)
                     .islandTip("\(entry.date.formatted(.dateTime.weekday(.wide).day().month())): \(peak.map { "\(Int(($0 * 100).rounded()))%" } ?? "sem dados")")

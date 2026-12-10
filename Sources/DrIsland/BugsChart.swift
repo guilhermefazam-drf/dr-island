@@ -4,6 +4,7 @@ import DrIslandCore
 
 /// Bugs created rising above the line (warm) and resolved hanging below it (cool), week by week, on one scale: each
 /// week's balance reads as the difference in length. Red against blue stays apart for colour-blind readers.
+/// In the «Brilho» style (`ChartGlow`): the latest week (or the hovered one) is fully lit and glows, the others dimmed.
 /// Hovering a week shows its numbers.
 struct BugsChart: View {
     @Environment(\.islandPalette) private var palette
@@ -16,16 +17,19 @@ struct BugsChart: View {
         let selected = hovered.flatMap(nearest)
         Chart {
             ForEach(weeks) { week in
-                let dimmed = selected != nil && selected?.id != week.id
+                let lit = week.id == (selected?.id ?? weeks.last?.id)
+                let fade = lit ? 1 : selected != nil ? 0.3 : ChartGlow.dimmed + 0.15
                 if week.created > 0 {
                     BarMark(x: .value("Semana", week.start, unit: .weekOfYear), yStart: .value("Base", gap), yEnd: .value("Criados", Double(week.created) + gap), width: .ratio(0.26))
-                        .foregroundStyle(Self.createdColor(palette).opacity(dimmed ? 0.35 : 1))
-                        .cornerRadius(3)
+                        .foregroundStyle(Self.createdColor(palette).opacity(fade))
+                        .cornerRadius(4)
+                        .glow(Self.createdColor(palette), palette, radius: lit ? 5 : 0)
                 }
                 if week.resolved > 0 {
                     BarMark(x: .value("Semana", week.start, unit: .weekOfYear), yStart: .value("Base", -gap), yEnd: .value("Resolvidos", -Double(week.resolved) - gap), width: .ratio(0.26))
-                        .foregroundStyle(Self.resolvedColor(palette).opacity(dimmed ? 0.35 : 1))
-                        .cornerRadius(3)
+                        .foregroundStyle(Self.resolvedColor(palette).opacity(fade))
+                        .cornerRadius(4)
+                        .glow(Self.resolvedColor(palette), palette, radius: lit ? 5 : 0)
                 }
             }
             RuleMark(y: .value("Base", 0)).foregroundStyle(Color(palette.text).opacity(0.14)).lineStyle(StrokeStyle(lineWidth: 1))
@@ -50,9 +54,10 @@ struct BugsChart: View {
             }
         }
         .chartYAxis {
-            AxisMarks(position: .leading, values: [-top, 0, top]) { value in
+            // Only the two ends, signed, so «criados» above and «resolvidos» below read without a lone 0 between them.
+            AxisMarks(position: .leading, values: [-top, top]) { value in
                 AxisValueLabel {
-                    if let v = value.as(Double.self) { Text("\(Int(abs(v)))") }
+                    if let v = value.as(Double.self) { Text((v > 0 ? "+" : "−") + "\(Int(abs(v)))") }
                 }
                 .font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
             }
