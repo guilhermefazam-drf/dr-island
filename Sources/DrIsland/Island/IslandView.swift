@@ -654,7 +654,7 @@ struct IslandView: View {
         }
     }
 
-    private var kpiRows: Int { BentoLayout.kpiRows(count: isBento ? kpiModels.count : 0, columns: layout.columnCount) }
+    private var kpiRows: Int { isStrip ? 0 : BentoLayout.kpiRows(count: isBento ? kpiModels.count : 0, columns: layout.columnCount) }
     private var kpiTileHeight: CGFloat { CGFloat(islandMetrics.card(Double(KPITile.contentHeight(islandMetrics)))) }
 
     /// The numbers' rows and the space under them.
@@ -668,7 +668,7 @@ struct IslandView: View {
     private var showsEventStrip: Bool {
         isBento && layout.columnCount < 3 && showAlertsBlock && !recentAlerts.isEmpty && !briefingActive
     }
-    private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
+    private var eventSlots: Int { layout.columnCount <= 1 && !isStrip ? 2 : 4 }
     private var stripExtra: CGFloat {
         showsEventStrip
             ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
@@ -706,7 +706,63 @@ struct IslandView: View {
         let saved = cache.layout.value(for: layoutJSON) { IslandLayoutConfig.decode($0) }
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
-    private var layoutWidth: CGFloat { CGFloat(layout.width(density: islandDensity, style: islandStyle)) }
+    private var layoutWidth: CGFloat {
+        isStrip ? max(stripWidth, CGFloat(IslandLayoutConfig.width(columns: 1, density: islandDensity))) : CGFloat(layout.width(density: islandDensity, style: islandStyle))
+    }
+
+    // MARK: Strip (off-centre)
+
+    /// Off-centre the open island is a low strip: every card side by side (the columns read left to right, top to
+    /// bottom), Bento's numbers first. «Editar» keeps the usual column editor.
+    private var isStrip: Bool { placement != nil && !state.editingLayout }
+    private var stripBlocks: [IslandBlock] { visibleColumns.flatMap { $0 } }
+    private var stripColumnWidth: CGFloat { CGFloat(IslandLayoutConfig.width(columns: 1, density: islandDensity)) - 2 * Self.sidePadding }
+    private var stripHasNumbers: Bool { isBento && !kpiModels.isEmpty }
+    private var stripCount: Int { stripBlocks.count + (stripHasNumbers ? 1 : 0) }
+    private var stripNaturalWidth: CGFloat {
+        let n = CGFloat(max(stripCount, 1))
+        return 2 * Self.sidePadding + n * stripColumnWidth + (n - 1) * columnGap
+    }
+    /// The panel is the screen: the strip keeps `IslandPlacement.stripMargin` from each side and scrolls sideways beyond.
+    private var stripWidth: CGFloat { min(stripNaturalWidth, expandedSize.width - 2 * IslandPlacement.stripMargin) }
+    private var stripNumbersHeight: CGFloat {
+        let n = CGFloat(kpiModels.count)
+        return n * kpiTileHeight + max(n - 1, 0) * CGFloat(islandMetrics.cardGap)
+    }
+
+    @ViewBuilder private var stripRow: some View {
+        let row = HStack(alignment: .top, spacing: columnGap) {
+            if stripHasNumbers {
+                TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
+                    VStack(spacing: CGFloat(islandMetrics.cardGap)) {
+                        ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                    }
+                }
+                .frame(width: stripColumnWidth, height: min(stripNumbersHeight, maxColumnHeight), alignment: .top)
+            }
+            ForEach(stripBlocks, id: \.self) { block in
+                let natural = height(of: block)
+                ScrollView(.vertical, showsIndicators: false) {
+                    blockView(block)
+                        .environment(\.listKeyCharacters, keyCharacters(for: block))
+                        .frame(width: stripColumnWidth, alignment: .topLeading)
+                        .padding(.bottom, natural > maxColumnHeight ? ColumnFade.height : 0)
+                }
+                .defaultScrollAnchor(.top)
+                .frame(width: stripColumnWidth, height: min(natural, maxColumnHeight), alignment: .top)
+                .columnFade(active: natural > maxColumnHeight)
+                .environment(\.islandColumnWidth, stripColumnWidth)
+            }
+        }
+        Group {
+            if stripNaturalWidth > stripWidth {
+                ScrollView(.horizontal, showsIndicators: false) { row }
+            } else {
+                row
+            }
+        }
+        .frame(height: columnsHeight, alignment: .top)
+    }
 
     /// Off-centre, how far the open island moves from under the bar to stay inside the screen (the panel is the screen).
     private var stripShift: CGFloat {
@@ -849,8 +905,8 @@ struct IslandView: View {
         return total + CGFloat(max(column.count - 1, 0)) * CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// Half of the screen at most; a taller column scrolls inside the island.
-    private var maxColumnHeight: CGFloat { screenHeight * 0.5 }
+    /// Half of the screen at most (40 % for the strip off-centre); a taller column scrolls inside the island.
+    private var maxColumnHeight: CGFloat { screenHeight * (placement == nil ? 0.5 : 0.4) }
 
     /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
     /// bottom-right corner. It is always last, so it adds to the height on its own.
@@ -862,7 +918,13 @@ struct IslandView: View {
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
-    private var columnsHeight: CGFloat { min(visibleColumns.map(naturalHeight(of:)).max() ?? 0, maxColumnHeight) }
+    private var columnsHeight: CGFloat {
+        if isStrip {
+            let cards = stripBlocks.map(height(of:)) + (stripHasNumbers ? [stripNumbersHeight] : [])
+            return min(cards.max() ?? 0, maxColumnHeight)
+        }
+        return min(visibleColumns.map(naturalHeight(of:)).max() ?? 0, maxColumnHeight)
+    }
 
     /// The overview page's height; the «Gestão» page has its own, and the island glides between the two with the swipe.
     private var overviewHeight: CGFloat {
@@ -1691,7 +1753,26 @@ struct IslandView: View {
 
     /// The overview's cards: the Bento numbers, the columns, the events strip and the dock row.
     @ViewBuilder private var overviewContent: some View {
-        if kpiRows > 0 { kpiGrid }
+        if isStrip {
+            stripRow
+        } else {
+            if kpiRows > 0 { kpiGrid }
+            columnsRow
+        }
+        if showsEventStrip {
+            BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
+        }
+        if bottomRowHeight > 0 {
+            ZStack {
+                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .frame(height: bottomRowHeight)
+        }
+    }
+
+    /// The user's columns side by side, each scrolling on its own past the height cap.
+    private var columnsRow: some View {
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
                 ScrollView(.vertical, showsIndicators: false) {
@@ -1712,16 +1793,6 @@ struct IslandView: View {
             }
         }
         .frame(height: columnsHeight, alignment: .top)
-        if showsEventStrip {
-            BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
-        }
-        if bottomRowHeight > 0 {
-            ZStack {
-                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
-                brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .frame(height: bottomRowHeight)
-        }
     }
 
     /// The second page: the manager's burndown, in the same side padding as the overview.
