@@ -25,6 +25,31 @@ final class IslandPanel: NSPanel {
         super.setFrame(lockedFrame ?? frameRect, display: flag)
     }
 
+    /// The closed pill or bar, in screen coordinates, while it can be dragged (screens without a notch); nil = no drag.
+    var dragZone: (() -> CGRect?)?
+    var onDrag: ((IslandDragEvent) -> Void)?
+
+    /// A press on the drag zone is tracked here: under `IslandPlacement.dragThreshold` it is a click, beyond it the
+    /// panel follows the pointer until it is let go.
+    override func sendEvent(_ event: NSEvent) {
+        guard event.type == .leftMouseDown, let onDrag, let zone = dragZone?(), zone.contains(NSEvent.mouseLocation) else {
+            super.sendEvent(event)
+            return
+        }
+        let start = NSEvent.mouseLocation
+        var dragging = false
+        while let next = nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: .distantFuture, inMode: .eventTracking, dequeue: true) {
+            let now = NSEvent.mouseLocation
+            let delta = CGVector(dx: now.x - start.x, dy: now.y - start.y)
+            if next.type == .leftMouseUp {
+                onDrag(dragging ? .ended(dropCentre: CGPoint(x: zone.midX + delta.dx, y: zone.midY + delta.dy)) : .click)
+                return
+            }
+            if !dragging, IslandPlacement.isDrag(from: start, to: now) { dragging = true }
+            if dragging { onDrag(.moved(delta)) }
+        }
+    }
+
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     // The notch lives inside the menu bar area, which AppKit would otherwise push windows out of.

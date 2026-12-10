@@ -40,6 +40,11 @@ final class IslandInstance {
     /// The morning briefing opened the island and holds it until it is read, dismissed or 30 s pass.
     private var briefingPinned = false
     private var briefingWork: DispatchWorkItem?
+    /// Without a notch the island opens only once the pointer rests on it, so a drag does not open it halfway.
+    private var hoverWork: DispatchWorkItem?
+    private static let hoverDelay: TimeInterval = 0.4
+    /// The panel's frame when the current drag started; nil while not dragging.
+    private var dragOrigin: CGRect?
 
     init(
         store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
@@ -97,7 +102,11 @@ final class IslandInstance {
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
 
-        if panel == nil { panel = IslandPanel(frame: frame) }
+        if panel == nil {
+            panel = IslandPanel(frame: frame)
+            panel?.dragZone = { [weak self] in MainActor.assumeIsolated { self?.dragRect } }
+            panel?.onDrag = { [weak self] event in MainActor.assumeIsolated { self?.handleDrag(event) } }
+        }
         panel?.contentView = host
         panel?.lockedFrame = frame
         panel?.setFrame(frame, display: true)
@@ -326,10 +335,20 @@ final class IslandInstance {
             dx: -4, dy: -4)
     }
 
+    /// The closed pill or bar while it can be dragged: only on screens without a notch.
+    private var dragRect: CGRect? {
+        guard !metrics.hasNotch, !state.expanded, !previewing, panel != nil else { return nil }
+        if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
+        return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
+    }
+
     func mouseMoved(at point: CGPoint) {
+        guard dragOrigin == nil else { return }
+        // The panel is always max size, so only catch clicks over the visible island (or the bar that can be
+        // dragged); everywhere else passes through.
+        let overDrag = dragRect?.contains(point) == true
+        panel?.ignoresMouseEvents = !((state.expanded && expandedRect.contains(point)) || overDrag)
         guard Settings.expandOnHover, !previewing else { return }
-        // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
-        panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
         if state.expanded {
             if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
                 cancelCollapse()
@@ -337,7 +356,61 @@ final class IslandInstance {
                 scheduleCollapse()
             }
         } else if hotRect.contains(point) {
-            setExpanded(true, reason: "hover")
+            if metrics.hasNotch { setExpanded(true, reason: "hover") } else { scheduleHoverOpen() }
+        } else {
+            cancelHoverOpen()
+        }
+    }
+
+    private func scheduleHoverOpen() {
+        guard hoverWork == nil else { return }
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.hoverWork = nil
+                // A button held down is the start of a drag, not a hover.
+                guard self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0, self.hotRect.contains(NSEvent.mouseLocation) else { return }
+                self.setExpanded(true, reason: "hover")
+            }
+        }
+        hoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverDelay, execute: work)
+    }
+
+    private func cancelHoverOpen() {
+        hoverWork?.cancel()
+        hoverWork = nil
+    }
+
+    /// Dragging moves the whole panel; letting go saves where it settled, and the controller then rebuilds the
+    /// island there (`update`). A click opens it.
+    private func handleDrag(_ event: IslandDragEvent) {
+        guard let panel else { return }
+        switch event {
+        case .moved(let delta):
+            if dragOrigin == nil {
+                dragOrigin = panel.lockedFrame ?? panel.frame
+                cancelHoverOpen()
+                peekWork?.cancel()
+                state.peek = []
+            }
+            guard let origin = dragOrigin else { return }
+            let moved = origin.offsetBy(dx: delta.dx, dy: delta.dy)
+            panel.lockedFrame = moved
+            panel.setFrame(moved, display: true)
+        case .ended(let dropCentre):
+            // Back where it was first: dropped in the same place, `update` sees no change and must find it there.
+            if let origin = dragOrigin {
+                panel.lockedFrame = origin
+                panel.setFrame(origin, display: true)
+            }
+            dragOrigin = nil
+            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame)
+            ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
+            if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
+        case .click:
+            cancelHoverOpen()
+            setExpanded(true, reason: "clique")
         }
     }
 
