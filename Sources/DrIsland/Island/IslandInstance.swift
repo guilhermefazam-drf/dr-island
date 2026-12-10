@@ -42,6 +42,7 @@ final class IslandInstance {
     private var briefingWork: DispatchWorkItem?
     /// Without a notch the island opens only once the pointer rests on it, so a drag does not open it halfway.
     private var hoverWork: DispatchWorkItem?
+    private var restingHover = RestingHover(delay: IslandInstance.hoverDelay)
     private static let hoverDelay: TimeInterval = 0.4
     /// The panel's frame when the current drag started; nil while not dragging.
     private var dragOrigin: CGRect?
@@ -92,7 +93,9 @@ final class IslandInstance {
 
     /// Creates or repositions the panel; does nothing when neither the screen frame nor the metrics changed.
     func update(screen: NSScreen, metrics newMetrics: NotchMetrics, placement newPlacement: IslandPlacement?) {
-        let unchanged = screenFrame == screen.frame && visibleFrame == screen.visibleFrame && metrics == newMetrics && placement == newPlacement
+        let unchanged = metrics == newMetrics && !IslandPlacement.needsRebuild(
+            screen: screenFrame, visible: visibleFrame, placement: placement,
+            newScreen: screen.frame, newVisible: screen.visibleFrame, newPlacement: newPlacement)
         // AppKit moves windows itself when a display is unplugged; the panel's real frame has to match too, not just our inputs.
         // AppKit rounds the panel's origin to whole points on some displays (a notch shift of 0.5 pt ends up as 0), so the frame
         // is compared with a tolerance: an exact match rebuilt the whole view on every settings change and cut its animations short.
@@ -355,8 +358,11 @@ final class IslandInstance {
 
     private var expandedRect: CGRect {
         let size = visibleExpandedSize
-        // On a side the open card can sit anywhere along the narrow panel: the panel's column counts as a whole.
-        if let placement, placement.isSide, let panel { return (panel.lockedFrame ?? panel.frame).insetBy(dx: -4, dy: -4) }
+        // On a side: the bar and the card beside it (the view publishes the card's size).
+        if let placement, placement.isSide {
+            return placement.sideOpenRect(screen: screenFrame, visible: visibleFrame,
+                                          cardSize: CGSize(width: state.visibleWidth, height: state.visibleHeight)).insetBy(dx: -4, dy: -4)
+        }
         if let placement {
             let y = placement.edge == .top ? screenFrame.maxY - size.height : visibleFrame.minY
             return CGRect(x: stripCentreX - size.width / 2, y: y, width: size.width, height: size.height).insetBy(dx: -4, dy: -4)
@@ -392,14 +398,18 @@ final class IslandInstance {
         }
     }
 
+    /// Every movement over the bar restarts the wait: it opens `hoverDelay` after the pointer stops, not after it entered.
     private func scheduleHoverOpen() {
-        guard hoverWork == nil else { return }
+        restingHover.moved(at: Date())
+        hoverWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.hoverWork = nil
                 // A button held down is the start of a drag, not a hover.
-                guard self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0, self.hotRect.contains(NSEvent.mouseLocation) else { return }
+                guard self.restingHover.isResting(at: Date()), self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
+                      self.hotRect.contains(NSEvent.mouseLocation) else { return }
+                self.restingHover.reset()
                 self.setExpanded(true, reason: "hover")
             }
         }
@@ -408,6 +418,7 @@ final class IslandInstance {
     }
 
     private func cancelHoverOpen() {
+        restingHover.reset()
         hoverWork?.cancel()
         hoverWork = nil
     }
@@ -435,6 +446,8 @@ final class IslandInstance {
                 panel.setFrame(origin, display: true)
             }
             dragOrigin = nil
+            // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
+            panel.ignoresMouseEvents = true
             let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame)
             ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
             if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }

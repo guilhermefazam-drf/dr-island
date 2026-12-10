@@ -228,9 +228,9 @@ struct IslandView: View {
             newSessionOnMini = alertBanner && newSessionNotice
             if newSessionAnimation { playNewSessionAnimation() }
         }
-        .onChange(of: contentHeight, initial: true) { _, height in state.visibleHeight = height }
+        .onChange(of: isSide ? sideCardHeight : contentHeight, initial: true) { _, height in state.visibleHeight = height }
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
-        .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
+        .onChange(of: isSide ? sideCardWidth : layoutWidth, initial: true) { _, width in state.visibleWidth = width }
         .onChange(of: barOffset + stripShift, initial: true) { _, offset in state.visibleOffset = offset }
         .onChange(of: state.expanded) { _, expanded in
             if !expanded { tips.tip = nil }

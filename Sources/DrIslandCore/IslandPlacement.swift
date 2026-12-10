@@ -76,8 +76,9 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
     /// On a side it is `sideWidth` wide against that edge and as tall as the visible frame.
     public func panelFrame(screen: CGRect, visible: CGRect, height: CGFloat, sideWidth: CGFloat = 0) -> CGRect {
         switch edge {
-        case .left: return CGRect(x: screen.minX, y: visible.minY, width: sideWidth, height: visible.height)
-        case .right: return CGRect(x: screen.maxX - sideWidth, y: visible.minY, width: sideWidth, height: visible.height)
+        // Against the visible frame's side, so a Dock on that side stays clear.
+        case .left: return CGRect(x: visible.minX, y: visible.minY, width: sideWidth, height: visible.height)
+        case .right: return CGRect(x: visible.maxX - sideWidth, y: visible.minY, width: sideWidth, height: visible.height)
         case .top, .bottom:
             let y = edge == .top ? screen.maxY - height : visible.minY
             return CGRect(x: screen.minX, y: y, width: screen.width, height: height)
@@ -105,11 +106,30 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
         return min(max(barCentreY, low), high)
     }
 
+    /// The open side island, for hover and clicks: the bar and the card beside it (level with the bar, kept inside
+    /// the visible frame), not the panel's whole column.
+    public func sideOpenRect(screen: CGRect, visible: CGRect, cardSize: CGSize) -> CGRect {
+        let bar = barRect(screen: screen, visible: visible, barHeight: 0)
+        let centreY = Self.sideCardY(cardHeight: cardSize.height, barCentreY: bar.midY, visible: visible)
+        let gap = Self.sideMargin
+        let x = edge == .left ? bar.maxX + gap : bar.minX - gap - cardSize.width
+        let card = CGRect(x: x, y: centreY - cardSize.height / 2, width: cardSize.width, height: cardSize.height)
+        return card.union(bar)
+    }
+
+    /// Whether the island's panel must be rebuilt. The visible frame (it moves with the Dock) only matters off-centre,
+    /// where it places the bar: rebuilding the centred island for it would cut its animations short.
+    public static func needsRebuild(screen: CGRect, visible: CGRect, placement: IslandPlacement?,
+                                    newScreen: CGRect, newVisible: CGRect, newPlacement: IslandPlacement?) -> Bool {
+        if screen != newScreen || placement != newPlacement { return true }
+        return newPlacement != nil && visible != newVisible
+    }
+
     /// The closed bar, for hover and drag hit-testing.
     public func barRect(screen: CGRect, visible: CGRect, barHeight: CGFloat) -> CGRect {
         if isSide {
             let size = Self.sideBarSize
-            let x = edge == .left ? screen.minX : screen.maxX - size.width
+            let x = edge == .left ? visible.minX : visible.maxX - size.width
             return CGRect(x: x, y: sideBarCentreY(in: visible) - size.height / 2, width: size.width, height: size.height)
         }
         let y = edge == .top ? screen.maxY - barHeight : visible.minY + Self.bottomGap

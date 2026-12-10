@@ -116,4 +116,51 @@ import Testing
         #expect(IslandPlacement.parse("right:0.7") == IslandPlacement(edge: .right, x: 0.7))
         #expect(IslandPlacement(edge: .left, x: 0.5).isCentred == false)
     }
+
+    // MARK: Final review fixes
+
+    @Test func sideEdgesAvoidASideDock() {
+        // Dock on the left: the visible frame starts 80 pt in. The side bar and panel sit against it, not under the Dock.
+        let docked = CGRect(x: 80, y: 0, width: 1360, height: 875)
+        let bar = IslandPlacement(edge: .left, x: 0.5).barRect(screen: screen, visible: docked, barHeight: 24)
+        #expect(bar.minX == 80)
+        #expect(IslandPlacement(edge: .left, x: 0.5).panelFrame(screen: screen, visible: docked, height: 0, sideWidth: 480).minX == 80)
+        let right = CGRect(x: 0, y: 0, width: 1360, height: 875)
+        #expect(IslandPlacement(edge: .right, x: 0.5).barRect(screen: screen, visible: right, barHeight: 24).maxX == 1360)
+        #expect(IslandPlacement(edge: .right, x: 0.5).panelFrame(screen: screen, visible: right, height: 0, sideWidth: 480).maxX == 1360)
+    }
+    @Test func sideOpenAreaIsTheCardAndTheBar() {
+        // Left side, bar level with y 500, a 300 pt card: the open area is the bar plus the card beside it, not the column.
+        let p = IslandPlacement(edge: .left, x: Double((500 - 70) / 805.0))
+        let area = p.sideOpenRect(screen: screen, visible: visible, cardSize: CGSize(width: 400, height: 300))
+        #expect(area.minX == 0)
+        #expect(area.maxX == CGFloat(44 + 12 + 400))
+        #expect(abs(area.midY - 500) < 0.001)
+        #expect(area.height == 300)
+    }
+    @Test func hoverWaitsForThePointerToRest() {
+        var hover = RestingHover(delay: 0.4)
+        let t0 = Date(timeIntervalSinceReferenceDate: 0)
+        hover.moved(at: t0)
+        hover.moved(at: t0.addingTimeInterval(0.3))
+        hover.moved(at: t0.addingTimeInterval(0.6))
+        #expect(!hover.isResting(at: t0.addingTimeInterval(0.7)))   // 1 s after entering, but it kept moving
+        #expect(hover.isResting(at: t0.addingTimeInterval(1.0)))
+        hover.reset()
+        #expect(!hover.isResting(at: t0.addingTimeInterval(5)))
+    }
+    @Test func notchIslandIgnoresVisibleFrameChanges() {
+        let dockMoved = CGRect(x: 0, y: 90, width: 1440, height: 785)
+        // Centred (no placement): a Dock change must not rebuild the island.
+        #expect(!IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: nil,
+                                              newScreen: screen, newVisible: dockMoved, newPlacement: nil))
+        // Off-centre the visible frame places the bar, so it does.
+        let p = IslandPlacement(edge: .bottom, x: 0.3)
+        #expect(IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: p,
+                                             newScreen: screen, newVisible: dockMoved, newPlacement: p))
+        #expect(IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: nil,
+                                             newScreen: screen, newVisible: visible, newPlacement: p))
+        #expect(!IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: p,
+                                              newScreen: screen, newVisible: visible, newPlacement: p))
+    }
 }
