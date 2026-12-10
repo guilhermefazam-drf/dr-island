@@ -65,7 +65,20 @@ final class IslandInstance {
     }
 
     /// Panel size: always the maximum, so content height changes never resize the window.
-    private var panelSize: CGSize { IslandLayout.panelSize(metrics, screenWidth: placement == nil ? nil : screenFrame.width) }
+    private var panelSize: CGSize {
+        if placement?.isSide == true {
+            return CGSize(width: Self.sidePanelWidth, height: visibleFrame.height)
+        }
+        return IslandLayout.panelSize(metrics, screenWidth: placement == nil ? nil : screenFrame.width)
+    }
+    /// The side panel fits the widest card (one Normal column) beside the bar; a Compact card leaves a little to spare.
+    private static let sidePanelWidth = IslandPlacement.sidePanelWidth(columnWidth: CGFloat(IslandLayoutConfig.width(columns: 1, density: .regular)))
+    /// On a side: the bar's centre measured from the panel's top.
+    private var sideBarY: CGFloat {
+        guard let placement, placement.isSide else { return 0 }
+        let bar = placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height)
+        return visibleFrame.maxY - bar.midY
+    }
     /// The bar's centre on the screen (off-centre), or the notch's.
     private var barCentreX: CGFloat { placement?.barCentreX(in: screenFrame) ?? screenFrame.midX + metrics.centerOffset }
     /// The open island's centre: under the bar, kept inside the screen.
@@ -90,14 +103,14 @@ final class IslandInstance {
         placement = newPlacement
         screenID = screen.stableID
         displayID = screen.displayID
-        let frame = placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height)
+        let frame = placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height, sideWidth: panelSize.width)
             ?? NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
 
         let view = IslandView(
             metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
             openSettings: openSettings, screenHeight: screen.frame.height,
-            placement: placement, barOffset: barCentreX - frame.midX)
+            placement: placement, barOffset: barCentreX - frame.midX, sideBarY: sideBarY)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
@@ -153,7 +166,7 @@ final class IslandInstance {
     }
     /// Floating at the bottom, the bar would sit on the fullscreen app's own controls: it goes away until the app
     /// leaves fullscreen. At the top it stays as under the notch (border and dots hidden, alerts still shown).
-    private var hiddenForFullscreen: Bool { state.fullscreen && placement?.edge == .bottom }
+    private var hiddenForFullscreen: Bool { state.fullscreen && (placement?.edge == .bottom || placement?.isSide == true) }
 
     private func applyFullscreenHiding() {
         guard let panel else { return }
@@ -342,6 +355,8 @@ final class IslandInstance {
 
     private var expandedRect: CGRect {
         let size = visibleExpandedSize
+        // On a side the open card can sit anywhere along the narrow panel: the panel's column counts as a whole.
+        if let placement, placement.isSide, let panel { return (panel.lockedFrame ?? panel.frame).insetBy(dx: -4, dy: -4) }
         if let placement {
             let y = placement.edge == .top ? screenFrame.maxY - size.height : visibleFrame.minY
             return CGRect(x: stripCentreX - size.width / 2, y: y, width: size.width, height: size.height).insetBy(dx: -4, dy: -4)
@@ -420,7 +435,7 @@ final class IslandInstance {
                 panel.setFrame(origin, display: true)
             }
             dragOrigin = nil
-            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame)
+            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame)
             ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
             if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
         case .click:

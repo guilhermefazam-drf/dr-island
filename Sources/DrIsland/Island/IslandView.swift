@@ -19,6 +19,8 @@ struct IslandView: View {
     var placement: IslandPlacement? = nil
     /// Off-centre, the panel spans the screen: the bar's centre minus the panel's.
     var barOffset: CGFloat = 0
+    /// On a side: the bar's centre, from the panel's top.
+    var sideBarY: CGFloat = 0
 
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
@@ -118,11 +120,14 @@ struct IslandView: View {
     private let notchCornerRadius: CGFloat = 10
 
     /// The screen edge the island hangs from (only off-centre can it be the bottom).
-    private var anchor: IslandAnchor { placement?.edge == .bottom ? .bottom : .top }
+    private var anchor: IslandAnchor { isSide ? .side : placement?.edge == .bottom ? .bottom : .top }
     private var floats: Bool { anchor == .bottom }
 
     var body: some View {
         ZStack(alignment: .top) {
+            if isSide {
+                sideLayers
+            } else {
             // At the bottom everything below is drawn mirrored, so it grows upwards; text is turned back with
             // `islandUpright()`. It floats `bottomGap` above the panel's edge, which has the Dock right under it.
             ZStack(alignment: .top) {
@@ -149,6 +154,7 @@ struct IslandView: View {
             }
             .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
             .scaleEffect(x: 1, y: floats ? -1 : 1)
+            }
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
         .environment(\.islandAnchor, anchor)
@@ -1200,11 +1206,133 @@ struct IslandView: View {
         store.hasValue ? color(forFraction: store.sessionFraction) : Color(notchPalette.neutral)
     }
 
+    // MARK: Side (left or right edge)
+
+    private var isSide: Bool { placement?.isSide == true }
+    private var leftEdge: Bool { placement?.edge == .left }
+    /// The open card on a side: one column of the density's width, with the cards one under the other.
+    private var sideCardWidth: CGFloat { CGFloat(IslandLayoutConfig.width(columns: 1, density: islandDensity)) }
+    private var sideCardHeight: CGFloat {
+        let numbers = stripHasNumbers ? stripNumbersHeight + CGFloat(islandMetrics.sectionSpacing) : 0
+        let dock = shortcuts.isEmpty ? 0 : ShortcutsDock.height(islandMetrics) + CGFloat(islandMetrics.sectionSpacing)
+        let natural = 6 + metrics.height + CGFloat(islandMetrics.sectionSpacing) + numbers + naturalHeight(of: stripBlocks) + dock + 10
+        return min(natural, expandedSize.height - 2 * IslandPlacement.sideMargin)
+    }
+    /// Level with the bar, moved to stay inside the panel (which is as tall as the visible frame).
+    private func sideCentreY(height: CGFloat) -> CGFloat {
+        IslandPlacement.sideCardY(cardHeight: height, barCentreY: sideBarY, visible: CGRect(origin: .zero, size: expandedSize))
+    }
+    /// Where something of `width` starts beside the bar, towards the middle of the screen.
+    private func besideBarX(width: CGFloat) -> CGFloat {
+        let inner = IslandPlacement.sideBarSize.width + IslandPlacement.sideMargin
+        return leftEdge ? inner : expandedSize.width - inner - width
+    }
+
+    @ViewBuilder private var sideLayers: some View {
+        let bar = IslandPlacement.sideBarSize
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            sideCard
+                .offset(x: besideBarX(width: sideCardWidth), y: sideCentreY(height: sideCardHeight) - sideCardHeight / 2)
+            sidePeek
+            TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
+                IslandSideBar(parts: barParts(now: context.date), claudeColor: statusColor,
+                              claudeFraction: store.hasValue ? store.sessionFraction : nil, palette: notchPalette, leftEdge: leftEdge,
+                              thickness: CGFloat(thickness), pulseColor: alertColor,
+                              pulseOpacity: alertOnMini || state.expanded ? 0 : alertOpacity)
+            }
+            .offset(x: leftEdge ? 0 : expandedSize.width - bar.width, y: sideBarY - bar.height / 2)
+            .opacity(state.fullscreen ? 0 : 1)
+            .allowsHitTesting(false)
+        }
+        .frame(width: expandedSize.width, height: expandedSize.height, alignment: .topLeading)
+    }
+
+    private var sideCard: some View {
+        VStack(spacing: CGFloat(islandMetrics.sectionSpacing)) {
+            HStack(spacing: 2) {
+                Spacer(minLength: 0)
+                refreshButton
+                gearButton
+            }
+            .frame(height: metrics.height)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                    if stripHasNumbers {
+                        TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
+                            VStack(spacing: CGFloat(islandMetrics.cardGap)) {
+                                ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                            }
+                        }
+                    }
+                    ForEach(stripBlocks, id: \.self) { block in
+                        blockView(block).environment(\.listKeyCharacters, keyCharacters(for: block))
+                    }
+                }
+                .frame(width: stripColumnWidth, alignment: .topLeading)
+            }
+            .defaultScrollAnchor(.top)
+            .environment(\.islandColumnWidth, stripColumnWidth)
+            // Only the app shortcuts: the dock's music end and the logo do not fit one column (the bar shows the music).
+            if !shortcuts.isEmpty {
+                ShortcutsDock(shortcuts: shortcuts, music: nil)
+                    .frame(maxWidth: stripColumnWidth)
+                    .frame(height: ShortcutsDock.height(islandMetrics))
+            }
+        }
+        .padding(.horizontal, Self.sidePadding)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .frame(width: sideCardWidth, height: sideCardHeight, alignment: .top)
+        .background {
+            IslandBackground(theme: islandTheme, palette: islandPalette, collarHeight: 0, reduceTransparency: reduceTransparency)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .preferredColorScheme(islandPalette.isLight ? .light : .dark)
+        .foregroundStyle(Color(islandPalette.text))
+        // Grows out of the bar, sideways.
+        .scaleEffect(x: showContent || reduceMotion ? 1 : 0.6, y: 1, anchor: leftEdge ? .leading : .trailing)
+        .opacity(showContent ? 1 : 0)
+        .allowsHitTesting(showContent)
+    }
+
+    /// The mini island on a side: a card beside the bar with the alerts, level with it.
+    @ViewBuilder private var sidePeek: some View {
+        let width = IslandLayout.peekWidth
+        let rows = peekItems.reduce(0) { $0 + ($1.kind == .splash ? IslandLayout.splashRowHeight : IslandLayout.peekRowHeight) }
+        let height = max(rows, IslandLayout.peekRowHeight) + 20
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(peekItems) { change in peekRow(change) }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .opacity(peekContent)
+        .frame(width: width, height: height, alignment: .top)
+        .background(shape.fill(Color.black))
+        .overlay {
+            shape.stroke(alertColor, lineWidth: 4.5)
+                .shadow(color: alertColor.opacity(0.9), radius: 7)
+                .opacity(alertOnMini ? alertOpacity : 0)
+        }
+        .overlay(alignment: .top) { ConfettiBurst(tick: confettiTick).allowsHitTesting(false) }
+        .overlay(alignment: .top) {
+            // `notchHeight: 4` puts the avatars level with the rows (they start 10 pt down, as here).
+            ApprovalCelebration(tick: approvalTick, approvers: approvalNames, notchWidth: width, notchHeight: 4,
+                                thickness: CGFloat(thickness), rowOffset: approvalRowOffset, avatarsLeading: !leftEdge)
+                .frame(width: width, height: height, alignment: .top)
+        }
+        .scaleEffect(x: reduceMotion ? 1 : 0.6 + 0.4 * min(max(peekProgress, 0), 1), y: 1, anchor: leftEdge ? .leading : .trailing)
+        .opacity(state.expanded ? 0 : min(peekOpacity, Double(min(max(peekProgress, 0), 1))))
+        .offset(x: besideBarX(width: width), y: sideCentreY(height: height) - height / 2)
+        .allowsHitTesting(false)
+    }
+
     // MARK: Bar (off-centre)
 
     /// Off-centre, the closed island shows the day's numbers in a line; it gives way to the island and the mini island.
     @ViewBuilder private var islandBar: some View {
-        if placement != nil {
+        if placement != nil, !isSide {
             let shown = !state.expanded && state.peek.isEmpty
             TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
                 IslandBar(parts: barParts(now: context.date), claudeColor: statusColor, palette: notchPalette)

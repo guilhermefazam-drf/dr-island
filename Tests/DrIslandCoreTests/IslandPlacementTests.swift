@@ -72,4 +72,48 @@ import Testing
         #expect(IslandPlacements.setting(nil, for: "A", in: map).isEmpty)
         #expect(IslandPlacements.decode("{oops").isEmpty)
     }
+
+    // MARK: Sides
+
+    @Test func dropNearLeftEdgeSnapsLeft() {
+        // 40 pt from the left, far from the top and the bottom: the left side, at that height in the visible frame.
+        let p = IslandPlacement.snap(dropCentre: CGPoint(x: 40, y: 500), screen: screen, visible: visible)
+        #expect(p?.edge == .left)
+        #expect(p?.isSide == true)
+        #expect(abs((p?.x ?? 0) - Double((500 - 70) / 805.0)) < 0.0001)
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 1420, y: 300), screen: screen, visible: visible)?.edge == .right)
+    }
+    @Test func cornerTiesGoToTopOrBottom() {
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 0, y: 900), screen: screen, visible: visible)?.edge == .top)
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 1440, y: 0), screen: screen, visible: visible)?.edge == .bottom)
+    }
+    @Test func sideBarClampsInsideVisibleFrame() {
+        let size = IslandPlacement.sideBarSize
+        #expect(size == CGSize(width: 44, height: 220))
+        let high = IslandPlacement(edge: .left, x: 1).barRect(screen: screen, visible: visible, barHeight: 24)
+        #expect(high == CGRect(x: 0, y: visible.maxY - 12 - 220, width: 44, height: 220))
+        let low = IslandPlacement(edge: .right, x: 0).barRect(screen: screen, visible: visible, barHeight: 24)
+        #expect(low == CGRect(x: 1440 - 44, y: visible.minY + 12, width: 44, height: 220))
+    }
+    @Test func sidePanelFrameHugsTheEdge() {
+        let width = IslandPlacement.sidePanelWidth(columnWidth: 400)
+        #expect(width == CGFloat(400 + 44 + 36))
+        #expect(IslandPlacement(edge: .left, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
+                == CGRect(x: 0, y: 70, width: width, height: 805))
+        #expect(IslandPlacement(edge: .right, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
+                == CGRect(x: 1440 - width, y: 70, width: width, height: 805))
+    }
+    @Test func sideCardShiftsInsideVisibleFrame() {
+        #expect(IslandPlacement.sideCardY(cardHeight: 300, barCentreY: 500, visible: visible) == 500)
+        #expect(IslandPlacement.sideCardY(cardHeight: 300, barCentreY: 860, visible: visible) == visible.maxY - 12 - 150)
+        #expect(IslandPlacement.sideCardY(cardHeight: 300, barCentreY: 80, visible: visible) == visible.minY + 12 + 150)
+        #expect(IslandPlacement.sideCardY(cardHeight: 2000, barCentreY: 80, visible: visible) == visible.midY)
+    }
+    @Test func sideLabels() {
+        #expect(IslandPlacement(edge: .left, x: 0.9).label == "À esquerda, em cima")
+        #expect(IslandPlacement(edge: .right, x: 0.5).label == "À direita, ao meio")
+        #expect(IslandPlacement(edge: .left, x: 0.1).label == "À esquerda, em baixo")
+        #expect(IslandPlacement.parse("right:0.7") == IslandPlacement(edge: .right, x: 0.7))
+        #expect(IslandPlacement(edge: .left, x: 0.5).isCentred == false)
+    }
 }

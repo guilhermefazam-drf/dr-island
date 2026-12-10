@@ -8,7 +8,7 @@ private struct IslandAnchorKey: EnvironmentKey { static let defaultValue = Islan
 
 /// The screen edge the island hangs from. At the bottom the whole island is drawn mirrored (so everything grows
 /// upwards with the same code), and the pieces with text are turned upright again with `islandUpright()`.
-enum IslandAnchor { case top, bottom }
+enum IslandAnchor { case top, bottom, side }
 
 extension EnvironmentValues {
     /// The colour tokens of the island's theme; island views use these instead of literal colours.

@@ -14,6 +14,8 @@ struct ApprovalCelebration: View {
     let thickness: CGFloat
     /// How far below the top of the rows the approval's own row starts, so the avatars sit beside it.
     var rowOffset: CGFloat = 0
+    /// The avatars come out on the left instead (the island on the screen's right side, with the bar to its right).
+    var avatarsLeading = false
     @Environment(\.islandPalette) private var palette
     /// Drawn mirrored at the bottom of the screen: the outline closes, gravity flips and the avatars stay upright.
     @Environment(\.islandAnchor) private var anchor
@@ -33,7 +35,7 @@ struct ApprovalCelebration: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .overlay(alignment: .topTrailing) {
+            .overlay(alignment: avatarsLeading ? .topLeading : .topTrailing) {
                 if t >= 0 && t < 1 { avatars(t) }
             }
         }
@@ -57,7 +59,7 @@ struct ApprovalCelebration: View {
         let green = Color(palette.green)
         let outline = IslandShape(
             widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-            collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor == .bottom)
+            collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor != .top)
         // The head goes round in the first ~1 s, the tail leaves a little later (lap runs to 1.3).
         let lap = Self.lap(t)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
@@ -121,7 +123,7 @@ struct ApprovalCelebration: View {
             let rect = CGRect(x: margin, y: 0, width: size.width - 2 * margin, height: size.height - margin)
             let path = IslandShape(
                 widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-                collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor == .bottom
+                collapsedRadius: 10, expandedRadius: 18, outlineOnly: true, closedTop: anchor != .top
             ).path(in: rect)
             let centre = CGPoint(x: rect.midX, y: rect.minY + notchHeight / 2)
             func point(at f: CGFloat) -> CGPoint? {
@@ -166,14 +168,14 @@ struct ApprovalCelebration: View {
                 let out = Self.backOut(local)
                 avatar(text)
                     .islandUpright()
-                    .offset(x: -(Self.avatar + gap) * (1 - out))  // starts tucked behind the island's edge
+                    .offset(x: (avatarsLeading ? 1 : -1) * (Self.avatar + gap) * (1 - out))  // starts tucked behind the island's edge
                     .scaleEffect(0.6 + 0.4 * CGFloat(min(1, local * 1.5)))
                     .opacity(min(1, local * 2) * min(1, (1 - t) * 6))
                     .zIndex(Double(-index))
             }
         }
         .padding(.top, notchHeight + 6 + rowOffset + (IslandLayout.peekRowHeight - Self.avatar) / 2)
-        .offset(x: CGFloat(initials.count) * (Self.avatar - overlap) + overlap + gap)
+        .offset(x: (avatarsLeading ? -1 : 1) * (CGFloat(initials.count) * (Self.avatar - overlap) + overlap + gap))
     }
 
     private func avatar(_ text: String) -> some View {
