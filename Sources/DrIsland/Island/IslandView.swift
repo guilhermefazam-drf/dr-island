@@ -126,6 +126,8 @@ struct IslandView: View {
                     .offset(x: stripShift * min(max(widthProgress, 0), 1))
                 ring
                 miniIsland
+                // After the mini island: folded away it is a black pill the size of the bar, which would cover it.
+                islandBar
                 ConfettiBurst(tick: confettiTick)
                     .offset(y: metrics.height + 8)
                     .allowsHitTesting(false)
@@ -1113,6 +1115,34 @@ struct IslandView: View {
 
     private var statusColor: Color {
         store.hasValue ? color(forFraction: store.sessionFraction) : Color(notchPalette.neutral)
+    }
+
+    // MARK: Bar (off-centre)
+
+    /// Off-centre, the closed island shows the day's numbers in a line; it gives way to the island and the mini island.
+    @ViewBuilder private var islandBar: some View {
+        if placement != nil {
+            let shown = !state.expanded && state.peek.isEmpty
+            TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
+                IslandBar(parts: barParts(now: context.date), claudeColor: statusColor, palette: notchPalette)
+            }
+            .frame(width: metrics.width, height: metrics.height)
+            .opacity(shown ? 1 : 0)
+            .animation(shown ? .easeIn(duration: 0.2).delay(0.3) : nil, value: shown)
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func barParts(now: Date) -> [IslandBarPart] {
+        let jiraOn = jiraStore.status != .disabled && jiraStore.status != .notConfigured
+        let track = musicStore.nowPlaying.map { $0.artist.isEmpty ? $0.title : "\($0.artist) – \($0.title)" }
+        return IslandBarSummary.parts(
+            claudeFraction: store.hasValue ? store.sessionFraction : nil,
+            prCount: prStore.snapshot.authored.count + prStore.snapshot.reviewRequested.count,
+            prAttention: prStore.attention,
+            jira: jiraOn ? (jiraStore.tasks.count, jiraStore.approvals.count) : nil,
+            focusRemaining: focusStore.timer.isRunning ? focusStore.timer.remaining(now: now, focusStore.config) : nil,
+            nowPlaying: track)
     }
 
     // MARK: Collapsed ring
