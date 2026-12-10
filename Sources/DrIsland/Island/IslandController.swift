@@ -149,10 +149,11 @@ final class IslandController {
     }
 
     /// Detected notch size for `screen`, straight from the system (no per-model table), before user fine-tuning.
+    /// `DR_ISLAND_PLACEMENT` makes every screen look like one without a notch, so the bar can be rendered on a MacBook.
     static func detectedMetrics(for screen: NSScreen) -> NotchMetrics {
         NotchGeometry.metrics(
             screenWidth: screen.frame.width,
-            safeAreaTop: screen.safeAreaInsets.top,
+            safeAreaTop: IslandOverrides.placement == nil ? screen.safeAreaInsets.top : 0,
             auxLeftWidth: screen.auxiliaryTopLeftArea?.width,
             auxRightWidth: screen.auxiliaryTopRightArea?.width,
             menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY
@@ -163,9 +164,17 @@ final class IslandController {
     /// The extra pixel belongs on the left: the widened shape landed on the right only, so the whole notch moves 1 px left.
     static let notchShift: CGFloat = -0.5
 
-    /// Fine-tuning only applies to real notches; the pill on other screens keeps its fixed size.
-    private func currentMetrics(for screen: NSScreen) -> NotchMetrics {
+    /// Where the island goes on `screen`: nil on a notch and at the default top centre.
+    static func placement(for screen: NSScreen) -> IslandPlacement? {
+        IslandPlacement.effective(stored: Settings.placement(forScreen: screen.stableID),
+                                  hasNotch: detectedMetrics(for: screen).hasNotch, override: IslandOverrides.placement)
+    }
+
+    /// Fine-tuning only applies to real notches; the pill on other screens keeps its fixed size, and off-centre it
+    /// becomes the bar (`IslandPlacement.barWidth` wide), which everything drawn around the pill then follows.
+    private func currentMetrics(for screen: NSScreen, placement: IslandPlacement?) -> NotchMetrics {
         var m = Self.detectedMetrics(for: screen)
+        if placement != nil { m.width = IslandPlacement.barWidth }
         guard m.hasNotch else { return m }
         let defaults = UserDefaults.standard
         // The width from the menu bar areas is one physical pixel (0.5 pt at 2x) short of the black cut-out, which left
@@ -196,7 +205,8 @@ final class IslandController {
                     store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore,
                     focusStore: focusStore, managementStore: managementStore, openSettings: openSettings)
             instances[id] = instance
-            instance.update(screen: screen, metrics: currentMetrics(for: screen))
+            let placement = Self.placement(for: screen)
+            instance.update(screen: screen, metrics: currentMetrics(for: screen, placement: placement), placement: placement)
         }
         for (id, instance) in instances where !seen.contains(id) {
             instance.close()

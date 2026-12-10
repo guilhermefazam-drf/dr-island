@@ -6,8 +6,8 @@ import Foundation
 /// notch fine-tuning), the sync's own bookkeeping, and data or running state (history, usage, a running timer).
 enum SyncedSettings {
     static let excluded: Set<String> = [
-        SettingsKey.githubGhPath, SettingsKey.disabledScreens, SettingsKey.targetScreen, SettingsKey.showOnAllScreens,
-        SettingsKey.alertPeekAllScreens,
+        SettingsKey.githubGhPath, SettingsKey.disabledScreens, SettingsKey.islandPlacements, SettingsKey.targetScreen,
+        SettingsKey.showOnAllScreens, SettingsKey.alertPeekAllScreens,
         SettingsKey.notchWidthAdjust, SettingsKey.notchHeightAdjust, SettingsKey.usageCalibrationLimit,
         SettingsKey.alertHistory, SettingsKey.historySyncMode, SettingsKey.historyClearedAt,
         SettingsKey.historyGistID, SettingsKey.historyGistLogin,

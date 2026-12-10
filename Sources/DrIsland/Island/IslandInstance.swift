@@ -17,6 +17,11 @@ final class IslandInstance {
     private var panel: IslandPanel?
     private(set) var metrics = NotchMetrics(width: 184, height: 32, hasNotch: true)
     private var screenFrame = CGRect.zero
+    private var visibleFrame = CGRect.zero
+    /// The screen's `stableID`, under which a drag saves the placement.
+    private(set) var screenID = ""
+    /// Where the island was dragged; nil = the top centre (always nil on a notch).
+    private(set) var placement: IslandPlacement?
     private var displayID: CGDirectDisplayID?
     private var fullscreenTimer: Timer?
     private var spaceObserver: Any?
@@ -55,28 +60,39 @@ final class IslandInstance {
     }
 
     /// Panel size: always the maximum, so content height changes never resize the window.
-    private var panelSize: CGSize { IslandLayout.panelSize(metrics) }
+    private var panelSize: CGSize { IslandLayout.panelSize(metrics, screenWidth: placement == nil ? nil : screenFrame.width) }
+    /// The bar's centre on the screen (off-centre), or the notch's.
+    private var barCentreX: CGFloat { placement?.barCentreX(in: screenFrame) ?? screenFrame.midX + metrics.centerOffset }
+    /// The open island's centre: under the bar, kept inside the screen.
+    private var stripCentreX: CGFloat {
+        placement == nil ? barCentreX : IslandPlacement.stripCentreX(stripWidth: state.visibleWidth, barCentreX: barCentreX, screen: screenFrame)
+    }
     /// What is actually visible while expanded (for hover hit-testing).
     private var visibleExpandedSize: CGSize {
         CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height))
     }
 
     /// Creates or repositions the panel; does nothing when neither the screen frame nor the metrics changed.
-    func update(screen: NSScreen, metrics newMetrics: NotchMetrics) {
-        let unchanged = screenFrame == screen.frame && metrics == newMetrics
+    func update(screen: NSScreen, metrics newMetrics: NotchMetrics, placement newPlacement: IslandPlacement?) {
+        let unchanged = screenFrame == screen.frame && visibleFrame == screen.visibleFrame && metrics == newMetrics && placement == newPlacement
         // AppKit moves windows itself when a display is unplugged; the panel's real frame has to match too, not just our inputs.
         // AppKit rounds the panel's origin to whole points on some displays (a notch shift of 0.5 pt ends up as 0), so the frame
         // is compared with a tolerance: an exact match rebuilt the whole view on every settings change and cut its animations short.
         if let panel, unchanged, let locked = panel.lockedFrame, panel.frame.isClose(to: locked) { return }
         metrics = newMetrics
         screenFrame = screen.frame
+        visibleFrame = screen.visibleFrame
+        placement = newPlacement
+        screenID = screen.stableID
         displayID = screen.displayID
-        let frame = NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
+        let frame = placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height)
+            ?? NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
 
         let view = IslandView(
             metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
-            openSettings: openSettings, screenHeight: screen.frame.height)
+            openSettings: openSettings, screenHeight: screen.frame.height,
+            placement: placement, barOffset: barCentreX - frame.midX)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
@@ -289,6 +305,11 @@ final class IslandInstance {
     // MARK: Hover
 
     private var hotRect: CGRect {
+        if let placement {
+            let bar = placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height)
+            // Grows past the screen-side edge too, so the very top (or bottom) row counts.
+            return bar.insetBy(dx: -6, dy: -6)
+        }
         let frame = NotchGeometry.topCenteredFrame(
             screenFrame: screenFrame, size: CGSize(width: metrics.width + 12, height: metrics.height + 6),
             centerOffset: metrics.centerOffset)
@@ -296,7 +317,12 @@ final class IslandInstance {
     }
 
     private var expandedRect: CGRect {
-        NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: visibleExpandedSize, centerOffset: metrics.centerOffset).insetBy(
+        let size = visibleExpandedSize
+        if let placement {
+            let y = placement.edge == .top ? screenFrame.maxY - size.height : visibleFrame.minY
+            return CGRect(x: stripCentreX - size.width / 2, y: y, width: size.width, height: size.height).insetBy(dx: -4, dy: -4)
+        }
+        return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: size, centerOffset: metrics.centerOffset).insetBy(
             dx: -4, dy: -4)
     }
 

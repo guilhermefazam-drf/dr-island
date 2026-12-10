@@ -9,6 +9,9 @@ final class IslandState {
     /// Height of the visible expanded island (the panel itself is always max height); drives the hover hit area.
     var visibleHeight: CGFloat = 0
     var visibleWidth: CGFloat = 400
+    /// Horizontal distance from the panel's centre to the open island's centre (0 at the top centre; off-centre the
+    /// island follows the bar and is kept inside the screen).
+    var visibleOffset: CGFloat = 0
     /// The taller of the two pages: the island stays open while the pointer is anywhere over either, so turning to the
     /// shorter page does not leave the pointer outside it and close the island.
     var hitHeight: CGFloat = 0

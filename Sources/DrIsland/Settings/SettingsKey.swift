@@ -7,6 +7,7 @@ enum SettingsKey {
     static let expandOnHover = "expandOnHover"
     static let showOnAllScreens = "showOnAllScreens"
     static let disabledScreens = "disabledScreens"
+    static let islandPlacements = "islandPlacements"  // JSON: screen stableID → where the island was dragged (screens without a notch)
     static let targetScreen = "targetScreen"  // "notch" | "main"
     static let claudeRefreshSeconds = "claudeRefreshSeconds"
     static let amberThreshold = "amberThreshold"

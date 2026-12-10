@@ -40,8 +40,10 @@ enum IslandLayout {
     static let historyContent: CGFloat = 42
 
     static func baseHeight(_ metrics: NotchMetrics) -> CGFloat { metrics.height + 116 }
-    static func panelSize(_ metrics: NotchMetrics) -> CGSize {
-        CGSize(width: CGFloat(IslandLayoutConfig.maxWidth) + 2 * overshootX, height: maxHeight(metrics) + overshootY)
+    /// With `screenWidth` (the island dragged off-centre) the panel spans the whole screen, so the bar and the strip
+    /// can sit anywhere across it.
+    static func panelSize(_ metrics: NotchMetrics, screenWidth: CGFloat? = nil) -> CGSize {
+        CGSize(width: screenWidth ?? CGFloat(IslandLayoutConfig.maxWidth) + 2 * overshootX, height: maxHeight(metrics) + overshootY)
     }
 
     /// The tallest island possible: every block in a single column, the lists fully expanded. Uses the roomiest

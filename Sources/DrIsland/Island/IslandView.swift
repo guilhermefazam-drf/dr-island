@@ -15,6 +15,10 @@ struct IslandView: View {
     var openSettings: () -> Void
     /// Height of the screen this island is on: the columns never grow past half of it, they scroll instead.
     var screenHeight: CGFloat = 900
+    /// Where the island was dragged on a screen without a notch; nil = the top centre, as on a notch.
+    var placement: IslandPlacement? = nil
+    /// Off-centre, the panel spans the screen: the bar's centre minus the panel's.
+    var barOffset: CGFloat = 0
 
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
@@ -116,18 +120,23 @@ struct IslandView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
-            island
-            ring
-            miniIsland
-            ConfettiBurst(tick: confettiTick)
-                .offset(y: metrics.height + 8)
-                .allowsHitTesting(false)
-            alertRing
-            attentionDot
-            newsDot
-            newSessionSparkles
-            syncIndicator
-            openNotice
+            // Everything drawn around the pill follows the bar when the island was dragged off-centre.
+            ZStack(alignment: .top) {
+                island
+                    .offset(x: stripShift * min(max(widthProgress, 0), 1))
+                ring
+                miniIsland
+                ConfettiBurst(tick: confettiTick)
+                    .offset(y: metrics.height + 8)
+                    .allowsHitTesting(false)
+                alertRing
+                attentionDot
+                newsDot
+                newSessionSparkles
+                syncIndicator
+                openNotice
+            }
+            .offset(x: barOffset)
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
         .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
@@ -203,6 +212,7 @@ struct IslandView: View {
         .onChange(of: contentHeight, initial: true) { _, height in state.visibleHeight = height }
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
         .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
+        .onChange(of: barOffset + stripShift, initial: true) { _, offset in state.visibleOffset = offset }
         .onChange(of: state.expanded) { _, expanded in
             if !expanded { tips.tip = nil }
             let motion = motion(opening: expanded)
@@ -695,6 +705,14 @@ struct IslandView: View {
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
     private var layoutWidth: CGFloat { CGFloat(layout.width(density: islandDensity, style: islandStyle)) }
+
+    /// Off-centre, how far the open island moves from under the bar to stay inside the screen (the panel is the screen).
+    private var stripShift: CGFloat {
+        guard placement != nil else { return 0 }
+        let half = expandedSize.width / 2
+        return IslandPlacement.stripCentreX(stripWidth: layoutWidth, barCentreX: barOffset,
+                                            screen: CGRect(x: -half, y: 0, width: expandedSize.width, height: 1)) - barOffset
+    }
 
     // MARK: Theme and density
 
