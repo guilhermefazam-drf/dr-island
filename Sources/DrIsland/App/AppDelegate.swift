@@ -159,6 +159,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let mute = menu.addItem(withTitle: "Silenciar avisos", action: #selector(toggleMute(_:)), keyEquivalent: "")
         mute.target = self
         mute.tag = Self.muteTag
+        // Only while the island was dragged somewhere on a screen without a notch.
+        let reset = menu.addItem(withTitle: "Repor ilha ao centro", action: #selector(resetPlacements), keyEquivalent: "")
+        reset.target = self
+        reset.tag = Self.resetPlacementTag
+        reset.isHidden = !Settings.hasCustomPlacement
         menu.delegate = self
         menu.addItem(withTitle: "Acerca do Dr Island", action: #selector(showAbout), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Histórico de avisos…", action: #selector(openHistory), keyEquivalent: "").target = self
@@ -235,12 +240,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private static let muteTag = 101
+    private static let resetPlacementTag = 102
 
     /// The checkmark follows the setting, which can also be changed from the settings window.
     func menuNeedsUpdate(_ menu: NSMenu) {
         refreshSummary()
         menu.item(withTag: Self.muteTag)?.state = UserDefaults.standard.bool(forKey: SettingsKey.quietMuted) ? .on : .off
+        menu.item(withTag: Self.resetPlacementTag)?.isHidden = !Settings.hasCustomPlacement
     }
+
+    @objc private func resetPlacements() { Settings.resetAllPlacements() }
 
     @objc private func toggleMute(_ item: NSMenuItem) {
         let muted = !UserDefaults.standard.bool(forKey: SettingsKey.quietMuted)

@@ -36,6 +36,9 @@ for kind in ciFailed ciPassed approved reviewApproved changesRequested conflicts
     shot "alert-$kind" 13 DR_ISLAND_COLLAPSED=1 DR_ISLAND_PEEK="$kind" DR_ISLAND_SNAPSHOT_DELAY=8
 done
 shot management             30 DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1
+# Off-centre, as on a screen without a notch: the bar at the top right, and the strip open from the bottom.
+shot bar-top                14 DR_ISLAND_COLLAPSED=1 DR_ISLAND_PLACEMENT=top:0.85
+shot strip-bottom           14 DR_ISLAND_PLACEMENT=bottom:0.5
 
 # The menu bar button is written next to the first render.
 mv -f "$OUT/island-layers.png.menubar.png" "$OUT/menu-bar.png" 2>/dev/null || true

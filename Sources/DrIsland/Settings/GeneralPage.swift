@@ -35,6 +35,7 @@ struct GeneralPage: View {
                     Text("Principal").tag("main")
                 }
                 .disabled(showOnAllScreens)
+                ScreenPlacementRows()
             }
             Section("Barra de menu") {
                 ToggleRow(
