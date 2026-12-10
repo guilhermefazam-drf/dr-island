@@ -310,6 +310,32 @@
 
 ---
 
+### Task 6b: Laterais (barrinha vertical e painel vertical)
+
+Adenda ao spec (secção «Adenda (10/12): laterais»).
+
+**Files:**
+- Modify: `Sources/DrIslandCore/IslandPlacement.swift`, `Tests/DrIslandCoreTests/IslandPlacementTests.swift`
+- Create: `Sources/DrIsland/IslandSideBar.swift`
+- Modify: `Sources/DrIsland/IslandView.swift`, `Sources/DrIsland/IslandInstance.swift`, `Sources/DrIsland/IslandController.swift`
+
+**Interfaces:**
+- `IslandPlacement.Edge` ganha `.left`, `.right`; `isSide: Bool`. Para as laterais, `x` é a fração **vertical** (0 = fundo da área visível, 1 = topo), com o nome do campo mantido para não mudar o formato guardado. `label`: «À esquerda, em cima/ao meio/em baixo».
+- `IslandPlacement.sideBarSize = CGSize(width: 44, height: 220)`.
+- `snap(dropCentre:screen:visible:)` (novo parâmetro `visible`): escolhe a borda mais próxima das quatro.
+- `barRect(screen:visible:barHeight:)` nas laterais: colado a `screen.minX`/`maxX`, com o y limitado à `visible`.
+- `panelFrame(screen:visible:height:)` nas laterais: largura `sidePanelWidth` (largura de 1 coluna da densidade + 44 + 3 × 12), altura `visible.height`, encostado à borda.
+- `static func sideCardY(cardHeight:barCentreY:visible:) -> CGFloat`: o centro vertical do painel aberto, limitado à `visible` com margem de 12.
+
+- [ ] **Step 1: Testes que falham** — `dropNearLeftEdgeSnapsLeft`, `sideBarClampsInsideVisibleFrame`, `sidePanelFrameHugsTheEdge`, `sideCardShiftsInsideVisibleFrame`, `sideLabels`.
+- [ ] **Step 2: Implement** o Core. Correr os testes → PASS.
+- [ ] **Step 3: Implement** a vista: com `isSide`, a `IslandView` usa um layout `topLeading`/`topTrailing`. Desenha a `IslandSideBar` (números empilhados, borda de uso numa `RoundedRectangle` com `trim`), a mini ilha e as celebrações ao lado da barrinha, e o painel aberto como cartão arredondado (1 coluna, scroll vertical) que cresce na horizontal (`scaleEffect(x:anchor:)` a partir da borda) junto à barrinha. O espelho da Task 6 não se aplica às laterais.
+- [ ] **Step 4: Implement** o `IslandInstance`: o `hotRect`, o `expandedRect` e o `dragRect` para as laterais, e o ecrã completo esconde a barrinha na lateral.
+- [ ] **Step 5: Verify** — capturas com `DR_ISLAND_PLACEMENT=left:0.5` e `right:0.7`: fechada, aberta e `DR_ISLAND_PEEK=reviewApproved`.
+- [ ] **Step 6: Commit** `git commit -m "Ilha encaixada nas laterais: barrinha e painel verticais"`
+
+---
+
 ### Task 7: Definições, menu, documentação e imagens
 
 **Files:**

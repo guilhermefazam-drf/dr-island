@@ -20,7 +20,7 @@ Em Macs (ou monitores) **sem notch**, a Dr Island é hoje uma pílula preta de 1
 ## Não-objetivos
 
 - Ecrãs **com notch**: a ilha continua presa ao notch, sem arrastar e sem barrinha. Num MacBook com notch ligado a um monitor externo, só o monitor externo permite arrastar.
-- Encaixar nas bordas laterais (esquerda e direita), ou deixar a ilha a flutuar no meio do ecrã.
+- Deixar a ilha a flutuar no meio do ecrã.
 - Mudar o aspeto da ilha no centro (posição por omissão): continua com a pílula e as colunas; só ganha o atraso no hover e a possibilidade de a arrastar, nos ecrãs sem notch.
 - Passar a ilha de um ecrã para outro arrastando-a.
 - Redimensionar a ilha à mão.
@@ -61,6 +61,16 @@ Em Macs (ou monitores) **sem notch**, a Dr Island é hoje uma pílula preta de 1
 5. Abordagem A.
 6. Em ecrãs sem notch, o atraso no hover e o arrasto valem também com a pílula no centro.
 7. Em ecrã completo, a barrinha esconde-se só quando está em baixo.
+
+## Adenda (10/12): laterais
+
+Pedido do utilizador durante a implementação: a ilha também encaixa na **lateral esquerda ou direita**.
+- **Snap**: ao largar, vai para a borda mais próxima das quatro (cima, baixo, esquerda, direita), pela distância do ponto onde se larga a cada borda.
+- **Fechada na lateral** *(decisão do utilizador)*: uma **barrinha vertical** colada à borda (44 × 220 pt), com os mesmos números empilhados (ícone + valor). Fica dentro da área visível, entre a barra de menus e o Dock, à altura onde foi largada.
+- **Aberta na lateral** *(decisão do utilizador)*: um **painel vertical** ao lado da barrinha, para dentro do ecrã, com os cards numa só coluna (as colunas do «Editar» lidas por ordem) e scroll vertical. A altura vai até à da área visível, e o painel desloca-se na vertical para caber. Aparece a crescer a partir da barrinha (na horizontal), em vez de descer do topo.
+- **Avisos na lateral**: a mini ilha aparece ao lado da barrinha, para dentro, centrada na sua altura; as celebrações seguem-na.
+- **Borda de uso do Claude na lateral**: enche à volta da barrinha vertical.
+- Ecrã completo: na lateral, a barrinha esconde-se como em baixo (taparia o conteúdo da app). *(decisão minha)*
 
 ## Desenho
 
