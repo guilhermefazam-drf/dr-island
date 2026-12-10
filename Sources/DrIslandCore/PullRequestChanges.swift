@@ -16,7 +16,9 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
     public var title: String?
     /// Initials of who opened it, `nil` for the user's own PRs (and when stored by an older version).
     public var authorInitials: String?
-    /// Who approved it so far (lowercased logins); `nil` when unknown or stored by an older version, so no alert fires.
+    /// Everyone already announced as approving it (lowercased), kept even after an approval is dismissed or missing
+    /// from one reading (see `PullRequestDiff.fingerprints(of:keeping:)`), so each person is announced once per PR.
+    /// `nil` when unknown or stored by an older version, so no alert fires.
     public var approvers: [String]?
 
     public init(_ pr: PullRequest) {
@@ -146,8 +148,17 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum PullRequestDiff {
-    public static func fingerprints(of snapshot: PullRequestSnapshot) -> [PRFingerprint] {
-        (snapshot.authored + snapshot.reviewRequested + snapshot.mentions).map(PRFingerprint.init)
+    /// The new baseline. With `previous`, a PR still listed keeps everyone it was already announced as approved by,
+    /// so an approval that is dismissed (a new push) or missing from one reading and then comes back is not announced again.
+    public static func fingerprints(of snapshot: PullRequestSnapshot, keeping previous: [PRFingerprint]? = nil) -> [PRFingerprint] {
+        let old = Dictionary((previous ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return (snapshot.authored + snapshot.reviewRequested + snapshot.mentions).map { pr in
+            var print = PRFingerprint(pr)
+            if let now = print.approvers, let was = old[pr.id]?.approvers {
+                print.approvers = was + now.filter { !was.contains($0) }
+            }
+            return print
+        }
     }
 
     /// Changes between the cached fingerprints and a new, successful reading.

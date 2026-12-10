@@ -16,7 +16,7 @@ Central de controlo do dia de trabalho, no notch do MacBook: mostra o uso do **C
 | **Pull requests** | Os teus PRs e os que esperam o teu review, com estado do CI, aprovações, alterações pedidas, conflitos e comentários. Abrir, copiar o link ou silenciar um PR. |
 | **Jira** (só leitura) | As tuas tasks, as que esperam a tua aprovação, a sprint ativa de cada stream com o tempo que falta e o backlog das próximas sprints. A app nunca cria, edita nem comenta nada no Jira. |
 | **Gestão da sprint** | Segunda página da ilha com % concluída, dias úteis, ritmo, bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity. |
-| **Avisos** | Review pedido, CI a correr/passou/falhou, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, confetti, notificação do macOS e som. Não incomodar, horário silencioso e histórico de 30 dias. |
+| **Avisos** | Review pedido, CI a correr/passou/falhou, quem aprovou o teu PR, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, animações, notificação do macOS e som. Não incomodar, horário silencioso e histórico de 30 dias. |
 | **Resumo do dia** | O que mudou desde a última vez que viste a ilha, anunciado ao arrancar, ao acordar o Mac e de manhã; linha do tempo dos eventos de hoje. |
 | **Música** | Spotify, Música e o que toca no browser, com capa, progresso e controlos. |
 | **Foco** | Temporizador Pomodoro com rondas, também visível na barra de menu. |
@@ -161,12 +161,14 @@ Os avisos aparecem na **mini ilha**, por baixo do notch, durante alguns segundos
 | **Alterações pedidas** num review | **Conflitos** com a branch de destino |
 | ![Novo review](docs/imagens/aviso-reviewRequested.png) | ![Novo comentário](docs/imagens/aviso-newComment.png) |
 | Pediram o teu **review** | **Novo comentário** num PR teu |
-| ![Aprovado, com confetti](docs/imagens/aviso-approved.png) | ![Nova sessão do Claude](docs/imagens/aviso-claudeSession.png) |
-| PR **aprovado** (com confetti) | Começou uma **nova sessão** do Claude |
+| ![Review aprovou, com o avatar de quem aprovou](docs/imagens/aviso-reviewApproved.png) | ![Aprovado, com confetti](docs/imagens/aviso-approved.png) |
+| Alguém **aprovou** o teu PR (cometa com faíscas e o avatar de quem aprovou) | PR **aprovado** por todos (com confetti) |
+| ![Nova sessão do Claude](docs/imagens/aviso-claudeSession.png) | |
+| Começou uma **nova sessão** do Claude | |
 
-Para ver cada aviso no teu Mac: **Definições → Avisos → Testar avisos** (cada clique mostra outro tipo) e **Testar confetti**; **Definições → Claude → Testar animação de nova sessão**.
+Para ver cada aviso no teu Mac: **Definições → Avisos → Testar avisos** (cada clique mostra outro tipo), **Testar confetti** e **Testar aprovação de review**; **Definições → Claude → Testar animação de nova sessão**.
 
-Quando algo muda (review pedido, CI, aprovação, comentário, conflito, nova task no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, confetti, notificação do macOS e som. O **Não incomodar** (manual, horário silencioso ou Focus do macOS) silencia o som e as notificações. O histórico dos últimos 30 dias está no menu da barra → **Histórico de avisos…** e em **Definições → Dia**, com cópia num gist secreto do GitHub (ou no OneDrive). Com o gist, as **definições** também vão para lá, sem o token do Jira: num Mac novo, basta ter o `gh` com a mesma conta para recuperar tudo.
+Quando algo muda (review pedido, CI, aprovação, comentário, conflito, nova task no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, celebrações (confetti e o cometa da aprovação), notificação do macOS e som. Cada review que aprova um PR teu avisa com o nome de quem aprovou; quando o PR fica aprovado por todos (2 pessoas e o CodeRabbit), o aviso é «PR aprovado». O **Não incomodar** (manual, horário silencioso ou Focus do macOS) silencia o som e as notificações. O histórico dos últimos 30 dias está no menu da barra → **Histórico de avisos…** e em **Definições → Dia**, com cópia num gist secreto do GitHub (ou no OneDrive). Com o gist, as **definições** também vão para lá, sem o token do Jira: num Mac novo, basta ter o `gh` com a mesma conta para recuperar tudo.
 
 Enquanto o CI de um PR teu está a correr, a ilha mostra o aviso **CI a correr** e lê o GitHub de 30 em 30 segundos, para saberes logo quando passa ou falha.
 
@@ -188,7 +190,7 @@ Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus bloco
 |---|---|---|
 | ![Tema Meia-noite](docs/imagens/tema-meia-noite.png) | ![Tema Aurora](docs/imagens/tema-aurora.png) | ![Tema Claro](docs/imagens/tema-claro.png) |
 
-Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibilidade → Ecrã), a ilha usa um fade curto em vez dos efeitos, e o cometa, os brilhos, o confetti, o crescimento dos ícones do dock e o texto a deslizar ficam desligados. **Aumentar contraste** e **Reduzir transparência** também são respeitados.
+Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibilidade → Ecrã), a ilha usa um fade curto em vez dos efeitos, e o cometa, os brilhos, as faíscas, o confetti, o crescimento dos ícones do dock e o texto a deslizar ficam desligados. **Aumentar contraste** e **Reduzir transparência** também são respeitados.
 
 ## Problemas comuns
 

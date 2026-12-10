@@ -43,6 +43,26 @@ import Testing
         #expect(PullRequestDiff.changes(from: theirs, to: snap(review: [mine(["Ana", "Rui"], role: .reviewRequested)])).isEmpty)
     }
 
+    @Test func eachApprovalIsAnnouncedOnlyOnce() {
+        func mine(_ approvers: [String]) -> PullRequest {
+            PullRequest(number: 6, title: "PR 6", url: URL(string: "https://github.com/o/r/pull/6")!, repository: "o/r", isDraft: false, ci: .none,
+                        review: .reviewRequired, hasConflicts: false, role: .authored, approvers: approvers)
+        }
+        // Readings in a row, each one's baseline kept from the last, as the store does.
+        var baseline = PullRequestDiff.fingerprints(of: snap(authored: [mine([])]))
+        func read(_ approvers: [String]) -> [PRChange.Kind] {
+            let fresh = snap(authored: [mine(approvers)])
+            defer { baseline = PullRequestDiff.fingerprints(of: fresh, keeping: baseline) }
+            return kinds(PullRequestDiff.changes(from: baseline, to: fresh))
+        }
+        #expect(read(["Ana"]) == [.reviewApproved])
+        #expect(read(["Ana"]).isEmpty)                    // nothing new on the next reading
+        #expect(read([]).isEmpty)                         // dismissed by a new push…
+        #expect(read(["Ana"]).isEmpty)                    // …and approved again: already announced
+        #expect(read(["Ana", "Rui"]) == [.reviewApproved]) // someone new still is
+        #expect(baseline.first?.approvers == ["ana", "rui"])
+    }
+
     @Test func approversAreNamedFromApprovingReviewsWithoutTheUser() {
         let node: [String: Any] = ["latestOpinionatedReviews": ["nodes": [
             ["state": "APPROVED", "author": ["login": "ana", "name": "Ana Silva"]],

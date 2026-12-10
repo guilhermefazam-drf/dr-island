@@ -94,7 +94,7 @@ final class PullRequestStore {
             }
             // Only a successful reading is compared: a failed one must never look like "every PR was closed".
             register(PullRequestDiff.changes(from: baseline, to: fresh))
-            baseline = PullRequestDiff.fingerprints(of: fresh)
+            baseline = PullRequestDiff.fingerprints(of: fresh, keeping: baseline)
             saveBaseline()
             snapshot = fresh
             status = .ok

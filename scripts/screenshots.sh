@@ -32,7 +32,7 @@ shot tema-aurora        14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=aurora DR_ISL
 shot tema-claro         14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=claro DR_ISLAND_COLUMNS=3
 # Alerts in the mini island: the same tests as Definições → Avisos («Testar avisos»/«Testar confetti») and
 # Definições → Claude, fired only after the launch logo (splash) has gone, so it is not in the picture.
-for kind in ciFailed ciPassed approved changesRequested conflicts reviewRequested newComment claudeSession; do
+for kind in ciFailed ciPassed approved reviewApproved changesRequested conflicts reviewRequested newComment claudeSession; do
     shot "aviso-$kind" 13 DR_ISLAND_COLLAPSED=1 DR_ISLAND_PEEK="$kind" DR_ISLAND_SNAPSHOT_DELAY=8
 done
 shot gestao             30 DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1
