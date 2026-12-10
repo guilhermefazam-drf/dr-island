@@ -1,24 +1,29 @@
 import Foundation
 
-/// Reading the bugs of a project from Jira: only GETs, through `JiraClient.get`.
+/// Reading the bugs of a board from Jira: only GETs, through `JiraClient.get`. The board's own filter sets the scope (a
+/// stream such as «Clínica» is one board of a project shared with other streams), so the queries only add the bug types
+/// and the dates. A bug counts as resolved by its status category («Concluído»), not by the resolution field: DF's
+/// workflow moves bugs to «Released» or «Correção Online» without setting a resolution.
 enum BugsRequests {
     /// Bugs opened or resolved in the last weeks (a week more than shown, so the first one is complete).
-    static func recentJQL(project: String, typeIDs: [String], weeks: Int) -> String {
-        "project = \(project) AND issuetype in (\(typeIDs.joined(separator: ","))) AND (created >= -\(weeks + 1)w OR resolved >= -\(weeks + 1)w) ORDER BY created ASC"
+    static func recentJQL(typeIDs: [String], weeks: Int) -> String {
+        let since = "-\(weeks + 1)w"
+        return "issuetype in (\(typeIDs.joined(separator: ","))) AND (created >= \(since) OR resolved >= \(since) OR (statusCategory = Done AND statusCategoryChangedDate >= \(since)))"
     }
 
-    static func openJQL(project: String, typeIDs: [String]) -> String {
-        "project = \(project) AND issuetype in (\(typeIDs.joined(separator: ","))) AND resolution = Unresolved"
+    static func openJQL(typeIDs: [String]) -> String {
+        "issuetype in (\(typeIDs.joined(separator: ","))) AND statusCategory != Done"
     }
 
-    static func searchURL(site: URL, jql: String, pageToken: String?) -> URL? {
-        var components = URLComponents(url: site.appendingPathComponent("rest/api/3/search/jql"), resolvingAgainstBaseURL: false)
+    /// `GET /rest/agile/1.0/board/{id}/issue`: the board's issues that also match `jql`, with the exact `total`.
+    static func boardIssuesURL(site: URL, boardID: Int, jql: String, startAt: Int, maxResults: Int) -> URL? {
+        var components = URLComponents(url: site.appendingPathComponent("rest/agile/1.0/board/\(boardID)/issue"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "jql", value: jql),
-            URLQueryItem(name: "fields", value: "created,resolutiondate"),
-            URLQueryItem(name: "maxResults", value: "50"),
+            URLQueryItem(name: "fields", value: "created,resolutiondate,status,statuscategorychangedate"),
+            URLQueryItem(name: "startAt", value: String(startAt)),
+            URLQueryItem(name: "maxResults", value: String(maxResults)),
         ]
-        if let pageToken { components?.queryItems?.append(URLQueryItem(name: "nextPageToken", value: pageToken)) }
         return components?.url
     }
 
@@ -36,41 +41,53 @@ enum BugsParser {
         }
     }
 
-    /// The bugs of one page of `search/jql` (those without a readable creation date are skipped).
+    /// How many issues the whole search matches (a board search's `total`).
+    static func total(_ data: Data) -> Int? {
+        ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["total"] as? Int
+    }
+
+    /// When a bug was resolved: only while its status is in the «done» category (a reopened bug is open again), dated by
+    /// the resolution or, when the workflow sets none, by the move into that category. Without a status in the reply,
+    /// the resolution date alone.
+    static func resolvedDate(_ fields: [String: Any]) -> Date? {
+        let resolution = (fields["resolutiondate"] as? String).flatMap(SprintParser.parseDate)
+        guard let status = fields["status"] as? [String: Any] else { return resolution }
+        guard ((status["statusCategory"] as? [String: Any])?["key"] as? String) == "done" else { return nil }
+        return resolution ?? (fields["statuscategorychangedate"] as? String).flatMap(SprintParser.parseDate)
+    }
+
+    /// The bugs of one page of a search (those without a readable creation date are skipped).
     static func records(_ data: Data) -> [BugRecord]? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               let issues = root["issues"] as? [[String: Any]] else { return nil }
         return issues.compactMap { issue in
             guard let key = issue["key"] as? String, let fields = issue["fields"] as? [String: Any],
                   let created = (fields["created"] as? String).flatMap(SprintParser.parseDate) else { return nil }
-            return BugRecord(key: key, created: created, resolved: (fields["resolutiondate"] as? String).flatMap(SprintParser.parseDate))
+            return BugRecord(key: key, created: created, resolved: resolvedDate(fields))
         }
     }
 }
 
 extension JiraClient {
-    /// The bugs of `project` opened or resolved in the last `weeks` (up to 200) and how many are open now (up to 100).
-    public func fetchBugs(_ config: JiraConfig, project: String, weeks: Int = BugFlow.defaultWeeks) async throws -> (recent: [BugRecord], openCount: Int, openCapped: Bool) {
-        guard project.range(of: "^[A-Za-z][A-Za-z0-9_]*$", options: .regularExpression) != nil else { throw JiraError.invalidResponse }
+    /// The bugs of board `boardID` opened or resolved in the last `weeks` (up to 500) and exactly how many are open now.
+    public func fetchBugs(_ config: JiraConfig, boardID: Int, weeks: Int = BugFlow.defaultWeeks) async throws -> (recent: [BugRecord], openCount: Int) {
         let (site, header) = try prepare(config)
         guard let typeIDs = BugsParser.bugTypeIDs(try await get(BugsRequests.issueTypesURL(site: site), authorization: header)) else { throw JiraError.invalidResponse }
-        guard !typeIDs.isEmpty else { return ([], 0, false) }
+        guard !typeIDs.isEmpty else { return ([], 0) }
 
-        func read(_ jql: String, pages: Int) async throws -> (bugs: [BugRecord], more: Bool) {
-            var all: [BugRecord] = []
-            var token: String?
-            for _ in 0..<pages {
-                guard let url = BugsRequests.searchURL(site: site, jql: jql, pageToken: token) else { throw JiraError.invalidSite }
-                let data = try await get(url, authorization: header)
-                guard let page = BugsParser.records(data) else { throw JiraError.invalidResponse }
-                all += page
-                token = BacklogParser.nextPageToken(data)
-                if token == nil { return (all, false) }
-            }
-            return (all, true)
+        let pageSize = 100
+        var recent: [BugRecord] = []
+        for page in 0..<5 {
+            guard let url = BugsRequests.boardIssuesURL(site: site, boardID: boardID, jql: BugsRequests.recentJQL(typeIDs: typeIDs, weeks: weeks),
+                                                        startAt: page * pageSize, maxResults: pageSize) else { throw JiraError.invalidSite }
+            let data = try await get(url, authorization: header)
+            guard let records = BugsParser.records(data) else { throw JiraError.invalidResponse }
+            recent += records
+            if records.isEmpty || (page + 1) * pageSize >= (BugsParser.total(data) ?? 0) { break }
         }
-        let recent = try await read(BugsRequests.recentJQL(project: project, typeIDs: typeIDs, weeks: weeks), pages: 4)
-        let open = try await read(BugsRequests.openJQL(project: project, typeIDs: typeIDs), pages: 2)
-        return (recent.bugs, open.bugs.count, open.more)
+        // Only the count: no issue comes back, just the exact total.
+        guard let url = BugsRequests.boardIssuesURL(site: site, boardID: boardID, jql: BugsRequests.openJQL(typeIDs: typeIDs), startAt: 0, maxResults: 0),
+              let open = BugsParser.total(try await get(url, authorization: header)) else { throw JiraError.invalidResponse }
+        return (recent, open)
     }
 }

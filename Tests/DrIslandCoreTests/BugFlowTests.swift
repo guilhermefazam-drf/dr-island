@@ -9,7 +9,7 @@ import Foundation
     private let now = SprintParser.parseDate("2026-10-30T12:00:00.000Z")!
 
     @Test func weeksStartOnMondayAndTheLastOneIsThisWeek() {
-        let result = BugFlow.compute([], openNow: 0, openIsCapped: false, now: now, calendar: calendar)
+        let result = BugFlow.compute([], openNow: 0, now: now, calendar: calendar)
         #expect(result.weeks.count == 8)
         #expect(result.weeks.last?.start == date("2026-10-26T00:00:00.000Z"))
         #expect(result.weeks.first?.start == date("2026-09-07T00:00:00.000Z"))
@@ -21,14 +21,14 @@ import Foundation
             BugRecord(key: "B-2", created: date("2026-10-20T10:00:00.000Z"), resolved: date("2026-10-27T09:00:00.000Z")),   // last week, resolved this week
             BugRecord(key: "B-3", created: date("2026-10-21T10:00:00.000Z"), resolved: nil),
         ]
-        let weeks = BugFlow.compute(bugs, openNow: 1, openIsCapped: false, now: now, calendar: calendar).weeks
+        let weeks = BugFlow.compute(bugs, openNow: 1, now: now, calendar: calendar).weeks
         #expect(weeks[7].created == 1 && weeks[7].resolved == 2)
         #expect(weeks[6].created == 2 && weeks[6].resolved == 0)
     }
 
     @Test func bugsOlderThanTheWindowAreIgnored() {
         let old = BugRecord(key: "B-1", created: date("2026-01-05T10:00:00.000Z"), resolved: date("2026-01-06T10:00:00.000Z"))
-        let result = BugFlow.compute([old], openNow: 0, openIsCapped: false, now: now, calendar: calendar)
+        let result = BugFlow.compute([old], openNow: 0, now: now, calendar: calendar)
         #expect(result.weeks.allSatisfy { $0.created == 0 && $0.resolved == 0 })
         #expect(result.medianDaysToResolve == nil)
     }
@@ -39,12 +39,12 @@ import Foundation
             BugRecord(key: "B-2", created: date("2026-10-20T00:00:00.000Z"), resolved: date("2026-10-27T00:00:00.000Z")),   // 7 days
             BugRecord(key: "B-3", created: date("2026-10-23T00:00:00.000Z"), resolved: date("2026-10-27T00:00:00.000Z")),   // 4 days
         ]
-        #expect(BugFlow.compute(bugs, openNow: 0, openIsCapped: false, now: now, calendar: calendar).medianDaysToResolve == 4)
+        #expect(BugFlow.compute(bugs, openNow: 0, now: now, calendar: calendar).medianDaysToResolve == 4)
     }
 
     @Test func openCountIsPassedThrough() {
-        let result = BugFlow.compute([], openNow: 100, openIsCapped: true, now: now, calendar: calendar)
-        #expect(result.openNow == 100 && result.openIsCapped)
+        let result = BugFlow.compute([], openNow: 137, now: now, calendar: calendar)
+        #expect(result.openNow == 137)
     }
 }
 
@@ -61,14 +61,35 @@ import Foundation
         #expect(records[0].resolved != nil && records[1].resolved == nil)
     }
 
-    @Test func queriesAreScopedToTheProjectAndTheBugTypes() {
-        #expect(BugsRequests.recentJQL(project: "TEP", typeIDs: ["1", "4"], weeks: 8) == "project = TEP AND issuetype in (1,4) AND (created >= -9w OR resolved >= -9w) ORDER BY created ASC")
-        #expect(BugsRequests.openJQL(project: "TEP", typeIDs: ["1"]) == "project = TEP AND issuetype in (1) AND resolution = Unresolved")
+    @Test func queriesKeepOnlyTheBugTypesAndLeaveTheScopeToTheBoard() {
+        #expect(BugsRequests.recentJQL(typeIDs: ["1", "4"], weeks: 8)
+                == "issuetype in (1,4) AND (created >= -9w OR resolved >= -9w OR (statusCategory = Done AND statusCategoryChangedDate >= -9w))")
+        #expect(BugsRequests.openJQL(typeIDs: ["1"]) == "issuetype in (1) AND statusCategory != Done")
     }
 
-    @Test func searchURLAsksOnlyForTheDates() throws {
-        let url = try #require(BugsRequests.searchURL(site: URL(string: "https://x.atlassian.net")!, jql: "project = TEP", pageToken: "abc"))
-        #expect(url.absoluteString.contains("fields=created,resolutiondate"))
-        #expect(url.absoluteString.contains("nextPageToken=abc"))
+    @Test func boardIssuesURLIsScopedToTheBoardAndAsksOnlyForTheDates() throws {
+        let url = try #require(BugsRequests.boardIssuesURL(site: URL(string: "https://x.atlassian.net")!, boardID: 483, jql: "issuetype in (1)", startAt: 100, maxResults: 100))
+        let text = url.absoluteString
+        #expect(text.hasPrefix("https://x.atlassian.net/rest/agile/1.0/board/483/issue?"))
+        #expect(text.contains("fields=created,resolutiondate,status,statuscategorychangedate") && text.contains("startAt=100") && text.contains("maxResults=100"))
+    }
+
+    /// DF's workflow closes bugs («Released», «Correção Online») without setting a resolution.
+    @Test func aBugInADoneStatusIsResolvedEvenWithoutAResolution() throws {
+        let done = #"{"statusCategory":{"key":"done"}}"#, open = #"{"statusCategory":{"key":"indeterminate"}}"#
+        let json = #"{"issues":["#
+            + #"{"key":"B-1","fields":{"created":"2026-10-20T09:00:00.000+0000","resolutiondate":null,"statuscategorychangedate":"2026-10-25T09:00:00.000+0000","status":"# + done + "}},"
+            + #"{"key":"B-2","fields":{"created":"2026-10-20T09:00:00.000+0000","resolutiondate":"2026-10-22T09:00:00.000+0000","statuscategorychangedate":"2026-10-24T09:00:00.000+0000","status":"# + done + "}},"
+            + #"{"key":"B-3","fields":{"created":"2026-10-20T09:00:00.000+0000","resolutiondate":"2026-10-22T09:00:00.000+0000","statuscategorychangedate":"2026-10-23T09:00:00.000+0000","status":"# + open + "}}"
+            + "]}"
+        let records = try #require(BugsParser.records(Data(json.utf8)))
+        #expect(records[0].resolved == SprintParser.parseDate("2026-10-25T09:00:00.000+0000"))
+        #expect(records[1].resolved == SprintParser.parseDate("2026-10-22T09:00:00.000+0000"))
+        #expect(records[2].resolved == nil)   // reopened: a stale resolution date does not count
+    }
+
+    @Test func readsTheExactTotalOfABoardSearch() {
+        #expect(BugsParser.total(Data(#"{"startAt":0,"maxResults":0,"total":137,"issues":[]}"#.utf8)) == 137)
+        #expect(BugsParser.total(Data(#"{"issues":[]}"#.utf8)) == nil)
     }
 }

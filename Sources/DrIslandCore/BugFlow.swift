@@ -4,7 +4,7 @@ import Foundation
 public enum BugFlow {
     public static let defaultWeeks = 8
 
-    public static func compute(_ bugs: [BugRecord], openNow: Int, openIsCapped: Bool, now: Date, calendar: Calendar, weeks: Int = defaultWeeks) -> BugResult {
+    public static func compute(_ bugs: [BugRecord], openNow: Int, now: Date, calendar: Calendar, weeks: Int = defaultWeeks) -> BugResult {
         var calendar = calendar
         calendar.firstWeekday = 2   // weeks start on Monday
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? calendar.startOfDay(for: now)
@@ -23,6 +23,6 @@ public enum BugFlow {
             }
         }
         let rows = starts.indices.map { BugWeek(start: starts[$0], created: created[$0], resolved: resolved[$0]) }
-        return BugResult(weeks: rows, openNow: openNow, openIsCapped: openIsCapped, medianDaysToResolve: FlowMetrics.median(durations))
+        return BugResult(weeks: rows, openNow: openNow, medianDaysToResolve: FlowMetrics.median(durations))
     }
 }

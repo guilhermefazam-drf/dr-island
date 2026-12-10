@@ -57,6 +57,6 @@ enum ManagementDemo {
         let week = 7 * 86_400.0
         let created = [3, 5, 2, 4, 6, 3, 4, 5], resolved = [2, 4, 3, 3, 4, 5, 3, 2]
         let weeks = (0..<8).map { BugWeek(start: now - Double(7 - $0) * week, created: created[$0], resolved: resolved[$0]) }
-        return BugResult(weeks: weeks, openNow: 14, openIsCapped: false, medianDaysToResolve: 3.5)
+        return BugResult(weeks: weeks, openNow: 14, medianDaysToResolve: 3.5)
     }
 }

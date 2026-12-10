@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import DrIslandCore
 
-/// What the bugs and velocity charts need beyond the selected sprint: the project's bugs and the closed sprints of the board.
+/// What the bugs and velocity charts need beyond the selected sprint: the board's bugs and the closed sprints of the board.
 /// Closed sprints never change, so they are read once and kept on disk. Jira is read-only.
 @MainActor
 @Observable
@@ -27,11 +27,11 @@ final class ManagementSideData {
     @ObservationIgnored private var closedSnapshots: [Int: SprintSnapshot] = [:]
     @ObservationIgnored private var bugsGeneration = 0
     @ObservationIgnored private var velocityGeneration = 0
-    @ObservationIgnored private var bugsProject: String?
+    @ObservationIgnored private var bugsBoard: Int?
     @ObservationIgnored private var bugsTask: Task<Void, Never>?
     @ObservationIgnored private var velocityTask: Task<Void, Never>?
     @ObservationIgnored private var bugsReadAt: Date?
-    /// Moving between sprints of one project reuses its bugs for this long instead of reading them again.
+    /// Moving between sprints of one board reuses its bugs for this long instead of reading them again.
     private static let bugsFreshFor: TimeInterval = 300
 
     /// `DR_ISLAND_FAKE_MANAGEMENT`: made-up bugs and sprints instead of Jira.
@@ -57,11 +57,12 @@ final class ManagementSideData {
         if velocityPhase == .loading { velocityPhase = .idle }
     }
 
-    func loadBugs(config: JiraConfig, project: String?) {
-        guard let project else { bugs = nil; bugsPhase = .idle; bugsProject = nil; return }
-        if project == bugsProject, bugsPhase == .ok, let readAt = bugsReadAt, Date().timeIntervalSince(readAt) < Self.bugsFreshFor { return }
-        if project != bugsProject { bugs = nil }   // another project's bugs must not stay under this one's name
-        bugsProject = project
+    /// The bugs of `boardID` only (its filter is the stream), not of the whole Jira project the board lives in.
+    func loadBugs(config: JiraConfig, boardID: Int?) {
+        guard let boardID else { bugs = nil; bugsPhase = .idle; bugsBoard = nil; return }
+        if boardID == bugsBoard, bugsPhase == .ok, let readAt = bugsReadAt, Date().timeIntervalSince(readAt) < Self.bugsFreshFor { return }
+        if boardID != bugsBoard { bugs = nil }   // another stream's bugs must not stay under this one's name
+        bugsBoard = boardID
         bugsGeneration += 1
         let mine = bugsGeneration
         bugsPhase = .loading
@@ -69,9 +70,9 @@ final class ManagementSideData {
         bugsTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let read = try await client.fetchBugs(config, project: project)
+                let read = try await client.fetchBugs(config, boardID: boardID)
                 guard mine == bugsGeneration else { return }
-                bugs = BugFlow.compute(read.recent, openNow: read.openCount, openIsCapped: read.openCapped, now: Date(), calendar: .current)
+                bugs = BugFlow.compute(read.recent, openNow: read.openCount, now: Date(), calendar: .current)
                 bugsPhase = .ok
                 bugsReadAt = Date()
             } catch {

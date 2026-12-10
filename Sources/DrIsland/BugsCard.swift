@@ -20,7 +20,7 @@ struct BugsCard: View {
         } footer: {
             if let bugs = side.bugs {
                 let created = bugs.weeks.map(\.created).reduce(0, +), resolved = bugs.weeks.map(\.resolved).reduce(0, +)
-                Pill("\(bugs.openIsCapped ? "\(bugs.openNow)+" : "\(bugs.openNow)") abertos", bugs.openNow > 0 ? Color(palette.red) : Color(palette.neutral))
+                Pill("\(bugs.openNow) abertos", bugs.openNow > 0 ? Color(palette.red) : Color(palette.neutral))
                 Pill("\(created) criados · \(resolved) resolvidos", Color(palette.neutral))
                 if let days = bugs.medianDaysToResolve {
                     Pill("mediana \(days.formatted(.number.precision(.fractionLength(0...1)))) d", Color(palette.accent))

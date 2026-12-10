@@ -181,7 +181,7 @@ final class ManagementStore {
             snapshot = kept
             status = .ok
             if Date().timeIntervalSince(kept.fetchedAt) < Self.openSprintFreshFor {
-                side.loadBugs(config: config, project: Backlog.guessProject(from: kept.issues.map(\.key)))
+                side.loadBugs(config: config, boardID: selectedBoard)
                 return
             }
         }
@@ -190,7 +190,7 @@ final class ManagementStore {
             status = .ok
             // A closed sprint no longer changes: the cached copy is final.
             if cached.sprint.state == "closed" {
-                side.loadBugs(config: config, project: Backlog.guessProject(from: cached.issues.map(\.key)))
+                side.loadBugs(config: config, boardID: selectedBoard)
                 return
             }
         }
@@ -205,7 +205,7 @@ final class ManagementStore {
             snapshot = fresh
             status = .ok
             if sprint.state == "closed" { cache.save(fresh) } else { recent[sprint.id] = fresh }
-            side.loadBugs(config: config, project: Backlog.guessProject(from: fresh.issues.map(\.key)))
+            side.loadBugs(config: config, boardID: selectedBoard)
         } catch {
             guard mine == generation else { return }
             fail(error)
