@@ -14,6 +14,7 @@ Pure SwiftPM, no Xcode project.
 
 ```bash
 scripts/bundle.sh release          # build DrIsland.app (ad-hoc signed); also `debug`
+scripts/dev.sh                     # dev copy with demo data, rebuilt + relaunched on every save (--real for real data)
 scripts/dmg.sh                     # release build + DrIsland-<VERSION>.dmg
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter SprintTests

@@ -21,7 +21,7 @@ grep -v "ld: warning" "$LOG" || true
 BIN="$(swift build -c "$CONFIG" --sdk "$SDK" --show-bin-path 2>/dev/null)/DrIsland"
 [ -x "$BIN" ] || { echo "build failed: $BIN not found" >&2; exit 1; }
 
-APP="DrIsland.app"
+APP="${APP_OVERRIDE:-DrIsland.app}"
 VERSION="$(cat VERSION 2>/dev/null || echo 0.1.0)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

@@ -210,6 +210,7 @@ Swift Package sem projeto Xcode, com dois módulos:
 
 ```bash
 scripts/bundle.sh debug     # build de desenvolvimento (para se a compilação falhar)
+scripts/dev.sh              # reconstrói e relança a app (dados demo) sempre que gravas um ficheiro
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter SprintTests
 ```
@@ -218,5 +219,6 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter Spr
 - A verificação estrita de concorrência está ligada: a build deve sair sem avisos.
 - Para depurar: `DR_ISLAND_SNAPSHOT=<png>` grava um render da ilha, `DR_ISLAND_FAKE=0..1` força a % do Claude sem rede e `DR_ISLAND_COLLAPSED` mantém-na fechada; `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` e `DR_ISLAND_SNAPSHOT_DELAY` forçam o tema, o tamanho, o estilo, as colunas e o atraso do render.
 - `DR_ISLAND_DEMO=1` preenche todos os cards com dados fictícios (sem rede, sem tocar nas tuas definições guardadas).
+- **Iterar na interface:** `scripts/dev.sh` corre uma cópia de desenvolvimento (`.build/DrIsland-dev.app`, dados demo) e reconstrói-a e relança-a a cada alteração em `Sources/` ou `Resources/`; aceita variáveis da app (`scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`) e `--real` para dados reais. Em alternativa, abre o `Package.swift` no Xcode: `IslandPreviews.swift` tem previews da ilha aberta e fechada com dados demo.
 - **Imagens deste README:** `scripts/screenshots.sh` faz a build, abre a app em modo demo em cada configuração (estilos, temas, cada tipo de aviso, Gestão), corta e guarda os PNG em `docs/imagens/`. Corre-o depois de mudar a interface.
 - Cada tipo vive no seu ficheiro. Ao mudar comportamento, atualiza o [docs/funcionalidades.md](docs/funcionalidades.md).

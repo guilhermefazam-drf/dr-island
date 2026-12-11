@@ -547,7 +547,9 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 ## Testes e build
 
 - Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing.
-- `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc).
+- `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc); `APP_OVERRIDE` muda o caminho do bundle.
+- `scripts/dev.sh`: cópia de desenvolvimento em `.build/DrIsland-dev.app` com `DR_ISLAND_DEMO=1` (ou `--real`), reconstruída e relançada quando muda um ficheiro em `Sources/` ou `Resources/` (verifica a cada segundo, sem dependências).
+- `IslandPreviews.swift` (só em debug): previews do Xcode da ilha aberta e fechada com `DemoData`.
 - `scripts/dmg.sh`: gera o DMG (versão em `VERSION`); com `CODESIGN_IDENTITY` + `NOTARY_PROFILE` assina e notariza.
 - `make-icon.swift`: ícone com a cor da marca `#00A6E5`.
 - `swift test` só corre com o toolchain do Xcode: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test` (com as Command Line Tools falta o plugin `TestingMacros`).
