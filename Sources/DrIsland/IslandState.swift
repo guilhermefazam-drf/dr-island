@@ -28,6 +28,8 @@ final class IslandState {
     @ObservationIgnored var isPreview = false
     /// What the mini island shows while it is up; empty = hidden.
     var peek: [PRChange] = []
+    /// Alerts that arrived while the island was open, shown as a notice inside it for a few seconds.
+    var openNotice: [PRChange] = []
     /// An app is in full screen on this island's display: the border and the notification dots stay hidden (the mini island still shows).
     var fullscreen = false
     /// The launch splash has not played yet: the border and the dots wait for it. Cleared when the mini island folds back

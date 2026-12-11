@@ -299,7 +299,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 - Com vários ecrãs, desce só no ecrã onde está o rato (ou o primeiro); «Mini ilha em todos os ecrãs» (`alertPeekAllScreens`, default desligado, não sincronizado) volta a mostrá-la em todos. O splash do arranque vai sempre a todos.
 - Por cima de uma app em ecrã inteiro a mini ilha não desce: os avisos ficam retidos e aparecem quando o ecrã inteiro termina (o splash é simplesmente saltado). «Mini ilha em ecrã inteiro» (`alertPeekFullscreen`, default desligado) muda isto.
 - **Fusão de alertas**: alertas seguidos fundem-se em vez de se substituírem. As leituras do GitHub e do Jira chegam com segundos de diferença e a segunda substituía a primeira (causa de "o alerta corre mas não exibe nada" e de comentários que não apareciam). `IslandInstance.peek` junta as novas linhas às existentes (máx. 4, ficam as mais recentes, sem duplicados por id) e reinicia o temporizador.
-- **Avisos com a ilha aberta**: um aviso que chega com a ilha completa aberta (hover, atalho) ou durante a pré-visualização do efeito já não se perde: fica guardado (`IslandInstance.heldPeek`, máx. 4, sem duplicados) e a mini ilha mostra-o assim que a ilha fecha (0,6 s depois, no fim da animação de fecho). Vale em Camadas e Bento.
+- **Avisos com a ilha aberta**: um aviso que chega com a ilha completa aberta (hover, atalho) aparece logo dentro dela, num aviso flutuante por baixo do notch (`IslandView.openNotice`): as mesmas linhas da mini ilha (origem, referência, título, etiqueta), fundo opaco e contorno na cor do aviso mais forte, máx. 4 sem duplicados. Desaparece ao fim de 5 s (+0,5 s por linha a mais), ao clicar nele ou ao fechar a ilha, e não volta a aparecer na mini ilha depois de fechar. Antes ficava guardado e só aparecia quando a ilha fechava, o que parecia não haver aviso. Durante a pré-visualização do efeito, ou sobre ecrã inteiro com a ilha fechada, continua guardado (`IslandInstance.heldPeek`) e a mini ilha mostra-o depois. A decisão está em `PeekRoute` (DrIslandCore). Vale em Camadas e Bento.
 - **Nova sessão na mini ilha**: com a mini ilha visível (Mini ilha e aviso de nova sessão ligados), o cometa e o brilho verde percorrem o CONTORNO da mini ilha (`miniSessionAnimation`, usa `IslandShape` com `outlineOnly`), os dois brilhos (sparkles) aparecem ao lado dela e a mini ilha abre logo (atraso de 0,15 s em vez de 1,4 s à espera da volta do cometa). Sem mini ilha, continua no anel do notch.
 
 **Origem do aviso**
@@ -563,13 +563,13 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
   - O token do Claude fica em memória: cada leitura do uso já não lança `/usr/bin/security` (confirmado na app a correr).
   - Os transcripts que crescem são lidos só na parte nova: o desta sessão (9 MB) passou de ~56 ms para ~1 ms por leitura (build de release, 100 KB novos).
   - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
-- **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado.
+- **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado. Com a ilha aberta, os avisos (Jira, GitHub) aparecem logo dentro dela em vez de esperarem que feche.
 - **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
 - **Iterar na interface:** `scripts/dev.sh` e `IslandPreviews.swift`. O hot reload com InjectionIII ficou de fora: precisa dos registos de build do Xcode e a app compila com `swift build`.
 
 ## Testes e build
 
-- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate, Memo, ClaudeTokenCache.
+- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate, Memo, ClaudeTokenCache, PeekRoute.
 - `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc); `APP_OVERRIDE` muda o caminho do bundle.
 - `scripts/dev.sh`: cópia de desenvolvimento em `.build/DrIsland-dev.app` com `DR_ISLAND_DEMO=1` (ou `--real`), reconstruída e relançada quando muda um ficheiro em `Sources/` ou `Resources/` (verifica a cada segundo, sem dependências).
 - `IslandPreviews.swift` (só em debug): previews do Xcode da ilha aberta e fechada com `DemoData`.

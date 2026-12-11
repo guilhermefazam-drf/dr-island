@@ -24,9 +24,10 @@ final class IslandInstance {
     /// True while the settings preview holds the island open; hover logic stays out of the way.
     private var previewing = false
     private var peekWork: DispatchWorkItem?
-    /// Alerts that arrived while the island was open (or previewing): the mini island shows them once it closes,
+    /// Alerts that arrived during the settings preview or over a full-screen app: the mini island shows them later,
     /// so none is lost because the pointer happened to be over the island.
     private var heldPeek: [PRChange] = []
+    private var noticeWork: DispatchWorkItem?
     /// Opened by the global shortcut: stays open until the shortcut is pressed again (or Escape), however the pointer moves.
     private var pinned = false
     private let swiper = IslandPageSwiper()
@@ -232,24 +233,35 @@ final class IslandInstance {
     /// Shows a mini island with only what changed for a few seconds. The panel stays click-through and the
     /// full island still opens on hover, which replaces the mini one.
     func peek(_ changes: [PRChange]) {
-        guard panel != nil, !changes.isEmpty else { return }
+        guard panel != nil else { return }
         // Over a full-screen app (a video, a presentation, a shared screen) alerts wait unless the user wants them there;
-        // the launch splash is not an alert and is simply skipped.
-        let heldForFullscreen = state.fullscreen && !Settings.alertPeekFullscreen
-        if heldForFullscreen && changes.allSatisfy({ $0.kind == .splash }) { return }
-        if previewing || state.expanded || heldForFullscreen {
-            let incoming = Set(changes.map(\.id))
-            heldPeek = Array((heldPeek.filter { !incoming.contains($0.id) } + changes).suffix(IslandLayout.maxPeekRows))
+        // with the island open they show inside it, since the mini island would only come down once it closed.
+        switch PeekRoute.route(changes, expanded: state.expanded, previewing: previewing,
+                               fullscreen: state.fullscreen, peekOverFullscreen: Settings.alertPeekFullscreen) {
+        case .drop:
             return
+        case .hold:
+            heldPeek = PeekRoute.merge(heldPeek, changes, limit: IslandLayout.maxPeekRows)
+        case .insideOpenIsland:
+            showOpenNotice(changes)
+        case .show:
+            // Alerts that arrive while the mini island is still up (the GitHub and Jira readings land seconds apart) are
+            // added to it: replacing it made the first one vanish before it could be read.
+            state.peek = PeekRoute.merge(state.peek, changes, limit: IslandLayout.maxPeekRows)
+            peekWork?.cancel()
+            let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.state.peek = [] } }
+            peekWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.5 + 0.5 * Double(state.peek.count - 1), execute: work)
         }
-        // Alerts that arrive while the mini island is still up (the GitHub and Jira readings land seconds apart) are added
-        // to it: replacing it made the first one vanish before it could be read.
-        let incoming = Set(changes.map(\.id))
-        state.peek = Array((state.peek.filter { !incoming.contains($0.id) } + changes).suffix(IslandLayout.maxPeekRows))
-        peekWork?.cancel()
-        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.state.peek = [] } }
-        peekWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5 + 0.5 * Double(state.peek.count - 1), execute: work)
+    }
+
+    /// The notice inside the open island: a little longer than the mini island, since the user may be reading a card.
+    private func showOpenNotice(_ changes: [PRChange]) {
+        state.openNotice = PeekRoute.merge(state.openNotice, changes, limit: IslandLayout.maxPeekRows)
+        noticeWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.state.openNotice = [] } }
+        noticeWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5 + 0.5 * Double(state.openNotice.count - 1), execute: work)
     }
 
     /// Shows the alerts held while the island was open, now that it has closed.
@@ -314,7 +326,10 @@ final class IslandInstance {
     private func setExpanded(_ expanded: Bool, reason: String) {
         guard state.expanded != expanded else { return }
         logTransition(expanded, reason: reason)
-        if !expanded { pinned = false; briefingPinned = false; state.editingLayout = false; Briefing.markSeen() }
+        if !expanded {
+            pinned = false; briefingPinned = false; state.editingLayout = false; Briefing.markSeen()
+            noticeWork?.cancel(); state.openNotice = []
+        }
         cancelCollapse()
         if expanded { peekWork?.cancel(); state.peek = [] }
         state.expanded = expanded

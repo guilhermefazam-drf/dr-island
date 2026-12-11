@@ -114,6 +114,7 @@ struct IslandView: View {
             newsDot
             newSessionSparkles
             syncIndicator
+            openNotice
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
         .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
@@ -124,6 +125,7 @@ struct IslandView: View {
         .animation(.easeOut(duration: 0.2), value: state.expanded)
         .animation(.easeInOut(duration: 0.2), value: syncing)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: prStore.unseen.isEmpty)
+        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice.isEmpty)
         .onChange(of: anyRefreshing) { _, refreshing in
             guard refreshing else { return }
             syncing = true
@@ -809,6 +811,45 @@ struct IslandView: View {
                 .offset(x: metrics.width / 2 + CGFloat(thickness) + 9 + (prStore.attention != .none ? 11 : 0), y: metrics.height / 2 - 3.5)
                 .transition(.scale.combined(with: .opacity))
         }
+    }
+
+    /// Alerts that arrive while the island is open: the mini island cannot come down over it, so they show here,
+    /// floating just under the notch for a few seconds. A click dismisses them.
+    @ViewBuilder private var openNotice: some View {
+        if state.expanded, !state.openNotice.isEmpty {
+            let tone = state.openNotice.map(\.tone).max() ?? .info
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(state.openNotice) { change in noticeRow(change) }
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .frame(width: IslandLayout.peekWidth)
+            .background {
+                // Opaque: the theme's raised surface is translucent and the cards under it would show through.
+                let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+                ZStack { shape.fill(Color(islandPalette.isLight ? .white : .black)); shape.fill(Color(islandPalette.surfaceRaised)) }
+            }
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tone.color(in: islandPalette), lineWidth: 1.5))
+            .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+            .contentShape(Rectangle())
+            .onTapGesture { state.openNotice = [] }
+            .padding(.top, metrics.height + 4)
+            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+            .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice)
+            .islandTip("Novo aviso · clica para fechar")
+        }
+    }
+
+    private func noticeRow(_ change: PRChange) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(change.tone.color(in: islandPalette)).frame(width: 7, height: 7).frame(width: 14)
+            Text(change.kind.origin).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(islandPalette.textTertiary))
+            Text(change.ref).font(.caption2.monospacedDigit()).foregroundStyle(Color(islandPalette.textSecondary))
+            Text(change.title).font(.caption).foregroundStyle(Color(islandPalette.text).opacity(0.9)).lineLimit(1).truncationMode(.tail)
+            Spacer(minLength: 4)
+            RowTag(change.label, change.tone.color(in: islandPalette))
+        }
+        .frame(height: IslandLayout.peekRowHeight)
     }
 
     /// Full ring flashing in the change's colour, drawn even when the normal border is turned off.
