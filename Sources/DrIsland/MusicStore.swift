@@ -16,9 +16,7 @@ final class MusicStore {
     private var pause: Task<Void, Never>?
     /// The islands (one per screen) that are open right now.
     private var openIslands: Set<ObjectIdentifier> = []
-    private var screensAsleep = false
-    private var screenLocked = false
-    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
+    private var observingResume = false
     private var artworkKey: String?
     private var systemTitle: String?
     private var systemArtwork: Data?
@@ -44,7 +42,10 @@ final class MusicStore {
 
     func start() {
         loop?.cancel()
-        observeScreens()
+        if !observingResume {
+            observingResume = true
+            ActivityGate.shared.onResume { [weak self] in self?.wake() }
+        }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -54,7 +55,7 @@ final class MusicStore {
         }
     }
 
-    private var screensActive: Bool { !screensAsleep && !screenLocked }
+    private var screensActive: Bool { ActivityGate.shared.isActive }
 
     /// Sleeps until the next reading is due (see `MusicPolling`), or until `wake()`.
     private func wait() async {
@@ -72,26 +73,6 @@ final class MusicStore {
         let wasOpen = !openIslands.isEmpty
         if open { openIslands.insert(id) } else { openIslands.remove(id) }
         if !wasOpen && open { wake() }
-    }
-
-    private func observeScreens() {
-        guard observers.isEmpty else { return }
-        let workspace = NSWorkspace.shared.notificationCenter, distributed = DistributedNotificationCenter.default()
-        func watch(_ center: NotificationCenter, _ name: Notification.Name, _ change: @escaping @MainActor @Sendable (MusicStore) -> Void) {
-            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    let wasActive = self.screensActive
-                    change(self)
-                    if !wasActive && self.screensActive { self.wake() }
-                }
-            }
-            observers.append((center, token))
-        }
-        watch(workspace, NSWorkspace.screensDidSleepNotification) { $0.screensAsleep = true }
-        watch(workspace, NSWorkspace.screensDidWakeNotification) { $0.screensAsleep = false }
-        watch(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.screenLocked = true }
-        watch(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.screenLocked = false }
     }
 
     private func poll() async {

@@ -12,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let costStore = CostStore()
     private let focusStore = FocusStore()
     private let historySync = HistorySyncStore()
+    private let activityMonitor = ActivityMonitor()
     private var island: IslandController?
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -96,6 +97,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             focusStore.start()
             return
         }
+        // Sources stop reading while the screens sleep or the session is locked (`ActivityGate`).
+        activityMonitor.start()
         store.start()
         prStore.start()
         jiraStore.start()

@@ -90,7 +90,7 @@ final class UsageStore {
             while !Task.isCancelled {
                 guard let self else { return }
                 let delay = await self.refresh()
-                try? await Task.sleep(for: .seconds(delay))
+                await ActivityGate.shared.sleep(for: delay)
             }
         }
     }

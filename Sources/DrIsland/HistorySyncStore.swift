@@ -48,7 +48,7 @@ final class HistorySyncStore {
             try? await Task.sleep(for: .seconds(8))   // let the first readings settle
             while !Task.isCancelled {
                 await self?.sync()
-                try? await Task.sleep(for: .seconds(Self.interval))
+                await ActivityGate.shared.sleep(for: Self.interval)
             }
         }
     }

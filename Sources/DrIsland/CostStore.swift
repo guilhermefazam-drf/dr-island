@@ -24,7 +24,7 @@ final class CostStore {
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.refresh()
-                try? await Task.sleep(for: .seconds(300))
+                await ActivityGate.shared.sleep(for: 300)
             }
         }
     }
