@@ -20,7 +20,7 @@ final class IslandInstance {
     private var visibleFrame = CGRect.zero
     /// The screen's `stableID`, under which a drag saves the placement.
     private(set) var screenID = ""
-    /// Where the island was dragged; nil = the top centre (always nil on a notch).
+    /// Where the island was dragged; nil = the default place (around the notch, or the top centre).
     private(set) var placement: IslandPlacement?
     private var displayID: CGDirectDisplayID?
     private var fullscreenTimer: Timer?
@@ -40,7 +40,7 @@ final class IslandInstance {
     /// The morning briefing opened the island and holds it until it is read, dismissed or 30 s pass.
     private var briefingPinned = false
     private var briefingWork: DispatchWorkItem?
-    /// Without a notch the island opens only once the pointer rests on it, so a drag does not open it halfway.
+    /// Away from the notch the island opens only once the pointer rests on it, so a drag does not open it halfway.
     private var hoverWork: DispatchWorkItem?
     private var restingHover = RestingHover(delay: IslandInstance.hoverDelay)
     private static let hoverDelay: TimeInterval = 0.4
@@ -371,9 +371,9 @@ final class IslandInstance {
             dx: -4, dy: -4)
     }
 
-    /// The closed pill or bar while it can be dragged: only on screens without a notch.
+    /// The closed pill or bar while it can be dragged; around the notch only with ⌘ held (it opens on hover).
     private var dragRect: CGRect? {
-        guard !metrics.hasNotch, !state.expanded, !previewing, !hiddenForFullscreen, panel != nil else { return nil }
+        guard IslandPlacement.canDrag(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)), !state.expanded, !previewing, !hiddenForFullscreen, panel != nil else { return nil }
         if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
         return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
     }
@@ -392,7 +392,11 @@ final class IslandInstance {
                 scheduleCollapse()
             }
         } else if hotRect.contains(point) {
-            if metrics.hasNotch { setExpanded(true, reason: "hover") } else { scheduleHoverOpen() }
+            switch IslandPlacement.hoverOpen(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)) {
+            case .now: setExpanded(true, reason: "hover")
+            case .afterRest: scheduleHoverOpen()
+            case .never: cancelHoverOpen()
+            }
         } else {
             cancelHoverOpen()
         }
@@ -448,7 +452,8 @@ final class IslandInstance {
             dragOrigin = nil
             // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
             panel.ignoresMouseEvents = true
-            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame)
+            let notch = NSScreen.screens.first { $0.stableID == screenID }.flatMap(IslandController.notchRect(for:))
+            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame, notch: notch)
             ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
             if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
         case .click:

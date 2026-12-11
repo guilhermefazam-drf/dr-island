@@ -46,11 +46,32 @@ import Testing
         #expect(IslandPlacement.stripCentreX(stripWidth: 400, barCentreX: 1000, screen: screen) == 1000)
         #expect(IslandPlacement.stripCentreX(stripWidth: 3000, barCentreX: 100, screen: screen) == 720)
     }
-    @Test func notchScreenIgnoresStoredPlacement() {
+    @Test func notchScreenKeepsStoredPlacement() {
         let p = IslandPlacement(edge: .bottom, x: 0.2)
-        #expect(IslandPlacement.effective(stored: p, hasNotch: true, override: nil) == nil)
-        #expect(IslandPlacement.effective(stored: p, hasNotch: false, override: nil) == p)
-        #expect(IslandPlacement.effective(stored: nil, hasNotch: true, override: p) == p)   // snapshots force it everywhere
+        #expect(IslandPlacement.effective(stored: p, override: nil) == p)
+        #expect(IslandPlacement.effective(stored: nil, override: nil) == nil)
+        #expect(IslandPlacement.effective(stored: nil, override: p) == p)   // snapshots force it everywhere
+    }
+    @Test func droppingOnTheNotchGoesBackIntoIt() {
+        let notch = CGRect(x: 620, y: 868, width: 200, height: 32)
+        // The bar would be partly hidden behind the camera cut-out: back into the notch.
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 900, y: 890), screen: screen, visible: visible, notch: notch) == nil)
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 1200, y: 890), screen: screen, visible: visible, notch: notch)?.edge == .top)
+        // Away from the top the notch does not matter.
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 720, y: 10), screen: screen, visible: visible, notch: notch)?.edge == .bottom)
+        // Without a notch the same drop stays at the top.
+        #expect(IslandPlacement.snap(dropCentre: CGPoint(x: 900, y: 890), screen: screen, visible: visible, notch: nil)?.edge == .top)
+    }
+    @Test func notchIslandDragsOnlyWithCommand() {
+        #expect(!IslandPlacement.canDrag(inNotch: true, commandHeld: false))
+        #expect(IslandPlacement.canDrag(inNotch: true, commandHeld: true))
+        #expect(IslandPlacement.canDrag(inNotch: false, commandHeld: false))
+    }
+    @Test func notchIslandOpensOnHoverAtOnce() {
+        #expect(IslandPlacement.hoverOpen(inNotch: true, commandHeld: false) == .now)
+        #expect(IslandPlacement.hoverOpen(inNotch: true, commandHeld: true) == .never)   // ⌘ held: about to drag it out
+        #expect(IslandPlacement.hoverOpen(inNotch: false, commandHeld: false) == .afterRest)
+        #expect(IslandPlacement.hoverOpen(inNotch: false, commandHeld: true) == .afterRest)
     }
     @Test func smallMovesAreClicks() {
         #expect(!IslandPlacement.isDrag(from: .zero, to: CGPoint(x: 3, y: 2)))

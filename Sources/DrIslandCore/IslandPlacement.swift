@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// Where the user dragged the island on a screen without a notch: one of the four edges, and how far along it.
-/// No placement (nil) means the default: the pill at the top centre, as on a notch. Screen rects are in AppKit
+/// Where the user dragged the island: one of the four edges, and how far along it. No placement (nil) means the
+/// default: the island around the notch, or the pill at the top centre on a screen without one. Screen rects are in AppKit
 /// coordinates (y grows upwards).
 public struct IslandPlacement: Codable, Equatable, Sendable {
     public enum Edge: String, Codable, Sendable { case top, bottom, left, right }
@@ -45,6 +45,15 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
 
     public static func snap(dropCentre: CGPoint, screen: CGRect) -> IslandPlacement? {
         snap(dropCentre: dropCentre, screen: screen, visible: screen)
+    }
+
+    /// As `snap(dropCentre:screen:visible:)`, and a bar at the top that would be partly hidden behind the camera
+    /// cut-out (`notch`, nil on a screen without one) goes back into the notch instead.
+    public static func snap(dropCentre: CGPoint, screen: CGRect, visible: CGRect, notch: CGRect?) -> IslandPlacement? {
+        guard let placement = snap(dropCentre: dropCentre, screen: screen, visible: visible) else { return nil }
+        if let notch, placement.edge == .top,
+           placement.barRect(screen: screen, visible: visible, barHeight: notch.height).intersects(notch) { return nil }
+        return placement
     }
 
     /// Where a bar dropped at `dropCentre` settles: the nearest of the four edges, kept whole inside `screen` (even
@@ -144,11 +153,24 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
         return min(max(barCentreX, low), high)
     }
 
-    /// The placement in use: none on a notch (a saved one is kept for when the screen has no notch again), unless a
-    /// debug override forces it for the whole run.
-    public static func effective(stored: IslandPlacement?, hasNotch: Bool, override: IslandPlacement?) -> IslandPlacement? {
-        if let override { return override }
-        return hasNotch ? nil : stored
+    /// The placement in use: the saved one, unless a debug override forces one for the whole run.
+    public static func effective(stored: IslandPlacement?, override: IslandPlacement?) -> IslandPlacement? {
+        override ?? stored
+    }
+
+    /// The island around the notch opens as soon as the pointer reaches it, so it only comes out with ⌘ held;
+    /// anywhere else it is dragged directly.
+    public static func canDrag(inNotch: Bool, commandHeld: Bool) -> Bool {
+        !inNotch || commandHeld
+    }
+
+    public enum HoverOpen: Equatable, Sendable { case now, afterRest, never }
+
+    /// When hovering opens the island: at once around the notch (as always), not at all there while ⌘ is held (a
+    /// drag is about to start), and elsewhere once the pointer rests on it, so a drag does not open it halfway.
+    public static func hoverOpen(inNotch: Bool, commandHeld: Bool) -> HoverOpen {
+        guard inNotch else { return .afterRest }
+        return commandHeld ? .never : .now
     }
 
     public static func isDrag(from start: CGPoint, to end: CGPoint) -> Bool {

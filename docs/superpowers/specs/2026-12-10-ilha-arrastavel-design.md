@@ -142,3 +142,7 @@ Pedido do utilizador durante a implementação: a ilha também encaixa na **late
 - `scripts/bundle.sh release`, depois snapshots com `DR_ISLAND_DEMO=1`, `DR_ISLAND_PLACEMENT=top:0.85` e `bottom:0.15`: fechada (`DR_ISLAND_COLLAPSED=1`), aberta, e com avisos (`DR_ISLAND_PEEK=reviewApproved`, `approved`, `claudeSession`), com `DR_ISLAND_SNAPSHOT_DELAY=12` para evitar o splash. Repetir nos 4 temas e nas 2 densidades.
 - Regressão do notch: os mesmos snapshots sem `DR_ISLAND_PLACEMENT` têm de ficar iguais aos atuais em `docs/imagens/`.
 - Manual num monitor sem notch: tirar a pílula do centro arrastando, arrastar até outro monitor (fica no ecrã de origem), app em ecrã completo com a barrinha em baixo (esconde) e em cima (não esconde), arrastar, largar em cima e em baixo, reiniciar a app (a posição mantém-se), desligar e voltar a ligar o monitor, «Repor ao centro», hover com atraso vs. clique, avisos em baixo.
+
+## Adenda (2026-12-11): também nos ecrãs com notch
+
+A pedido do utilizador, a ilha passa a poder sair do notch. No notch o hover continua a abrir logo, por isso só se arrasta com **⌘** carregado (com ⌘ o hover não abre); fora do notch arrasta-se e abre como num ecrã sem notch, medida como num ecrã sem notch. Largar em cima com a barrinha a tocar no recorte da câmara devolve-a ao notch. Nas Definições aparecem todos os ecrãs, com «Repor no notch» nos que o têm. *(decisão do utilizador: ⌘)*

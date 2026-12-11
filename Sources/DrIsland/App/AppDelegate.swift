@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let mute = menu.addItem(withTitle: "Silenciar avisos", action: #selector(toggleMute(_:)), keyEquivalent: "")
         mute.target = self
         mute.tag = Self.muteTag
-        // Only while the island was dragged somewhere on a screen without a notch.
+        // Only while the island was dragged away from its default place on some screen.
         let reset = menu.addItem(withTitle: "Repor ilha ao centro", action: #selector(resetPlacements), keyEquivalent: "")
         reset.target = self
         reset.tag = Self.resetPlacementTag

@@ -164,17 +164,29 @@ final class IslandController {
     /// The extra pixel belongs on the left: the widened shape landed on the right only, so the whole notch moves 1 px left.
     static let notchShift: CGFloat = -0.5
 
-    /// Where the island goes on `screen`: nil on a notch and at the default top centre.
+    /// Where the island goes on `screen`: nil at the default place, around the notch or at the top centre.
     static func placement(for screen: NSScreen) -> IslandPlacement? {
-        IslandPlacement.effective(stored: Settings.placement(forScreen: screen.stableID),
-                                  hasNotch: detectedMetrics(for: screen).hasNotch, override: IslandOverrides.placement)
+        IslandPlacement.effective(stored: Settings.placement(forScreen: screen.stableID), override: IslandOverrides.placement)
+    }
+
+    /// The camera cut-out on `screen` (nil without one), so a bar dropped over it goes back into the notch.
+    static func notchRect(for screen: NSScreen) -> CGRect? {
+        let m = detectedMetrics(for: screen)
+        guard m.hasNotch else { return nil }
+        return NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: CGSize(width: m.width, height: m.height), centerOffset: m.centerOffset)
     }
 
     /// Fine-tuning only applies to real notches; the pill on other screens keeps its fixed size, and off-centre it
-    /// becomes the bar (`IslandPlacement.barWidth` wide), which everything drawn around the pill then follows.
+    /// becomes the bar (`IslandPlacement.barWidth` wide, as tall as the menu bar), which everything drawn around the
+    /// pill then follows. A bar dragged out of the notch is measured as on a screen without one.
     private func currentMetrics(for screen: NSScreen, placement: IslandPlacement?) -> NotchMetrics {
+        if placement != nil {
+            var bar = NotchGeometry.metrics(screenWidth: screen.frame.width, safeAreaTop: 0, auxLeftWidth: nil, auxRightWidth: nil,
+                                            menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY)
+            bar.width = IslandPlacement.barWidth
+            return bar
+        }
         var m = Self.detectedMetrics(for: screen)
-        if placement != nil { m.width = IslandPlacement.barWidth }
         guard m.hasNotch else { return m }
         let defaults = UserDefaults.standard
         // The width from the menu bar areas is one physical pixel (0.5 pt at 2x) short of the black cut-out, which left
