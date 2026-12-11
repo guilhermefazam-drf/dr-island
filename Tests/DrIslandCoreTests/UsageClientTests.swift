@@ -34,6 +34,26 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(usage.weekly?.utilization == 57.0)
     }
 
+    @Test func refusedCachedTokenIsReadAgainOnceThenDropped() async throws {
+        final class Count: @unchecked Sendable { let lock = NSLock(); var n = 0; func bump() -> Int { lock.withLock { n += 1; return n } } }
+        let reads = Count()
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubURLProtocol.self]
+        let client = UsageClient(tokenProvider: { "tok-\(reads.bump())" }, session: URLSession(configuration: config))
+        StubURLProtocol.headers = [:]
+        StubURLProtocol.status = 200
+        StubURLProtocol.body = Data(#"{"five_hour":{"utilization":10.0,"resets_at":null},"seven_day":null}"#.utf8)
+        _ = try await client.fetch()
+        _ = try await client.fetch()
+        #expect(reads.n == 1)
+        StubURLProtocol.status = 401
+        await #expect(throws: UsageError.unauthorized) { try await client.fetch() }
+        #expect(reads.n == 2)   // the cached token was refused, so it was read again and retried once
+        StubURLProtocol.status = 200
+        _ = try await client.fetch()
+        #expect(reads.n == 3)   // the refused token was not kept
+    }
+
     @Test func fixedRateLimit() async {
         StubURLProtocol.status = 429
         StubURLProtocol.headers = ["Retry-After": "30"]

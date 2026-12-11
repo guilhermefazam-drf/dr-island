@@ -44,7 +44,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 ### 1. Claude (uso)
 
 **Fonte**
-- Token OAuth do Claude Code lido do Keychain (`Claude Code-credentials`, via `/usr/bin/security`; aceita hex).
+- Token OAuth do Claude Code lido do Keychain (`Claude Code-credentials`, via `/usr/bin/security`; aceita hex). Fica em memória (`ClaudeTokenCache`) e só volta a ser lido quando falta, quando expira dentro de 1 min (`expiresAt`, em ms) ou quando a API o recusa (401/403). Um token guardado que é recusado é lido de novo e o pedido repete uma vez, porque o Claude Code pode tê-lo renovado; um token recusado nunca fica guardado. O «Testar» das Definições lê sempre do Keychain.
 - `GET https://api.anthropic.com/api/oauth/usage` com header `anthropic-beta: oauth-2025-04-20`, timeout 15s.
 - Janelas `five_hour` (sessão) e `seven_day` (semana): `utilization` 0–100 + `resets_at` (o parser tolera 6 casas decimais).
 - O token nunca é guardado nem registado.
@@ -510,7 +510,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 
 ## Persistência e segurança
 
-- Token do Claude: lido do Keychain do Claude Code, nunca guardado nem registado.
+- Token do Claude: lido do Keychain do Claude Code e guardado só em memória; nunca escrito nem registado.
 - Token do Jira: só no Keychain (`com.fazam.token-island` / `jira-api-token`), com cache em memória.
 - GitHub: sem tokens na app; usa o `gh` autenticado.
 - UserDefaults: preferências e estado (cache do uso, baselines de PRs/Jira, mutes, estado do foco, não vistos, `briefingLastSeen`). As preferências têm cópia no gist (ver «Definições no gist»).
@@ -560,6 +560,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
   - Relógios, barras de progresso, texto a deslizar e o pulso dos gráficos ficam em pausa com a ilha fechada.
   - Com o Mac a dormir ou bloqueado, nenhuma fonte lê; ao voltar, todas leem 3 s depois. Testado com bloqueio simulado: 0 processos lançados em 75 s bloqueado, leitura do GitHub 3 s após desbloquear.
   - O layout, o histórico de avisos e os atalhos deixaram de ser descodificados em cada render da ilha.
+  - O token do Claude fica em memória: cada leitura do uso já não lança `/usr/bin/security` (confirmado na app a correr).
   - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
 - **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado.
 - **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
@@ -567,7 +568,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 
 ## Testes e build
 
-- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate, Memo.
+- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate, Memo, ClaudeTokenCache.
 - `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc); `APP_OVERRIDE` muda o caminho do bundle.
 - `scripts/dev.sh`: cópia de desenvolvimento em `.build/DrIsland-dev.app` com `DR_ISLAND_DEMO=1` (ou `--real`), reconstruída e relançada quando muda um ficheiro em `Sources/` ou `Resources/` (verifica a cada segundo, sem dependências).
 - `IslandPreviews.swift` (só em debug): previews do Xcode da ilha aberta e fechada com `DemoData`.

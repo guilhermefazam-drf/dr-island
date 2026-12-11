@@ -14,22 +14,44 @@ public struct UsageClient: Sendable {
 
     public static let defaultEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
 
-    private let tokenProvider: TokenProvider
+    private let tokens: ClaudeTokenCache
     private let session: URLSession
     private let endpoint: URL
 
+    /// Reads the token from the keychain once and keeps it in memory until it expires or the API refuses it.
     public init(
-        tokenProvider: @escaping TokenProvider = { try await ClaudeCredentials.loadAccessToken() },
+        tokens: ClaudeTokenCache = ClaudeTokenCache { try await ClaudeCredentials.loadToken() },
         session: URLSession = .shared,
         endpoint: URL = UsageClient.defaultEndpoint
     ) {
-        self.tokenProvider = tokenProvider
+        self.tokens = tokens
         self.session = session
         self.endpoint = endpoint
     }
 
+    /// A fixed token source (tests): asked again whenever the cached token is dropped.
+    public init(tokenProvider: @escaping TokenProvider, session: URLSession = .shared, endpoint: URL = UsageClient.defaultEndpoint) {
+        self.init(tokens: ClaudeTokenCache { ClaudeToken(value: try await tokenProvider(), expiresAt: nil) }, session: session, endpoint: endpoint)
+    }
+
+    /// A refused token that came from the cache may just be stale (Claude Code refreshed it in the keychain):
+    /// it is read again once and the request retried. A refused token is never kept.
     public func fetch() async throws -> Usage {
-        let token = try await tokenProvider()
+        let (token, fresh) = try await tokens.token()
+        do {
+            return try await fetch(token: token)
+        } catch UsageError.unauthorized {
+            await tokens.invalidate()
+            guard !fresh else { throw UsageError.unauthorized }
+            let (reread, _) = try await tokens.token()
+            do { return try await fetch(token: reread) } catch UsageError.unauthorized {
+                await tokens.invalidate()
+                throw UsageError.unauthorized
+            }
+        }
+    }
+
+    private func fetch(token: String) async throws -> Usage {
         var request = URLRequest(url: endpoint, timeoutInterval: 15)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")

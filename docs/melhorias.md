@@ -102,13 +102,12 @@ Tirar um print em Bento com 2 e com 3 colunas, nos temas Grafite e Claro, para c
 
 ### Estado atual (v0.2.0, 11/dez/2026)
 
-Já feito e descrito em `funcionalidades.md`: música com leituras espaçadas e paragem com o ecrã a dormir, sem redesenhos por leituras iguais, ecrã inteiro sem poll contínuo, conteúdo expandido em pausa com a ilha fechada, todas as fontes paradas com o Mac a dormir ou bloqueado, layout, avisos e atalhos descodificados uma vez em vez de em cada render. Com a ilha fechada a app fica a 0 % de CPU em repouso e ~65 MB de memória.
+Já feito e descrito em `funcionalidades.md`: música com leituras espaçadas e paragem com o ecrã a dormir, sem redesenhos por leituras iguais, ecrã inteiro sem poll contínuo, conteúdo expandido em pausa com a ilha fechada, todas as fontes paradas com o Mac a dormir ou bloqueado, layout, avisos e atalhos descodificados uma vez em vez de em cada render, token do Claude em memória. Com a ilha fechada a app fica a 0 % de CPU em repouso e ~65 MB de memória.
 
 ### Propostas (por ordem de ganho estimado)
 
-1. **Token do Claude em memória.** `Keychain.loadAccessToken` lança `/usr/bin/security` em cada leitura; guardar o token até a API responder `401`.
-2. **Leitura incremental dos transcripts** em `LocalUsageScanner`: ler só os ficheiros de `~/.claude/projects` alterados desde a última vez (data de modificação e tamanho) em vez de os percorrer todos.
-3. **Timer de 1 s da barra de menus** (`AppDelegate.swift:164`) só enquanto o foco está a correr; fora disso o texto só muda quando o uso muda.
+1. **Leitura incremental dos transcripts** em `LocalUsageScanner`: ler só os ficheiros de `~/.claude/projects` alterados desde a última vez (data de modificação e tamanho) em vez de os percorrer todos.
+2. **Timer de 1 s da barra de menus** (`AppDelegate.swift:164`) só enquanto o foco está a correr; fora disso o texto só muda quando o uso muda.
 
 ### Como medir
 

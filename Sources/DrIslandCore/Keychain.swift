@@ -2,16 +2,18 @@ import Foundation
 
 /// Reads the OAuth access token that Claude Code stores in the login keychain.
 /// Goes through `/usr/bin/security` so the "Always Allow" keychain approval survives rebuilds
-/// of this (ad-hoc signed) app. The token is never logged or persisted by us.
+/// of this (ad-hoc signed) app. The token is never logged or persisted by us (`ClaudeTokenCache` keeps it in memory).
 public enum ClaudeCredentials {
     public static let keychainService = "Claude Code-credentials"
 
-    public static func loadAccessToken() async throws -> String {
+    public static func loadToken() async throws -> ClaudeToken {
         let data = try await Task.detached { try readKeychainItem() }.value
-        return try parseAccessToken(from: data)
+        return try parseToken(from: data)
     }
 
-    static func parseAccessToken(from data: Data) throws -> String {
+    static func parseAccessToken(from data: Data) throws -> String { try parseToken(from: data).value }
+
+    static func parseToken(from data: Data) throws -> ClaudeToken {
         var json = data
         // `security -w` prints hex when the secret is not printable text.
         if let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -23,7 +25,9 @@ public enum ClaudeCredentials {
               let token = oauth["accessToken"] as? String, !token.isEmpty else {
             throw UsageError.noCredentials
         }
-        return token
+        // Claude Code stores the expiry in milliseconds since 1970.
+        let expiresAt = (oauth["expiresAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+        return ClaudeToken(value: token, expiresAt: expiresAt)
     }
 
     private static func readKeychainItem() throws -> Data {
