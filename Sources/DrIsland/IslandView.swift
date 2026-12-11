@@ -19,6 +19,8 @@ struct IslandView: View {
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
     @State private var tips = IslandTipCenter()
+    /// Decoded layout, alert history and shortcuts, reused until the stored JSON changes.
+    @State private var cache = IslandViewCache()
     /// macOS «Reduzir movimento»: the island fades instead of growing or springing, and the decorative motion (comet,
     /// sweep, sparkles, confetti, dock magnification) is skipped. Pure opacity effects stay.
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -327,7 +329,7 @@ struct IslandView: View {
 
     /// Pinned apps that still exist on disk (an uninstalled app just disappears from the row).
     private var shortcuts: [DevShortcut] {
-        ShortcutList.decode(shortcutsJSON).filter { FileManager.default.fileExists(atPath: $0.appPath) }
+        cache.shortcuts.value(for: shortcutsJSON) { ShortcutList.decode($0).filter { FileManager.default.fileExists(atPath: $0.appPath) } }
     }
 
     // MARK: Tabs (Git and Jira cards)
@@ -528,7 +530,7 @@ struct IslandView: View {
 
     private var layout: IslandLayoutConfig {
         if let sessionLayout { return sessionLayout }
-        let saved = IslandLayoutConfig.decode(layoutJSON)
+        let saved = cache.layout.value(for: layoutJSON) { IslandLayoutConfig.decode($0) }
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
     private var layoutWidth: CGFloat { CGFloat(layout.width(density: islandDensity, style: islandStyle)) }
@@ -565,11 +567,17 @@ struct IslandView: View {
     }
 
     /// The newest alerts (only the few shown are decoded from the stored history).
-    private var recentAlerts: [AlertEntry] { Array(AlertLog.decode(historyJSON).prefix(AlertsBlock.maxRows)) }
+    private var recentAlerts: [AlertEntry] { Array(alertHistory.prefix(AlertsBlock.maxRows)) }
+    private var alertHistory: [AlertEntry] { cache.alerts.value(for: historyJSON) { AlertLog.decode($0) } }
 
     /// Today's events per hour, and what changed since the briefing's start, newest first.
-    private var todayCounts: [Int] { DayBriefing.hourly(AlertLog.decode(historyJSON), day: Date()) }
-    private var briefingEntries: [AlertEntry] { DayBriefing.entries(AlertLog.decode(historyJSON), since: Date(timeIntervalSince1970: briefingSince)) }
+    private var todayCounts: [Int] {
+        let key = IslandViewCache.DayKey(json: historyJSON, day: Calendar.current.startOfDay(for: Date()))
+        return cache.todayCounts.value(for: key) { DayBriefing.hourly(alertHistory, day: $0.day) }
+    }
+    private var briefingEntries: [AlertEntry] {
+        cache.briefing.value(for: .init(json: historyJSON, since: briefingSince)) { DayBriefing.entries(alertHistory, since: Date(timeIntervalSince1970: $0.since)) }
+    }
 
     private func openHistory() { openSettingsPage(.history) }
 

@@ -415,6 +415,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 - Esconde a borda/ilha quando uma app está em ecrã inteiro nesse ecrã (deteção do Space de tipo 4 via CoreGraphics privada; se falhar, não esconde nada). Verifica ao mudar de Space e, durante os 4 s seguintes, 5 vezes por segundo (o sistema só marca o Space no fim da transição); fora disso não há poll.
 - Com a ilha fechada, os relógios, barras de progresso, o texto a deslizar e o pulso dos gráficos do conteúdo expandido ficam em pausa (`islandContentHidden`).
 - Com os ecrãs a dormir, o Mac a dormir ou a sessão bloqueada, nenhuma fonte lê (Claude, GitHub, Jira, custo, música e cópia no gist): a espera entre leituras não termina enquanto durar (`ActivityGate`, alimentado por `ActivityMonitor`). 3 s depois de voltar, todas leem logo, em vez de esperarem pelo fim do intervalo. O temporizador de foco continua a contar.
+- O layout, o histórico de avisos (últimos avisos, contagem por hora, resumo) e os atalhos são descodificados uma vez e guardados até o valor guardado mudar (`IslandViewCache`, `Memo`); antes eram descodificados em cada render, várias vezes. Os atalhos voltam a verificar no disco, no máximo, uma vez por minuto, para uma app desinstalada sair da dock.
 - Ícone de sincronização (à esquerda do notch) enquanto há refresh.
 
 > [!bug] Corrigido: vista da ilha recriada no ecrã com notch
@@ -558,6 +559,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
   - O ecrã inteiro só é verificado nos 4 s depois de mudar de Space (antes, 5 vezes por segundo em cada ecrã, sempre).
   - Relógios, barras de progresso, texto a deslizar e o pulso dos gráficos ficam em pausa com a ilha fechada.
   - Com o Mac a dormir ou bloqueado, nenhuma fonte lê; ao voltar, todas leem 3 s depois. Testado com bloqueio simulado: 0 processos lançados em 75 s bloqueado, leitura do GitHub 3 s após desbloquear.
+  - O layout, o histórico de avisos e os atalhos deixaram de ser descodificados em cada render da ilha.
   - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
 - **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado.
 - **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
@@ -565,7 +567,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 
 ## Testes e build
 
-- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate.
+- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling, ActivityGate, Memo.
 - `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc); `APP_OVERRIDE` muda o caminho do bundle.
 - `scripts/dev.sh`: cópia de desenvolvimento em `.build/DrIsland-dev.app` com `DR_ISLAND_DEMO=1` (ou `--real`), reconstruída e relançada quando muda um ficheiro em `Sources/` ou `Resources/` (verifica a cada segundo, sem dependências).
 - `IslandPreviews.swift` (só em debug): previews do Xcode da ilha aberta e fechada com `DemoData`.
