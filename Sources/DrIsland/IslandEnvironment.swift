@@ -3,6 +3,7 @@ import DrIslandCore
 
 private struct IslandPaletteKey: EnvironmentKey { static let defaultValue = IslandTheme.grafite.palette }
 private struct IslandMetricsKey: EnvironmentKey { static let defaultValue = IslandMetrics.forDensity(.regular) }
+private struct IslandContentHiddenKey: EnvironmentKey { static let defaultValue = false }
 
 extension EnvironmentValues {
     /// The colour tokens of the island's theme; island views use these instead of literal colours.
@@ -15,6 +16,13 @@ extension EnvironmentValues {
     var islandMetrics: IslandMetrics {
         get { self[IslandMetricsKey.self] }
         set { self[IslandMetricsKey.self] = newValue }
+    }
+
+    /// The expanded content is not showing (the island is closed): it stays in the view tree, faded out, so clocks,
+    /// progress bars and looping animations in it pause instead of redrawing something nobody sees.
+    var islandContentHidden: Bool {
+        get { self[IslandContentHiddenKey.self] }
+        set { self[IslandContentHiddenKey.self] = newValue }
     }
 }
 

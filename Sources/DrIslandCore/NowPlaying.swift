@@ -70,6 +70,20 @@ public struct NowPlaying: Equatable, Sendable {
         return duration.map { min(value, $0) } ?? value
     }
 
+    /// True when `other` (a later reading) says nothing new: same track, state and artwork, and its position is where
+    /// this one's would have advanced to by then (within `tolerance`, so a seek still counts). Every reading has a fresh
+    /// `asOf`, so plain `==` is always false and would redraw the island on every poll.
+    public func isSameReading(as other: NowPlaying, tolerance: TimeInterval = 2) -> Bool {
+        guard player == other.player, title == other.title, artist == other.artist, isPlaying == other.isPlaying,
+              artworkURL == other.artworkURL, duration == other.duration, sourceBundleID == other.sourceBundleID,
+              artworkData == other.artworkData else { return false }
+        switch (currentPosition(now: other.asOf), other.position) {
+        case (nil, nil): return true
+        case let (mine?, theirs?): return abs(mine - theirs) <= tolerance
+        default: return false
+        }
+    }
+
     /// Parses the JSON line printed by the system Now Playing helper; nil when nothing is loaded.
     public static func parseSystem(_ output: Data?, now: Date = Date()) -> NowPlaying? {
         guard let output, let json = (try? JSONSerialization.jsonObject(with: output)) as? [String: Any],

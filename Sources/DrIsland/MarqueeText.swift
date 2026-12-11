@@ -9,6 +9,7 @@ struct MarqueeText: View {
     /// Defaults to the theme's text colour.
     var color: Color?
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandContentHidden) private var contentHidden
 
     @State private var textWidth: CGFloat = 0
     @State private var boxWidth: CGFloat = 0
@@ -34,7 +35,7 @@ struct MarqueeText: View {
                 Color.clear.onAppear { boxWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in boxWidth = w }
             })
             .overlay(alignment: .leading) {
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: overflow == 0)) { context in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: overflow == 0 || contentHidden)) { context in
                     Text(text).font(font).foregroundStyle(color ?? Color(palette.text)).fixedSize()
                         .background(GeometryReader { geo in
                             Color.clear.onAppear { textWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in textWidth = w }

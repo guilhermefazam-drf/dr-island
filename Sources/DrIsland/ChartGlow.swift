@@ -36,22 +36,35 @@ struct PulseDot: View {
     var size: CGFloat = 8
     @Environment(\.islandPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathing = false
+    @Environment(\.islandContentHidden) private var contentHidden
 
     var body: some View {
         ZStack {
-            Circle().fill(color.opacity(0.4))
-                .frame(width: size * 2.6, height: size * 2.6)
-                .scaleEffect(breathing ? 1 : 0.45)
-                .opacity(breathing ? 0 : 0.9)
+            // The halo only exists while the island shows it: a repeating animation keeps redrawing even when faded out.
+            if reduceMotion || contentHidden {
+                Circle().fill(color.opacity(0.4)).frame(width: size * 2.6, height: size * 2.6).scaleEffect(0.45).opacity(0.9)
+            } else {
+                Breath(color: color, size: size * 2.6)
+            }
             Circle().fill(color).frame(width: size, height: size)
                 .background(Circle().fill(ring).padding(-2))
                 .glow(color, palette, radius: 4)
         }
         .frame(width: size * 2.6, height: size * 2.6)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathing = true }
+    }
+
+    /// The expanding, fading halo; starts breathing as it appears.
+    private struct Breath: View {
+        let color: Color
+        let size: CGFloat
+        @State private var breathing = false
+
+        var body: some View {
+            Circle().fill(color.opacity(0.4))
+                .frame(width: size, height: size)
+                .scaleEffect(breathing ? 1 : 0.45)
+                .opacity(breathing ? 0 : 0.9)
+                .onAppear { withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathing = true } }
         }
     }
 }

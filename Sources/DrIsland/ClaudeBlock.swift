@@ -14,6 +14,7 @@ struct ClaudeBlock: View {
     @AppStorage(SettingsKey.workStart) private var workStart = WeeklyPace.defaultWorkStartMinute
     @AppStorage(SettingsKey.claudeGauge) private var gauge = "bar"
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandContentHidden) private var contentHidden
     @Environment(\.islandMetrics) private var metrics
 
     /// Whether the "esgota às" chip is shown (it adds a row, so the island's height depends on it). Compacto leaves it out.
@@ -177,7 +178,7 @@ struct ClaudeBlock: View {
 
     @ViewBuilder private func resetLabel(_ date: Date?, prefix: String) -> some View {
         if let date {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
+            TimelineView(.animation(minimumInterval: 30, paused: contentHidden)) { context in
                 Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(.caption2).foregroundStyle(Color(palette.textSecondary))
             }
         }

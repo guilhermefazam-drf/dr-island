@@ -247,7 +247,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 
 ### 4. Música
 
-- Bloco "Música" (`showMusic`, default ligado). Poll a cada 4s.
+- Bloco "Música" (`showMusic`, default ligado). Lê a música a cada 4 s só com a ilha aberta (e logo ao abrir); fechada, a cada 30 s; com os ecrãs a dormir ou bloqueados não lê (`MusicPolling`). Uma leitura igual à anterior (mesma faixa, estado e capa, posição onde a anterior já estaria, ±2 s) não é guardada, para não redesenhar a ilha. Os scripts AppleScript ficam compilados em cache.
 - Fontes: Spotify e Música (AppleScript; só consulta apps já a correr para não as lançar; pede permissão de Automação) e qualquer outra fonte via Now Playing do sistema (Brave, Safari, podcasts), lido por helper dentro de `/usr/bin/perl`.
 - Desde macOS 15.4 só processos Apple-signed respondem; numa execução `swift run` sem helper essa fonte não existe.
 - Prefere o que está realmente a tocar. Mostra título, artista, capa (só https, ou bytes do sistema) e barra de progresso que avança entre polls.
@@ -409,7 +409,8 @@ Bloco "Foco" (`showFocus`, default desligado).
 **Notch e ecrãs**
 - Medida detetada do sistema (`safeAreaInsets` + áreas auxiliares, com desvio do centro). Ajuste fino: largura ±20pt, altura ±10pt (só em notch real).
 - Ecrãs: "Com notch (automático)" ou "Principal"; mostrar em todos os ecrãs ligado, com opção de desligar ecrãs individuais.
-- Esconde a borda/ilha quando uma app está em ecrã inteiro nesse ecrã (deteção do Space de tipo 4 via CoreGraphics privada; se falhar, não esconde nada).
+- Esconde a borda/ilha quando uma app está em ecrã inteiro nesse ecrã (deteção do Space de tipo 4 via CoreGraphics privada; se falhar, não esconde nada). Verifica ao mudar de Space e, durante os 4 s seguintes, 5 vezes por segundo (o sistema só marca o Space no fim da transição); fora disso não há poll.
+- Com a ilha fechada, os relógios, barras de progresso, o texto a deslizar e o pulso dos gráficos do conteúdo expandido ficam em pausa (`islandContentHidden`).
 - Ícone de sincronização (à esquerda do notch) enquanto há refresh.
 
 > [!bug] Corrigido: vista da ilha recriada no ecrã com notch

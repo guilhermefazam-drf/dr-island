@@ -6,6 +6,7 @@ import DrIslandCore
 struct MusicBlock: View {
     let store: MusicStore
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandContentHidden) private var contentHidden
     @Environment(\.islandMetrics) private var metrics
 
     /// One line with the cover, title, artist and controls; at Normal density a thin progress bar runs under it when
@@ -90,7 +91,7 @@ struct MusicBlock: View {
     }
 
     private func progress(_ playing: NowPlaying) -> some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
+        TimelineView(.animation(minimumInterval: 1, paused: contentHidden)) { context in
             let position = playing.currentPosition(now: context.date) ?? 0
             let length = playing.duration ?? 1
             HStack(spacing: 6) {

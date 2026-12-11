@@ -501,7 +501,7 @@ struct IslandView: View {
 
     @ViewBuilder private var kpiGrid: some View {
         let running = focusStore.timer.isRunning
-        TimelineView(.periodic(from: .now, by: running ? 1 : 30)) { context in
+        TimelineView(.animation(minimumInterval: running ? 1 : 30, paused: !showContent)) { context in
             let models = kpiModels(now: context.date)
             let per = BentoLayout.perRow(columns: layout.columnCount)
             VStack(spacing: CGFloat(islandMetrics.cardGap)) {
@@ -1100,6 +1100,7 @@ struct IslandView: View {
                     .blur(radius: showContent ? 0 : from.blur)
                     .opacity(showContent ? 1 : 0)
                     .allowsHitTesting(showContent)
+                    .environment(\.islandContentHidden, !showContent)
             }
             .clipShape(shape)
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)

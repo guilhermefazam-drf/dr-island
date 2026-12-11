@@ -12,10 +12,29 @@ final class MusicStore {
     private(set) var artwork: NSImage?
 
     private var loop: Task<Void, Never>?
+    /// The wait between readings; cancelling it reads at once (the island opened, the screens woke).
+    private var pause: Task<Void, Never>?
+    /// The islands (one per screen) that are open right now.
+    private var openIslands: Set<ObjectIdentifier> = []
+    private var screensAsleep = false
+    private var screenLocked = false
+    private var observers: [(NotificationCenter, NSObjectProtocol)] = []
     private var artworkKey: String?
     private var systemTitle: String?
     private var systemArtwork: Data?
     private static let queue = DispatchQueue(label: "dr-island.applescript")
+    /// Compiled scripts by source, reused across readings. Only touched on `queue`.
+    nonisolated(unsafe) private static var compiled: [String: NSAppleScript] = [:]
+
+    /// The compiled script for `source`; call only on `queue`.
+    nonisolated private static func script(_ source: String) -> NSAppleScript? {
+        if let cached = compiled[source] { return cached }
+        guard let script = NSAppleScript(source: source) else { return nil }
+        var error: NSDictionary?
+        guard script.compileAndReturnError(&error) else { return nil }
+        compiled[source] = script
+        return script
+    }
 
     /// `DR_ISLAND_DEMO`: a made-up track instead of the players (see `DemoData`).
     func loadDemo() {
@@ -25,12 +44,54 @@ final class MusicStore {
 
     func start() {
         loop?.cancel()
+        observeScreens()
         loop = Task { [weak self] in
             while !Task.isCancelled {
-                await self?.poll()
-                try? await Task.sleep(for: .seconds(4))
+                guard let self else { return }
+                if self.screensActive { await self.poll() }
+                await self.wait()
             }
         }
+    }
+
+    private var screensActive: Bool { !screensAsleep && !screenLocked }
+
+    /// Sleeps until the next reading is due (see `MusicPolling`), or until `wake()`.
+    private func wait() async {
+        let seconds = MusicPolling.interval(islandOpen: !openIslands.isEmpty, screensActive: screensActive)
+        let pause = Task { _ = try? await Task.sleep(for: .seconds(seconds ?? 3600)) }
+        self.pause = pause
+        await pause.value
+    }
+
+    private func wake() { pause?.cancel() }
+
+    /// Called by each island as it opens and closes: the track is read every few seconds only while one is open,
+    /// and once at once when it opens.
+    func setIslandOpen(_ open: Bool, id: ObjectIdentifier) {
+        let wasOpen = !openIslands.isEmpty
+        if open { openIslands.insert(id) } else { openIslands.remove(id) }
+        if !wasOpen && open { wake() }
+    }
+
+    private func observeScreens() {
+        guard observers.isEmpty else { return }
+        let workspace = NSWorkspace.shared.notificationCenter, distributed = DistributedNotificationCenter.default()
+        func watch(_ center: NotificationCenter, _ name: Notification.Name, _ change: @escaping @MainActor @Sendable (MusicStore) -> Void) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    let wasActive = self.screensActive
+                    change(self)
+                    if !wasActive && self.screensActive { self.wake() }
+                }
+            }
+            observers.append((center, token))
+        }
+        watch(workspace, NSWorkspace.screensDidSleepNotification) { $0.screensAsleep = true }
+        watch(workspace, NSWorkspace.screensDidWakeNotification) { $0.screensAsleep = false }
+        watch(distributed, Notification.Name("com.apple.screenIsLocked")) { $0.screenLocked = true }
+        watch(distributed, Notification.Name("com.apple.screenIsUnlocked")) { $0.screenLocked = false }
     }
 
     private func poll() async {
@@ -44,7 +105,13 @@ final class MusicStore {
         if let system = await systemNowPlaying(), !candidates.contains(where: { $0.title == system.title }) { candidates.append(system) }
         // Prefer what is actually playing when several sources have a track loaded.
         let found = candidates.first { $0.isPlaying } ?? candidates.first
-        if found != nowPlaying { nowPlaying = found }
+        // Only a reading that says something new is stored: each one has a fresh timestamp, and storing it redrew the island.
+        let unchanged = switch (nowPlaying, found) {
+        case (nil, nil): true
+        case let (old?, new?): old.isSameReading(as: new)
+        default: false
+        }
+        if !unchanged { nowPlaying = found }
         await loadArtwork(found)
     }
 
@@ -152,7 +219,7 @@ final class MusicStore {
         await withCheckedContinuation { continuation in
             queue.async {
                 var error: NSDictionary?
-                let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
+                let result = script(source)?.executeAndReturnError(&error)
                 continuation.resume(returning: (result?.stringValue, error?[NSAppleScript.errorNumber] as? Int))
             }
         }
@@ -163,7 +230,7 @@ final class MusicStore {
         await withCheckedContinuation { continuation in
             queue.async {
                 var error: NSDictionary?
-                let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
+                let result = script(source)?.executeAndReturnError(&error)
                 continuation.resume(returning: error == nil ? result?.stringValue : nil)
             }
         }

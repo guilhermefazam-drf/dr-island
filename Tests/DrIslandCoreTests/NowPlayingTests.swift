@@ -29,6 +29,32 @@ import Foundation
         #expect(NowPlaying.parse("S\tA\tplaying\t1\t2\thttp://x/y.png", player: .spotify)?.artworkURL == nil)
     }
 
+    @Test func laterReadingOfTheSameTrackIsTheSame() {
+        let start = Date(timeIntervalSince1970: 1000)
+        let first = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let later = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        #expect(first != later)
+        #expect(first.isSameReading(as: later))
+    }
+
+    @Test func seekPauseOrNewTrackIsNotTheSame() {
+        let start = Date(timeIntervalSince1970: 1000)
+        let first = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let seeked = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 90, duration: 200, asOf: start + 4)
+        let paused = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        let other = NowPlaying(player: .spotify, title: "T", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        #expect(!first.isSameReading(as: seeked))
+        #expect(!first.isSameReading(as: paused))
+        #expect(!first.isSameReading(as: other))
+    }
+
+    @Test func pausedTrackDoesNotAdvance() {
+        let start = Date(timeIntervalSince1970: 1000)
+        let first = NowPlaying(player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let later = NowPlaying(player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start + 30)
+        #expect(first.isSameReading(as: later))
+    }
+
     @Test func scriptsTargetTheRightApp() {
         #expect(MusicPlayer.spotify.infoScript.contains("com.spotify.client"))
         #expect(MusicPlayer.spotify.infoScript.contains("artwork url"))

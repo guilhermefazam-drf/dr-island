@@ -81,17 +81,31 @@ final class IslandInstance {
     }
 
     /// Hides the border and dots while an app is in full screen. The Space change is reported as it starts, but the
-    /// system only marks the Space as full screen once the transition ends, so a fast poll (a cheap query) catches that moment.
+    /// system only marks the Space as full screen once the transition ends, so a fast poll (a cheap query) runs for a
+    /// few seconds after each change to catch that moment, and then stops.
     private func startFullscreenWatch() {
         refreshFullscreen()
-        guard fullscreenTimer == nil else { return }
-        fullscreenTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshFullscreen() }
-        }
+        guard spaceObserver == nil else { return }
         spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshFullscreen() }
+            MainActor.assumeIsolated { self?.watchFullscreenTransition() }
         }
     }
+
+    /// Polls the full-screen state 5 times a second for `fullscreenSettle` seconds after a Space change.
+    private func watchFullscreenTransition() {
+        refreshFullscreen()
+        fullscreenTimer?.invalidate()
+        let until = Date().addingTimeInterval(Self.fullscreenSettle)
+        fullscreenTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.refreshFullscreen()
+                if Date() >= until { self?.fullscreenTimer?.invalidate(); self?.fullscreenTimer = nil }
+            }
+        }
+    }
+
+    /// Long enough for the full-screen animation to end, even on a slow Mac.
+    private static let fullscreenSettle: TimeInterval = 4
 
     private func refreshFullscreen() {
         let now = displayID.map(FullscreenDetector.isFullscreen(displayID:)) ?? false
@@ -99,6 +113,7 @@ final class IslandInstance {
     }
 
     func close() {
+        musicStore.setIslandOpen(false, id: ObjectIdentifier(self))
         fullscreenTimer?.invalidate()
         fullscreenTimer = nil
         if let spaceObserver { NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver) }
@@ -297,6 +312,7 @@ final class IslandInstance {
         cancelCollapse()
         if expanded { peekWork?.cancel(); state.peek = [] }
         state.expanded = expanded
+        musicStore.setIslandOpen(expanded, id: ObjectIdentifier(self))
         panel?.ignoresMouseEvents = !expanded
         if !expanded {
             // Let the closing animation finish before the lists fold back to their short form.
