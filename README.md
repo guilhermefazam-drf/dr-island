@@ -149,7 +149,7 @@ Exemplos de uso no dia a dia:
 - **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint e no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
-Podes arrastar a ilha para qualquer borda do ecrã (no notch, com **⌘** carregado, porque sem ⌘ ela abre ao passar o rato): em cima ou em baixo fica uma barrinha com os números do dia (Claude, PRs, Jira, foco ou música) e abre numa faixa com os cards lado a lado; numa lateral fica uma coluna fina que abre num painel. A posição fica guardada por ecrã. Aí a ilha abre ao fim de um instante com o rato parado, ou com um clique.
+Podes arrastar a ilha para qualquer borda do ecrã (no notch, com **⌘** carregado, porque sem ⌘ ela abre ao passar o rato): em cima ou em baixo fica uma barrinha com os números do dia (Claude, PRs, Jira, foco ou música) e abre numa faixa com os cards lado a lado; numa lateral fica uma coluna fina que abre num painel. Enquanto a arrastas, estica como uma gota de líquido e, ao pousar, achata-se contra a borda e ondula até assentar. A posição fica guardada por ecrã. Aí a ilha abre ao fim de um instante com o rato parado, ou com um clique.
 
 ![Barrinha no canto superior direito](docs/images/bar-top.png)
 

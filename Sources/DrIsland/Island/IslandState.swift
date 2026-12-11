@@ -36,6 +36,9 @@ final class IslandState {
     var openNotice: [PRChange] = []
     /// An app is in full screen on this island's display: the border and the notification dots stay hidden (the mini island still shows).
     var fullscreen = false
+    /// The liquid stretch of the closed island while it is dragged or lands (`LiquidDrag`, `LiquidEffect`).
+    var liquidAngle: CGFloat = 0
+    var liquidAmount: CGFloat = 0
     /// The launch splash has not played yet: the border and the dots wait for it. Cleared when the mini island folds back
     /// (or by `IslandInstance` if the splash never shows).
     var splashPending = Brand.logo != nil

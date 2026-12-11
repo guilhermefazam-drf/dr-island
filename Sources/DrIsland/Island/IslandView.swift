@@ -150,6 +150,7 @@ struct IslandView: View {
                 syncIndicator
                 openNotice
             }
+            .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: metrics.height / 2))
             .offset(x: barOffset, y: floats ? IslandPlacement.bottomGap : 0)
             }
             .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
@@ -1241,6 +1242,7 @@ struct IslandView: View {
                               thickness: CGFloat(thickness), pulseColor: alertColor,
                               pulseOpacity: alertOnMini || state.expanded ? 0 : alertOpacity)
             }
+            .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: nil))
             .offset(x: leftEdge ? 0 : expandedSize.width - bar.width, y: sideBarY - bar.height / 2)
             .opacity(state.fullscreen ? 0 : 1)
             .allowsHitTesting(false)

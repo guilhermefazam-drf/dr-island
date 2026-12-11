@@ -46,6 +46,12 @@ final class IslandInstance {
     private static let hoverDelay: TimeInterval = 0.4
     /// The panel's frame when the current drag started; nil while not dragging.
     private var dragOrigin: CGRect?
+    /// The last drag reading and when it came, for the liquid stretch (`LiquidDrag`).
+    private var lastDragDelta = CGVector.zero
+    private var lastDragTime = Date()
+    private var dragVelocity = CGVector.zero
+    /// Springs the stretch back once the pointer stops moving (no drag event comes while it rests).
+    private var liquidSettleWork: DispatchWorkItem?
 
     init(
         store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
@@ -438,11 +444,15 @@ final class IslandInstance {
                 cancelHoverOpen()
                 peekWork?.cancel()
                 state.peek = []
+                lastDragDelta = .zero
+                lastDragTime = Date()
+                dragVelocity = .zero
             }
             guard let origin = dragOrigin else { return }
             let moved = origin.offsetBy(dx: delta.dx, dy: delta.dy)
             panel.lockedFrame = moved
             panel.setFrame(moved, display: true)
+            stretch(towards: delta)
         case .ended(let dropCentre):
             // Back where it was first: dropped in the same place, `update` sees no change and must find it there.
             if let origin = dragOrigin {
@@ -450,15 +460,61 @@ final class IslandInstance {
                 panel.setFrame(origin, display: true)
             }
             dragOrigin = nil
+            liquidSettleWork?.cancel()
             // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
             panel.ignoresMouseEvents = true
             let notch = NSScreen.screens.first { $0.stableID == screenID }.flatMap(IslandController.notchRect(for:))
             let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame, notch: notch)
             ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
             if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
+            land(on: target?.edge)
         case .click:
             cancelHoverOpen()
             setExpanded(true, reason: "clique")
+        }
+    }
+
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// Stretches the island along the drag, more the faster it goes, and lets it spring back with a wobble when the
+    /// pointer stops. Screen y points up and the view's down; at the bottom the view is mirrored, so it points up too.
+    private func stretch(towards delta: CGVector) {
+        guard !reduceMotion else { return }
+        let now = Date()
+        let sample = LiquidDrag.velocity(delta: delta, previous: lastDragDelta, interval: now.timeIntervalSince(lastDragTime))
+        lastDragDelta = delta
+        lastDragTime = now
+        dragVelocity = LiquidDrag.smoothed(dragVelocity, sample)
+        let flip: CGFloat = placement?.edge == .bottom ? 1 : -1
+        let speed = hypot(dragVelocity.dx, dragVelocity.dy)
+        let amount = LiquidDrag.amount(speed: speed)
+        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.75)) {
+            if amount > 0.01 { state.liquidAngle = atan2(dragVelocity.dy * flip, dragVelocity.dx) }
+            state.liquidAmount = amount
+        }
+        liquidSettleWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.dragVelocity = .zero
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.35)) { self.state.liquidAmount = 0 }
+        }
+        liquidSettleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
+    }
+
+    /// The island lands flattened against its edge and wobbles back into shape, once it was rebuilt there.
+    private func land(on edge: IslandPlacement.Edge?) {
+        guard !reduceMotion else {
+            state.liquidAmount = 0
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            guard let self else { return }
+            withTransaction(Transaction(animation: nil)) {
+                self.state.liquidAngle = LiquidDrag.landingAngle(for: edge)
+                self.state.liquidAmount = LiquidDrag.landingSquash
+            }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.3)) { self.state.liquidAmount = 0 }
         }
     }
 
