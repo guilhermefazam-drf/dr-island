@@ -6,6 +6,8 @@ struct AlertsPage: View {
     @AppStorage(SettingsKey.alertDot) private var dot = true
     @AppStorage(SettingsKey.alertRow) private var row = true
     @AppStorage(SettingsKey.alertBanner) private var banner = false
+    @AppStorage(SettingsKey.alertPeekFullscreen) private var peekFullscreen = false
+    @AppStorage(SettingsKey.alertPeekAllScreens) private var peekAllScreens = false
     @AppStorage(SettingsKey.alertConfetti) private var confetti = true
     @AppStorage(SettingsKey.alertNotification) private var notification = false
     @AppStorage(SettingsKey.alertSound) private var sound = false
@@ -22,6 +24,12 @@ struct AlertsPage: View {
                 ToggleRow("Ponto de novidade", detail: "Um ponto ao lado do notch até abrires a ilha e a fechares.", isOn: $dot)
                 ToggleRow("Destacar a linha", detail: "O item que mudou fica com fundo colorido e uma etiqueta («CI falhou», «novo review»…).", isOn: $row)
                 ToggleRow("Mini ilha", detail: "Desce do notch uns segundos, só com o que mudou. Se estiver ligada, o pulso desenha-se na borda dela.", isOn: $banner)
+                if banner {
+                    ToggleRow("Mini ilha em ecrã inteiro", detail: "Também desce por cima de uma app em ecrã inteiro (vídeo, apresentação, partilha de ecrã). Desligado, os avisos esperam e aparecem quando sais do ecrã inteiro.", isOn: $peekFullscreen)
+                    if NSScreen.screens.count > 1 {
+                        ToggleRow("Mini ilha em todos os ecrãs", detail: "Desligado, desce só no ecrã onde está o rato.", isOn: $peekAllScreens)
+                    }
+                }
                 ToggleRow("Celebrações", detail: "Confetti sobre a mini ilha quando um PR fica aprovado ou é merged, e, quando alguém aprova um PR teu, um brilho verde à volta da mini ilha com o avatar de quem aprovou. Só aparecem com a mini ilha ligada.", isOn: $confetti)
                 ToggleRow("Notificação do macOS", detail: "Pede permissão na primeira vez.", isOn: $notification)
                 ToggleRow("Som", detail: "Um som curto, diferente para falhas, sucessos e novidades.", isOn: $sound)

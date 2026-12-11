@@ -59,7 +59,7 @@ final class IslandController {
                 let changes = self?.prStore.lastChanges ?? []
                 // The launch splash is not an alert, so it shows even with the alert banner turned off.
                 guard Settings.alertBanner || changes.allSatisfy({ $0.kind == .splash }) else { return }
-                self?.instances.values.forEach { $0.peek(changes) }
+                self?.peekTargets(splash: changes.allSatisfy { $0.kind == .splash }).forEach { $0.peek(changes) }
             }
         }
         // The daily briefing: what changed since the previous day, once a day, on the first refresh of the day (once
@@ -103,6 +103,15 @@ final class IslandController {
         let point = NSEvent.mouseLocation
         guard let target = instances.values.first(where: { $0.containsMouse(point) }) else { return false }
         return target.scroll(event, at: point)
+    }
+
+    /// Where the mini island comes down: every island, or (by default) only the one under the pointer, so one alert
+    /// does not flash on every monitor.
+    /// The launch splash greets every screen.
+    private func peekTargets(splash: Bool) -> [IslandInstance] {
+        if splash || Settings.alertPeekAllScreens { return Array(instances.values) }
+        let point = NSEvent.mouseLocation
+        return (instances.values.first { $0.containsMouse(point) } ?? instances.values.first).map { [$0] } ?? []
     }
 
     private func openBriefingIfDue() {

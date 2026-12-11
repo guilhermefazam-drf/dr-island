@@ -109,7 +109,9 @@ final class IslandInstance {
 
     private func refreshFullscreen() {
         let now = displayID.map(FullscreenDetector.isFullscreen(displayID:)) ?? false
-        if state.fullscreen != now { state.fullscreen = now }
+        guard state.fullscreen != now else { return }
+        state.fullscreen = now
+        if !now { showHeldPeek() }
     }
 
     func close() {
@@ -231,7 +233,11 @@ final class IslandInstance {
     /// full island still opens on hover, which replaces the mini one.
     func peek(_ changes: [PRChange]) {
         guard panel != nil, !changes.isEmpty else { return }
-        if previewing || state.expanded {
+        // Over a full-screen app (a video, a presentation, a shared screen) alerts wait unless the user wants them there;
+        // the launch splash is not an alert and is simply skipped.
+        let heldForFullscreen = state.fullscreen && !Settings.alertPeekFullscreen
+        if heldForFullscreen && changes.allSatisfy({ $0.kind == .splash }) { return }
+        if previewing || state.expanded || heldForFullscreen {
             let incoming = Set(changes.map(\.id))
             heldPeek = Array((heldPeek.filter { !incoming.contains($0.id) } + changes).suffix(IslandLayout.maxPeekRows))
             return
@@ -248,7 +254,7 @@ final class IslandInstance {
 
     /// Shows the alerts held while the island was open, now that it has closed.
     private func showHeldPeek() {
-        guard !heldPeek.isEmpty, !previewing, !state.expanded else { return }
+        guard !heldPeek.isEmpty, !previewing, !state.expanded, !state.fullscreen || Settings.alertPeekFullscreen else { return }
         let held = heldPeek
         heldPeek = []
         peek(held)

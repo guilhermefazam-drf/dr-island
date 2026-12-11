@@ -49,6 +49,9 @@ enum Settings {
             SettingsKey.alertOnClose: false,
             SettingsKey.alertComments: true,
             SettingsKey.alertMerged: true,
+            SettingsKey.alertCIStarted: false,
+            SettingsKey.alertPeekFullscreen: false,
+            SettingsKey.alertPeekAllScreens: false,
             SettingsKey.alertJira: true,
             SettingsKey.prMutes: "[]",
             SettingsKey.showForecast: true,
@@ -204,6 +207,8 @@ enum Settings {
         return false
     }
     static var alertBanner: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertBanner) }
+    static var alertPeekFullscreen: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertPeekFullscreen) }
+    static var alertPeekAllScreens: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertPeekAllScreens) }
     static var alertNotification: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertNotification) }
     static var alertSound: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertSound) }
     static var alertOnClose: Bool { UserDefaults.standard.bool(forKey: SettingsKey.alertOnClose) }
@@ -215,6 +220,7 @@ enum Settings {
         switch kind {
         case .left: return alertOnClose
         case .merged: return d.bool(forKey: SettingsKey.alertMerged)
+        case .ciStarted: return d.bool(forKey: SettingsKey.alertCIStarted)
         case .newComment, .mentioned: return d.bool(forKey: SettingsKey.alertComments)
         case .jiraNew, .jiraStatus, .jiraComment, .jiraApprovers: return d.bool(forKey: SettingsKey.alertJira)
         default: return true

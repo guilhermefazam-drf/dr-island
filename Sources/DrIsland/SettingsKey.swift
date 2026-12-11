@@ -39,6 +39,9 @@ enum SettingsKey {
     static let alertSound = "alertSound"
     static let alertComments = "alertComments"        // new comments and mentions on PRs
     static let alertMerged = "alertMerged"            // own PR merged
+    static let alertCIStarted = "alertCIStarted"      // «CI a correr» on own PRs (every push; off by default)
+    static let alertPeekFullscreen = "alertPeekFullscreen" // the mini island also comes down over an app in full screen
+    static let alertPeekAllScreens = "alertPeekAllScreens" // the mini island comes down on every screen, not just the pointer's
     static let alertJira = "alertJira"                // Jira task changes
     static let prMutes = "prMutes"                    // JSON list of PRMute
     static let alertOnClose = "alertOnClose"          // also report PRs that left the list (merged/closed)
