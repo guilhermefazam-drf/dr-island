@@ -95,3 +95,39 @@ Tirar um print em Bento com 2 e com 3 colunas, nos temas Grafite e Claro, para c
 3. **Ícone:** um símbolo SF genérico (por exemplo `hare` ou `sparkles`) em vez do logótipo, para não usar a marca. Validar a escolha no laboratório.
 4. Opcional: mostrar `N/2` ao lado do ícone, para se ver de relance quantas aprovações de pessoas faltam.
 5. Atualizar `funcionalidades.md` (secção dos pull requests) quando estiver feito.
+
+---
+
+## 4. Desempenho: o que ficou por fazer
+
+### Estado atual (v0.2.0, 11/dez/2026)
+
+Já feito e descrito em `funcionalidades.md`: música com leituras espaçadas e paragem com o ecrã a dormir, sem redesenhos por leituras iguais, ecrã inteiro sem poll contínuo, conteúdo expandido em pausa com a ilha fechada. Com a ilha fechada a app fica a 0 % de CPU em repouso e ~65 MB de memória.
+
+### Propostas (por ordem de ganho estimado)
+
+1. **Pausa global com o Mac a dormir ou bloqueado.** Só a música para hoje; Claude, GitHub, Jira, custo e foco continuam os seus ciclos. Um interruptor no `AppDelegate` (mesmas notificações que `MusicStore` já observa) suspende-os e faz uma leitura ao acordar.
+2. **Menos trabalho no `body` da `IslandView`:**
+   - o layout (`IslandLayoutConfig.decode`), o histórico de avisos (`AlertLog.decode`, usado em `recentAlerts` e `todayCounts`) e os atalhos são descodificados de JSON em cada render;
+   - os atalhos verificam o caminho de cada app no disco (`FileManager.fileExists`) em cada render.
+
+   Guardar o resultado e recalcular só em `onChange` do texto guardado. Confirmar o ganho com o Instruments (SwiftUI e Time Profiler).
+3. **Token do Claude em memória.** `Keychain.loadAccessToken` lança `/usr/bin/security` em cada leitura; guardar o token até a API responder `401`.
+4. **Leitura incremental dos transcripts** em `LocalUsageScanner`: ler só os ficheiros de `~/.claude/projects` alterados desde a última vez (data de modificação e tamanho) em vez de os percorrer todos.
+5. **Timer de 1 s da barra de menus** (`AppDelegate.swift:164`) só enquanto o foco está a correr; fora disso o texto só muda quando o uso muda.
+
+### Como medir
+
+Monitor de Atividade (CPU, «Impacto energético», ativações) com a ilha fechada durante 10 min, com e sem música; `sudo powermetrics --samplers tasks` para as ativações por segundo. Comparar antes e depois de cada mudança.
+
+---
+
+## 5. Ideias de interface por fazer
+
+1. **Aviso de uso do Claude a 85 %**, com a previsão de quando o limite esgota (reusa a previsão do `UsageStore`; novo `PRChange.Kind`).
+2. **Primeiros passos** para um colega novo: lista Claude, `gh` e Jira com o estado de cada um e ligação ao botão «Testar».
+3. Navegação por teclado, VoiceOver e respeito por «Reduzir movimento» em todas as animações.
+4. Mostrar aprovadores e comentários que já são obtidos; cliques na «Gestão»; copiar a lista de tarefas para o stand-up.
+5. **Hot reload** (InjectionIII): exige compilar com o Xcode; avaliar só se o `scripts/dev.sh` (~20 s por ciclo) for lento demais.
+6. **Render da mini ilha** em `DR_ISLAND_PEEK`: sai vazio; descobrir porquê para poder validar os avisos sem abrir a app.
+

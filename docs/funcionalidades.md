@@ -499,6 +499,9 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 | Tema / tamanho / estilo | Grafite / Normal / Camadas |
 | Atalho para alternar o tamanho | desligado |
 | `alertConfetti` | ligado |
+| `alertCIStarted` («CI a correr») | desligado |
+| `alertPeekFullscreen` («Mini ilha em ecrã inteiro») | desligado |
+| `alertPeekAllScreens` («Mini ilha em todos os ecrãs») | desligado, não sincronizado |
 | `showOwner` | ligado |
 | `claudeUpdateAnimation` | ligado |
 | `claudeNewSessionAnimation` | ligado |
@@ -527,6 +530,9 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 > - O desenho do cometa/brilhos na mini ilha foi validado só no código (o snapshot de teste não apanha animações a meio); a confirmar no ecrã real.
 > - A contagem de comentários usa janelas de 30 comentários/reviews/threads por PR; num PR muito comentado (o 2370 tem 41) a contagem dos meus pode ser ligeiramente imprecisa. Se um comentário meu e um de outra pessoa chegam entre duas leituras, o alerta sai (há um de outra pessoa).
 > - A regra "2 humanos + CodeRabbit" só conta o CodeRabbit se este der uma review de aprovação (se só comentar, nenhum PR chega a "aprovado").
+> - Com a ilha fechada, uma mudança de faixa pode demorar até 30 s a aparecer (ao abrir a ilha lê logo).
+> - O render de teste da mini ilha (`DR_ISLAND_COLLAPSED=1 DR_ISLAND_PEEK=…`) sai vazio; já acontecia antes da v0.2.0 de 11/dez e a causa não foi encontrada. Os renders da ilha aberta e fechada funcionam.
+> - Ainda não vistos no uso real: a retenção dos avisos em ecrã inteiro, a mini ilha num só ecrã com monitor externo, as mensagens clicáveis com erros verdadeiros e os previews no Xcode (o alvo da app é um executável).
 
 ## Alterações de 27/out/2026
 
@@ -544,9 +550,20 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
 - Nova definição `claudeUpdateAnimation` ("Ao atualizar o uso"); estava desligada nas definições do utilizador e foi ligada.
 - Bug de ecrãs: vista da ilha recriada a cada alteração de definições no ecrã com notch; corrigido com tolerância de 1 pt.
 
+## Alterações de 11/dez/2026
+
+- **Desempenho com a ilha fechada:**
+  - A música lê a cada 30 s com a ilha fechada (4 s aberta) e para com os ecrãs a dormir ou bloqueados; uma leitura igual à anterior já não redesenha a ilha; os AppleScripts ficam compilados em cache.
+  - O ecrã inteiro só é verificado nos 4 s depois de mudar de Space (antes, 5 vezes por segundo em cada ecrã, sempre).
+  - Relógios, barras de progresso, texto a deslizar e o pulso dos gráficos ficam em pausa com a ilha fechada.
+  - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
+- **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado.
+- **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
+- **Iterar na interface:** `scripts/dev.sh` e `IslandPreviews.swift`. O hot reload com InjectionIII ficou de fora: precisa dos registos de build do Xcode e a app compila com `swift build`.
+
 ## Testes e build
 
-- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing.
+- Testes em `Tests/DrIslandCoreTests`: Island effect, comentários/mutes/Jira, LocalUsage, FocusTimer, Shortcuts, UsageHistory, LayoutConfig, Jira, UsageAlerts, QuietHours, NowPlaying, AlertLog, UsageCost, GitHub, UsageClient, PullRequestChanges, DayBriefing, MusicPolling.
 - `scripts/bundle.sh`: gera `DrIsland.app` (ad-hoc); `APP_OVERRIDE` muda o caminho do bundle.
 - `scripts/dev.sh`: cópia de desenvolvimento em `.build/DrIsland-dev.app` com `DR_ISLAND_DEMO=1` (ou `--real`), reconstruída e relançada quando muda um ficheiro em `Sources/` ou `Resources/` (verifica a cada segundo, sem dependências).
 - `IslandPreviews.swift` (só em debug): previews do Xcode da ilha aberta e fechada com `DemoData`.
