@@ -27,6 +27,23 @@ import Foundation
         #expect(entry?.key == "msg_A|req_1")
     }
 
+    @Test func readsOnlyCompleteLinesSoAGrowingFileCanResume() {
+        func line(_ id: String) -> String {
+            #"{"type":"assistant","timestamp":"2026-10-17T10:00:00Z","requestId":"r","message":{"id":"msg_\#(id)","usage":{"input_tokens":1,"output_tokens":1}}}"#
+        }
+        let since = Date(timeIntervalSince1970: 0)
+        let written = line("A") + "\n" + line("B") + "\n" + String(line("C").prefix(30))   // C is still being written
+        let first = LogLineParser.parseCompleteLines(Data(written.utf8), since: since)
+        #expect(first.entries.map(\.key) == ["msg_A|r", "msg_B|r"])
+        #expect(first.consumed == (line("A") + "\n" + line("B") + "\n").utf8.count)
+        // The next scan reads from `consumed` and finds C whole.
+        let grown = Data((written.dropLast(30) + line("C") + "\n").utf8)
+        let rest = LogLineParser.parseCompleteLines(grown.dropFirst(first.consumed), since: since)
+        #expect(rest.entries.map(\.key) == ["msg_C|r"])
+        #expect(first.consumed + rest.consumed == grown.count)
+        #expect(LogLineParser.parseCompleteLines(Data("no newline yet".utf8), since: since).consumed == 0)
+    }
+
     @Test func ignoresLinesWithoutUsage() {
         #expect(LogLineParser.parse(line: Data(#"{"type":"user","timestamp":"2026-10-17T10:00:00Z"}"#.utf8)) == nil)
     }

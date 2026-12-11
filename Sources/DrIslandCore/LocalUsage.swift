@@ -48,6 +48,14 @@ public enum LogLineParser {
         return entries
     }
 
+    /// Parses only the complete lines of `chunk` (up to its last newline) and says how many bytes that was, so a
+    /// transcript still being written can be read again later from there, without the half-written last line.
+    public static func parseCompleteLines(_ chunk: Data, since cutoff: Date) -> (entries: [LogEntry], consumed: Int) {
+        guard let lastNewline = chunk.lastIndex(of: 0x0A) else { return ([], 0) }
+        let complete = chunk[chunk.startIndex...lastNewline]
+        return (parse(file: Data(complete), since: cutoff), complete.count)
+    }
+
     private static func string(after marker: String, in text: String) -> String? {
         guard let start = text.range(of: marker)?.upperBound,
               let end = text[start...].firstIndex(of: "\"") else { return nil }

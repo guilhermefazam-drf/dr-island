@@ -80,7 +80,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 - Cache local em UserDefaults (só números); janela já reiniciada → 0.
 
 **Estimativa local** (fallback, ligada por defeito)
-- Usada quando a API está limitada ou offline. Estima a % a partir dos transcripts do Claude Code (`~/.claude/projects/**/*.jsonl`, só leitura, últimos 14 dias, cache por ficheiro path+mtime+size).
+- Usada quando a API está limitada ou offline. Estima a % a partir dos transcripts do Claude Code (`~/.claude/projects/**/*.jsonl`, só leitura, últimos 14 dias, cache por ficheiro path+mtime+size). Um transcript que só cresceu (o Claude Code acrescenta linhas) é lido a partir de onde a leitura anterior parou, só até à última linha completa; um mais curto do que antes é lido de novo por inteiro.
 - Tokens contados = input + output + cache_creation (cache reads fora).
 - Deduplicação por `message.id|requestId`.
 - Blocos de 5h começam à hora certa da 1ª mensagem; novo bloco se passa o fim ou há >5h sem atividade.
@@ -561,6 +561,7 @@ Ver [[#7. Avisos (alertas)]] para canais e regras, e a tabela de tons em [[#2. P
   - Com o Mac a dormir ou bloqueado, nenhuma fonte lê; ao voltar, todas leem 3 s depois. Testado com bloqueio simulado: 0 processos lançados em 75 s bloqueado, leitura do GitHub 3 s após desbloquear.
   - O layout, o histórico de avisos e os atalhos deixaram de ser descodificados em cada render da ilha.
   - O token do Claude fica em memória: cada leitura do uso já não lança `/usr/bin/security` (confirmado na app a correr).
+  - Os transcripts que crescem são lidos só na parte nova: o desta sessão (9 MB) passou de ~56 ms para ~1 ms por leitura (build de release, 100 KB novos).
   - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
 - **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado.
 - **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
