@@ -263,6 +263,8 @@ extension Notification.Name {
     static let newSessionTest = Notification.Name("newSessionTest")
     /// Asks the open settings window to go to a page (object: the page's raw value).
     static let showSettingsPage = Notification.Name("showSettingsPage")
+    /// Asks the app delegate to open (or bring forward) the settings window.
+    static let openSettingsWindow = Notification.Name("openSettingsWindow")
     /// Posted after the Jira API token is saved or removed so the store re-reads the Keychain.
     static let jiraTokenChanged = Notification.Name("jiraTokenChanged")
 }

@@ -33,6 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let island = IslandController(store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore) { [weak self] in self?.openSettings() }
         island.start()
         self.island = island
+        NotificationCenter.default.addObserver(forName: .openSettingsWindow, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.openSettings() }
+        }
         NotificationCenter.default.addObserver(forName: .newSessionTest, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.store.simulateNewSession() }
         }

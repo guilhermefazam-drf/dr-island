@@ -214,9 +214,9 @@ struct IslandView: View {
         case .disabled: return []
         case .loading: return list == .authored ? [.message("A carregar…")] : []
         case .ok: return [.message(list == .authored ? "Sem PRs abertos" : "Sem reviews pendentes")]
-        case .notInstalled: return list == .authored ? [.message("gh não encontrado — brew install gh")] : []
-        case .notAuthenticated: return list == .authored ? [.message("Corre «gh auth login» no terminal")] : []
-        case .error(let message): return list == .authored ? [.message(message)] : []
+        case .notInstalled: return list == .authored ? [.message("gh não encontrado — brew install gh", .copy("brew install gh"))] : []
+        case .notAuthenticated: return list == .authored ? [.message("Corre «gh auth login» no terminal", .copy("gh auth login"))] : []
+        case .error(let message): return list == .authored ? [.message(message, .settings(.github))] : []
         }
     }
 
@@ -298,7 +298,7 @@ struct IslandView: View {
 
     private var backlogMessage: String? {
         guard jiraStore.backlog.isEmpty else { return nil }
-        guard jiraStore.status == .ok else { return jiraRows(for: [], expanded: false).first.flatMap { if case .message(let text) = $0 { text } else { nil } } }
+        guard jiraStore.status == .ok else { return jiraRows(for: [], expanded: false).first.flatMap { if case .message(let text, _) = $0 { text } else { nil } } }
         if jiraStore.backlogFailed { return "Jira: JQL do backlog inválido" }
         if Settings.jiraBacklogJQL(guessedProject: Backlog.guessProject(from: jiraStore.tasks.map(\.key))) == nil { return "Indica o projeto do backlog nas Definições" }
         return "Backlog vazio"
@@ -316,12 +316,12 @@ struct IslandView: View {
         case .disabled: return []
         case .loading: return [.message("A carregar…")]
         case .ok: return [.message("Sem tasks por fazer")]
-        case .notConfigured: return [.message("Configura o Jira nas Definições")]
-        case .unauthorized: return [.message("Credenciais do Jira inválidas")]
-        case .invalidSite: return [.message("URL do Jira inválido (usa https)")]
+        case .notConfigured: return [.message("Configura o Jira nas Definições", .settings(.jira))]
+        case .unauthorized: return [.message("Credenciais do Jira inválidas", .settings(.jira))]
+        case .invalidSite: return [.message("URL do Jira inválido (usa https)", .settings(.jira))]
         case .offline: return [.message("Sem ligação ao Jira")]
         case .rateLimited: return [.message("Jira: limite de pedidos — a aguardar")]
-        case .error(let code): return [.message("Jira: erro HTTP \(code)")]
+        case .error(let code): return [.message("Jira: erro HTTP \(code)", .settings(.log))]
         }
     }
 

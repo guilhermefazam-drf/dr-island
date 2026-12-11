@@ -3,7 +3,8 @@ import DrIslandCore
 
 enum JiraRow: Identifiable {
     case task(JiraTask)
-    case message(String)
+    /// A setup or error message; with an action, clicking it opens the settings page or copies the command that fixes it.
+    case message(String, NoteAction? = nil)
     case more(Int)       // collapsed: expands the section
     case less            // expanded: collapses it again
     case overflow(Int)   // expanded but still more than fits; not clickable

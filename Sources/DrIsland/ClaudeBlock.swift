@@ -148,11 +148,21 @@ struct ClaudeBlock: View {
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(palette.text).opacity(0.06)))
     }
 
-    private var statusChip: some View {
+    @ViewBuilder private var statusChip: some View {
         let (text, tint) = status
-        return HStack(spacing: 5) {
+        let chip = HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(text).foregroundStyle(Color(palette.textSecondary))
+        }
+        // Without a login there is nothing to show: the chip leads to the Claude settings, which say how to fix it.
+        if store.status == .noCredentials || store.status == .unauthorized {
+            let action = NoteAction.settings(.claude)
+            Button { action.perform() } label: { chip.contentShape(Rectangle()) }
+                .buttonStyle(.plain)
+                .pointingHandCursor()
+                .islandTip(action.hint)
+        } else {
+            chip
         }
     }
 

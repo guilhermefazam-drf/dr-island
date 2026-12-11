@@ -23,7 +23,7 @@ struct JiraSection: View {
                     case .task(let task):
                         JiraTaskRow(task: task, change: changes.last { $0.prID == "jira-" + task.key },
                                     isMine: task.assignee != nil && task.assignee == myName)
-                    case .message(let text): ListNote(text: text)
+                    case .message(let text, let action): ListNote(text: text, action: action)
                     case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
                     case .less: ListExpander(title: "mostrar menos") { showAll(false) }
                     case .overflow(let count): ListNote(text: "+\(count) não listados", small: true)

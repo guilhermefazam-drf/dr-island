@@ -19,7 +19,7 @@ struct PullRequestSection: View {
                 ForEach(rows) { row in
                     switch row {
                     case .pr(let pr): PullRequestRow(pr: pr, change: changes.last { $0.prID == pr.id })
-                    case .message(let text): ListNote(text: text)
+                    case .message(let text, let action): ListNote(text: text, action: action)
                     case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
                     case .less: ListExpander(title: "mostrar menos") { showAll(false) }
                     case .overflow(let count): ListNote(text: "+\(count) não listados", small: true)
