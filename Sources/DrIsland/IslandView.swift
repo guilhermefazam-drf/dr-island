@@ -444,15 +444,27 @@ struct IslandView: View {
 
     private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
 
-    /// The numbers whose source is on (and, for the sprint, has one).
-    private var kpiAvailable: Set<BentoLayout.KPI> {
-        var available: Set<BentoLayout.KPI> = [.claude]
-        if prStore.status != .disabled { available.insert(.pullRequests) }
-        if showSprint, jiraStore.status != .disabled, !sprintSections.isEmpty { available.insert(.sprint) }
-        if showFocus { available.insert(.focus) }
-        if jiraStore.status != .disabled { available.insert(.jira) }
-        if showAlertsBlock { available.insert(.alerts) }
-        return available
+    /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
+    /// state instead of leaving a gap that moves the others.
+    private var kpiAvailable: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases) }
+
+    /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
+    private func emptyKPI(_ kpi: BentoLayout.KPI, title: String, icon: String, source: IslandBlock, detail: String,
+                          settings: SettingsPage? = nil) -> KPITile.Model {
+        .init(id: kpi.rawValue, title: title, icon: icon, source: source, value: "—", detail: detail,
+              gauge: .bar(0, Color(islandPalette.neutral)), tip: settings.map { _ in "Abrir as Definições" },
+              action: settings.map { page in { openSettingsPage(page) } })
+    }
+
+    /// Why a Jira number has nothing: off, not configured, not read yet or failed.
+    private var jiraEmptyReason: (detail: String, settings: SettingsPage?) {
+        switch jiraStore.status {
+        case .disabled: ("Jira desligado", .jira)
+        case .notConfigured: ("Jira por configurar", .jira)
+        case .unauthorized, .invalidSite: ("credenciais inválidas", .jira)
+        case .loading: ("a carregar…", nil)
+        default: ("sem leitura", nil)
+        }
     }
 
     private func kpiModels(now: Date) -> [KPITile.Model] {
@@ -468,6 +480,10 @@ struct IslandView: View {
         let p = islandPalette
         switch kpi {
         case .claude:
+            guard store.hasValue else {
+                return emptyKPI(kpi, title: "Claude", icon: "sparkle", source: .claude,
+                                detail: "sem leitura", settings: .claude)
+            }
             let fraction = store.sessionFraction
             let colour = Brand.color(forFraction: fraction, amber: amber, red: red, palette: p)
             let reset = store.sessionResetsAt.map { "reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) } ?? "Sessão · 5 h"
@@ -483,23 +499,43 @@ struct IslandView: View {
                          detail: store.hasValue ? reset : "sem leitura", gauge: .bar(fraction, colour), valueColor: colour,
                          aside: showWeekly ? week : nil, tip: tip.isEmpty ? nil : tip)
         case .pullRequests:
+            let hasPRs = !prStore.snapshot.authored.isEmpty || !prStore.snapshot.reviewRequested.isEmpty
+            if prStore.status != .ok && !hasPRs {
+                let (detail, page): (String, SettingsPage?) = switch prStore.status {
+                case .disabled: ("GitHub desligado", .github)
+                case .notInstalled: ("gh não encontrado", .github)
+                case .notAuthenticated: ("faz login no gh", .github)
+                case .loading: ("a carregar…", nil)
+                default: ("sem leitura", nil)
+                }
+                return emptyKPI(kpi, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests, detail: detail, settings: page)
+            }
             let mine = prStore.snapshot.authored.count
             let review = includeReviews ? prStore.snapshot.reviewRequested.count : 0
             return .init(id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
-                         value: "\(mine + review)", unit: "abertos", detail: "\(mine) teus · \(review) a rever",
+                         value: "\(mine + review)", unit: "abertos", detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
                          gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
         case .sprint:
-            let section = sprintSections.first
-            let sprint = section?.sprint
+            guard showSprint else {
+                return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
+            }
+            guard let section = sprintSections.first else {
+                let reason = jiraStore.status == .ok ? (detail: "sem sprint ativa", settings: nil) : jiraEmptyReason
+                return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: reason.detail, settings: reason.settings)
+            }
+            let sprint: SprintInfo? = section.sprint
             let calendar = Calendar.current
             let total = sprint.map { max(calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: $0.end)).day ?? 0, 1) } ?? 0
             let day = sprint.map { min(max((calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: now)).day ?? 0) + 1, 1), total) } ?? 0
             return .init(id: kpi.rawValue, title: sprint?.name ?? "Sprint", icon: "flag", source: .sprint,
                          value: "\(day)", unit: "/ \(total) dias",
-                         detail: "\(section?.mineCount ?? 0) tuas · \(section?.approvalCount ?? 0) aprovações",
+                         detail: "\(section.mineCount) tuas · \(section.approvalCount) aprovações",
                          gauge: .bar(sprint?.progress(now: now) ?? 0, Color(p.accent)),
                          tip: sprint.map { SprintBar.tooltip($0) })
         case .focus:
+            guard showFocus else {
+                return emptyKPI(kpi, title: "Foco", icon: "timer", source: .focus, detail: "foco desligado", settings: .focus)
+            }
             let timer = focusStore.timer, config = focusStore.config
             let remaining = Int(timer.remaining(now: now, config).rounded(.up))
             let total = config.roundsBeforeLongBreak
@@ -516,9 +552,18 @@ struct IslandView: View {
                             .init(symbol: "stop.fill", help: "Parar", enabled: !timer.isStopped) { focusStore.reset() },
                          ])
         case .jira:
+            if jiraStore.status != .ok && jiraStore.tasks.isEmpty {
+                let reason = jiraEmptyReason
+                return emptyKPI(kpi, title: "Jira", icon: "checklist", source: .jira, detail: reason.detail, settings: reason.settings)
+            }
+            let tasks = jiraStore.tasks.count
             return .init(id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
-                         value: "\(jiraStore.tasks.count)", unit: "tasks", detail: "\(approvalCount) aprovações")
+                         value: "\(tasks)", unit: "tasks",
+                         detail: tasks == 0 && approvalCount == 0 ? "nada por fazer" : "\(approvalCount) aprovações")
         case .alerts:
+            guard showAlertsBlock else {
+                return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "avisos desligados", settings: .content)
+            }
             let today = todayCounts.reduce(0, +)
             let latest = recentAlerts.first.map { "último: " + AlertsBlock.relative($0.date, now: now) } ?? "sem avisos"
             return .init(id: kpi.rawValue, title: "Avisos", icon: "bell", source: .alerts,
