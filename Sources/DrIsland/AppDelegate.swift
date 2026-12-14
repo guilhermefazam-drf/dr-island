@@ -210,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lines.append(Settings.githubEnabled
             ? "PRs: \(prStore.snapshot.authored.count) meus · \(prStore.snapshot.reviewRequested.count) a rever"
             : "PRs: desligado")
-        lines.append(Settings.jiraEnabled ? "Jira: \(jiraStore.tasks.count) tasks" + (Settings.jiraApproverEnabled ? ", \(jiraStore.approvals.count) a aprovar" : "") : "Jira: desligado")
+        lines.append(Settings.jiraEnabled ? "Jira: \(jiraStore.tasks.count) tasks" + (Settings.jiraApproverEnabled ? ", \(jiraStore.approvals.filter { !$0.isBlocked }.count) a aprovar" : "") : "Jira: desligado")
         for (item, text) in zip(summaryItems, lines) { item.title = text }
     }
 

@@ -20,6 +20,15 @@ struct IslandShape: Shape {
         set { widthProgress = newValue.first; heightProgress = newValue.second }
     }
 
+    /// Width of the top edge, where it meets the screen (for `IslandShoulders`).
+    static func topWidth(in rect: CGRect, widthProgress wp: CGFloat, notchWidth: CGFloat, funnel: Bool) -> CGFloat {
+        if funnel {
+            let u = min(max(wp, 0), 1)
+            return notchWidth + (rect.width - notchWidth) * u * u * u
+        }
+        return max(1, notchWidth + (rect.width - notchWidth) * wp)
+    }
+
     func path(in rect: CGRect) -> Path {
         let hp = heightProgress, wp = widthProgress
         let height = max(0, notchHeight + (rect.height - notchHeight) * hp)

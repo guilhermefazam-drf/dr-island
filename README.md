@@ -144,7 +144,7 @@ Exemplos de uso no dia a dia:
 
 - **Antes de pedir review:** o PR mostra o estado do CI (✓, a correr ou falhou), conflitos e alterações pedidas. Clica numa linha para abrir no browser; botão direito para copiar o link ou silenciar o PR.
 - **A meio da tarde:** o anel do Claude diz quanto da sessão de 5 h já gastaste e quando reinicia; a barra da semana tem um marcador com a previsão.
-- **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
+- **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») ficam numa lista vermelha no topo com o 🚫, incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
 Por baixo das colunas fica o dock de **atalhos de apps** (Definições → Atalhos), com pasta opcional para abrir um projeto diretamente no editor.

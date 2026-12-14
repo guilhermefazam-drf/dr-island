@@ -34,6 +34,14 @@ import Foundation
         #expect(JiraIssueKind(typeName: name) == kind)
     }
 
+    @Test(arguments: [("Blocked", false, JiraTask.Category.inProgress, true), ("Bloqueado", false, .todo, true), ("BLOQUEADA", false, .inProgress, true),
+                      ("Impedido", false, .inProgress, true), ("Em curso", true, .inProgress, true), ("Em curso", false, .inProgress, false),
+                      ("Blocked", true, .done, false)])
+    func detectsBlockedTasks(status: String, flagged: Bool, category: JiraTask.Category, blocked: Bool) {
+        let task = JiraTask(key: "A-1", summary: "x", status: status, category: category, priority: nil, url: site, isFlagged: flagged)
+        #expect(task.isBlocked == blocked)
+    }
+
     @Test func readsFlaggedField() throws {
         let json = #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10006":[{"value":"Impediment"}]}},{"key":"A-2","fields":{"summary":"y","customfield_10021":null}}]}"#
         let tasks = try JiraParser.parseTasks(Data(json.utf8), site: site)

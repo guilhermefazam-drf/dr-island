@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 import DrIslandCore
 
-/// One Jira task: status dot, key, summary, then priority, what changed, sprint goal, status and owner.
+/// One Jira task: an icon (blocked, else sprint goal, else the type), key, summary, then priority, what changed, status and owner. No details line
+/// under the title: the type, priority and owner already have their icons.
 struct JiraTaskRow: View {
     let task: JiraTask
     /// The unseen change on this task (nil with row alerts off).
@@ -13,10 +14,18 @@ struct JiraTaskRow: View {
 
     var body: some View {
         Button { NSWorkspace.shared.open(task.url) } label: {
-            ListRow(key: task.key, title: task.summary, meta: meta, tint: tint) {
+            ListRow(key: task.key, title: task.summary, tint: tint) {
                 // Always the same width, so a type with no icon does not shift the key and title.
                 Group {
-                    if let symbol = Self.kindSymbol(task.kind, palette) {
+                    if task.isBlocked {
+                        // Blocked wins over the type: it is what matters about the task right now.
+                        Image(systemName: "nosign").font(.system(size: CGFloat(metrics.metaSize), weight: .bold)).foregroundStyle(Color(palette.red))
+                            .islandTip(["Bloqueada", task.status, task.issueType].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+                    } else if task.isSprintGoal {
+                        // Then the sprint goal, in place of its old tag; the type stays in the tip.
+                        Image(systemName: "star.fill").font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.amber))
+                            .islandTip("Sprint goal" + (task.issueType.map { " · \($0)" } ?? ""))
+                    } else if let symbol = Self.kindSymbol(task.kind, palette) {
                         Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)
                             .islandTip(task.issueType ?? "")
                     } else {
@@ -30,22 +39,13 @@ struct JiraTaskRow: View {
                         .islandTip("Prioridade: " + (task.priority ?? ""))
                 }
                 if let change { Pill(change.kind == .jiraStatus ? "novo estado" : change.label, change.tone.color(in: palette)) }
-                if task.isSprintGoal { Pill("★ sprint goal", Color(palette.amber)) }
-                Pill(task.status, statusColor)
+                // A blocked task has the block icon instead (its status is in the icon's tip).
+                if !task.isBlocked { Pill(task.status, statusColor) }
                 Avatar(name: task.assignee, isMine: isMine)
             }
         }
         .buttonStyle(.plain)
         .islandTip((task.isSprintGoal ? "Sprint goal · " : "") + (task.issueType.map { "\($0) · " } ?? "") + task.summary)
-    }
-
-    /// The details line: the issue type, then the priority, or whose task it is when it is not the user's.
-    private var meta: String {
-        var parts: [String] = []
-        if let type = task.issueType, !type.isEmpty { parts.append(type) }
-        if !isMine, let assignee = task.assignee, !assignee.isEmpty { parts.append(assignee) }
-        else if let priority = task.priority, !priority.isEmpty { parts.append(priority) }
-        return parts.joined(separator: " · ")
     }
 
     /// The status by workflow category: in progress in the info colour, done in green, the rest neutral.
@@ -59,8 +59,8 @@ struct JiraTaskRow: View {
 
     private var tint: Color? {
         if let change { return change.tone.color(in: palette).opacity(0.16) }
+        if task.isBlocked { return Color(palette.red).opacity(0.12) }
         if task.isSprintGoal { return Color(palette.amber).opacity(0.13) }
-        if task.isFlagged { return Color(palette.red).opacity(0.10) }
         return nil
     }
 

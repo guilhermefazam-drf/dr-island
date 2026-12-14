@@ -219,15 +219,18 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 - Refresh default 180s (60–900); backoff até 900s; mantém a última lista em erro.
 - Estados: disabled, notConfigured, loading, ok, unauthorized, invalidSite, offline, rateLimited, error(code).
 
-**Ordenação**: Sprint Goal primeiro (label `Sprint_Goal`, qualquer capitalização, tolera `-`/`_`/espaço), depois "em curso" (statusCategory indeterminate), depois o resto, mantendo a ordem do JQL dentro de cada grupo. Tag "★ sprint goal" a amarelo.
+**Ordenação**: as bloqueadas saem para a sua própria lista no topo (ver **Bloqueadas**); nas outras listas, Sprint Goal primeiro (label `Sprint_Goal`, qualquer capitalização, tolera `-`/`_`/espaço), depois "em curso" (statusCategory indeterminate), depois o resto, mantendo a ordem do JQL dentro de cada grupo. Sprint goal sem tag: a estrela amarela (★) fica no lugar do ícone do tipo (a dica diz «Sprint goal · <tipo>») e a linha tem fundo amarelo. O ícone de bloqueio ganha à estrela e a estrela ganha ao tipo.
 
-**Tipo de issue**: cada task mostra um ícone do tipo antes da chave (`issuetype`): bug = joaninha vermelha (só o ícone; o fundo vermelho da linha é para tasks com a flag do Jira, campo `customfield_10006`, abaixo do destaque de alerta e do sprint goal), feature/story/melhoria = faíscas verdes, task = quadrado azul, epic = raio roxo, subtask = seta cinzenta; tipos desconhecidos não levam ícone. Tolera maiúsculas, acentos e nomes em português (`JiraIssueKind`).
+**Tipo de issue**: cada task mostra um ícone do tipo antes da chave (`issuetype`): bug = joaninha vermelha (só o ícone; o fundo vermelho da linha é para tasks bloqueadas), feature/story/melhoria = faíscas verdes, task = quadrado azul, epic = raio roxo, subtask = seta cinzenta; tipos desconhecidos não levam ícone. Uma task bloqueada ou sprint goal mostra esse ícone em vez do do tipo. Tolera maiúsculas, acentos e nomes em português (`JiraIssueKind`).
+
+**Bloqueadas**: uma task está bloqueada (`JiraTask.isBlocked`) quando não está concluída e tem a flag do Jira (campo `customfield_10006`) ou um estado cujo nome contém «block», «bloque» ou «imped» (sem distinguir maiúsculas nem acentos: Blocked, Bloqueado/a, Impedido/a). No card Jira (lista «Tasks») e no card da sprint («As minhas»), as bloqueadas saem da lista normal para uma lista própria no topo, «Bloqueadas · N», com título vermelho e ícone de aviso, separada por uma linha; a lista de baixo passa a chamar-se «Restantes · N» no card Jira (sem bloqueadas, o card fica como antes, sem títulos). Cada lista tem o seu «+N mais». O fundo da linha segue esta ordem: alerta por ver, depois bloqueada (vermelho), depois sprint goal (amarelo). A linha bloqueada não leva tag de estado e, no lugar do ícone do tipo, tem o ícone de bloqueio (🚫 vermelho; a dica diz «Bloqueada · <estado> · <tipo>»).
 
 **Bloco "Aprovações"** (`jiraApproverEnabled`, default ligado)
 - Tasks onde sou approver, via campo custom "Approvers" `customfield_10127`. JQL default: `cf[10127] = currentUser() AND statusCategory != Done ORDER BY updated DESC`.
 - O antigo `approver = currentUser()…` é migrado automaticamente (`approver` não é campo JQL neste Jira).
 - Independente da leitura principal: se falhar, mantém a última lista e marca erro sem esconder as tasks próprias.
 - Tasks já anunciadas na lista própria não são anunciadas duas vezes.
+- Tasks bloqueadas (`isBlocked`) não aparecem em Aprovações nem contam nas aprovações (cards, KPI, menu): já foram aprovadas e só esperam por outra coisa. Passam para a lista «Bloqueadas», com o avatar do responsável: no card da sprint se forem de uma sprint mostrada, senão no card Jira.
 
 **Card "Backlog"** (`jiraBacklogEnabled`, default ligado; bloco próprio no layout, `IslandBlock.backlog`)
 - Backlog da equipa, como a vista Backlog do Jira: uma lista por cada sprint futura (ordenadas pela data de início; sem data vão para o fim, por id) e, no fim, "Backlog" com as tasks sem sprint futura. Grupos vazios não aparecem. A sprint ativa não entra (tem o seu próprio bloco).
@@ -238,7 +241,7 @@ Blocos disponíveis no layout: Claude, Pull requests, Sprint atual, Backlog, Jir
 - Lido no mesmo ciclo que o resto do Jira mas à parte: se falhar mantém os últimos grupos ("Jira: JQL do backlog inválido" se nunca leu). Não gera alertas.
 
 **Linha**
-- Ícone do tipo, chave, resumo, ícone de prioridade, tag de estado, tag de alerta e, no fim, a marca de dono (ver [[#10. Marca de dono nas linhas]]). Clique abre `/browse/<KEY>`.
+- Ícone (bloqueio 🚫, senão sprint goal ★, senão o tipo), chave, resumo, ícone de prioridade, tag de alerta, tag de estado (não nas bloqueadas) e, no fim, a marca de dono (ver [[#10. Marca de dono nas linhas]]). Clique abre `/browse/<KEY>`. Sem tag «sprint goal» e sem linha de detalhes por baixo do resumo (tipo, responsável, prioridade): o ícone do tipo, o de prioridade e o avatar já dizem isso, e as dicas ao passar o rato dão os nomes.
 - Os campos pedidos à API passam a incluir `assignee`; `JiraTask.assignee` = displayName do responsável. O app lê o nome da própria conta uma vez (`/myself`, guardado em `JiraStore.myName`) e a task é "minha" quando coincide.
 - Prioridade: Highest/Blocker/Critical vermelho (⌃⌃); High/Major laranja (⌃); Low/Minor e Lowest/Trivial azul-petróleo (⌄).
 
@@ -381,7 +384,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 **Layout «Camadas»**
 - Cada bloco é um card com fundo, borda fina, brilho no topo e um cabeçalho com um quadrado colorido da fonte (Claude laranja, Git roxo, Jira/Sprint/Backlog/Histórico/Linha do tempo azul, Foco verde, Música rosa, Avisos/Resumo âmbar).
 - Cabeçalho da ilha na faixa do notch: com 2+ colunas em Normal, a saudação («Bom dia» 05–11h, «Boa tarde» 12–19h, «Boa noite» no resto) e a data.
-- Linhas de PR e de task com uma segunda linha de detalhes em Normal (repositório e autor; tipo e responsável ou prioridade) e o estado num pill colorido pela categoria. O dono aparece como avatar com as iniciais e uma cor estável por nome.
+- Linhas de PR com uma segunda linha de detalhes em Normal (repositório e autor); as de task só têm o título, porque os ícones já mostram o tipo, a prioridade e o dono. O estado vai num pill colorido pela categoria (as tasks bloqueadas não o têm). O dono aparece como avatar com as iniciais e uma cor estável por nome.
 - **Abas nos cards Git e Jira**: Git «Meus N» / «A rever N»; Jira «Tasks N» / «Aprovações N». O card da Sprint não tem abas: mostra «As minhas · N» e «Aprovações · N» uma por baixo da outra, com os totais reais. Só há abas quando a 2.ª lista está ligada e as duas têm conteúdo; senão o card mostra uma só lista. Ao abrir a ilha, muda para a outra aba se a atual não tiver itens e a outra tiver, ou se a outra tiver novidades por ver e a atual não tiver nenhuma (`TabChoice`, DrIslandCore). As novidades por aba seguem o canal «linha destacada» dos avisos.
 - Tudo o que é desenhado sobre o preto do notch (mini ilha, borda, pontos) usa cores para fundo escuro, mesmo no tema Claro.
 
@@ -397,6 +400,7 @@ Bloco "Foco" (`showFocus`, default desligado).
 **Temas** (Definições → Aparência → «Tema e tamanho», miniaturas)
 - Grafite (default, as cores originais), Meia-noite (gradiente azul-escuro), Aurora (dois brilhos, violeta e verde-azulado) e Claro (fundo claro com uma faixa preta de altura notch + 6 pt, para se fundir com o notch; cabeçalho em branco).
 - A mini ilha e a borda do notch continuam pretas em todos os temas; só as cores de destaque seguem o tema.
+- Cantos côncavos no topo (`IslandShoulders`), como os do notch do MacBook: duas curvas para fora ligam o topo da ilha à borda do ecrã, na ilha fechada, na mini ilha e na ilha expandida. Seguem a largura do topo durante a animação (incluindo o efeito génio) e crescem com a abertura: 6 pt fechada, até 12 pt expandida (10 pt na mini ilha). Cor do colarinho do tema na ilha, preto na mini ilha; não recebem cliques.
 - «Aumentar contraste» do macOS aproxima os textos secundários do principal e reforça bordas e cards; «Reduzir transparência» torna os cards opacos e tira os brilhos da Aurora (`IslandPalette.adjusted`).
 
 **Tamanho: Normal e Compacto**

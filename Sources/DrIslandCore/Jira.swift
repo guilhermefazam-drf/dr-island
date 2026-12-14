@@ -27,6 +27,13 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
     public var kind: JiraIssueKind { JiraIssueKind(typeName: issueType) }
     /// Whether the issue carries Jira's flag (the "Impediment" in the Flagged field).
     public let isFlagged: Bool
+    /// Stuck and not done: flagged in Jira, or in a status named like "Blocked", "Bloqueado" or "Impedido".
+    public var isBlocked: Bool {
+        guard category != .done else { return false }
+        if isFlagged { return true }
+        let name = status.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        return ["block", "bloque", "imped"].contains { name.contains($0) }
+    }
     /// The team marks sprint goals with the label `Sprint_Goal` (any case, `-`/`_`/space tolerated).
     public var isSprintGoal: Bool {
         labels.contains { $0.lowercased().filter { $0.isLetter } == "sprintgoal" }

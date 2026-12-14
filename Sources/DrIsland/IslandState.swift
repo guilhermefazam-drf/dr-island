@@ -16,7 +16,8 @@ final class IslandState {
     var showAllPRs = false
     var showAllReviews = false
     var showAllJira = false
-    /// Sprint lists opened with "+N mais": "t<sprint id>" for the tasks, "a<sprint id>" for the approvals.
+    var showAllBlocked = false
+    /// Sprint lists opened with "+N mais": "t<sprint id>" for the tasks, "b<sprint id>" for the blocked ones, "a<sprint id>" for the approvals.
     var expandedSprintLists: Set<String> = []
     var showAllApprovals = false
     /// The tab the Git card (Meus / A rever) and the Jira card (Tasks / Aprovações) show; kept until the app quits.
