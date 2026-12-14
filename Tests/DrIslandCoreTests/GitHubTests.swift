@@ -59,7 +59,7 @@ import Foundation
         #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/2", "https://github.com/a/b/pull/4"])
     }
 
-    @Test func approvedNeedsTwoPeopleAndCodeRabbit() throws {
+    @Test func approvedNeedsCodeRabbitAndOnePersonOrTwoWithSecondReview() throws {
         func node(_ n: Int, _ decision: String, _ reviews: [(String, String)]) -> String {
             let list = reviews.map { #"{"state":"\#($0.1)","author":{"login":"\#($0.0)"}}"# }.joined(separator: ",")
             return #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"\#(decision)","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[\#(list)]}}"#
@@ -74,7 +74,15 @@ import Foundation
             node(7, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "COMMENTED")]),
         ].joined(separator: ",")
         let snap = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.utf8))
-        #expect(snap.authored.map(\.review) == [.reviewRequired, .reviewRequired, .reviewRequired, .approved, .approved, .changesRequested, .reviewRequired])
+        // By default CodeRabbit and one person are enough.
+        #expect(snap.authored.map(\.review) == [.reviewRequired, .reviewRequired, .approved, .approved, .approved, .changesRequested, .reviewRequired])
+        #expect(snap.authored[2].approvalTally == ApprovalTally(humans: 1, codeRabbit: true, decision: .approved))
+        // With `2nd_review` on the Jira task (key in the title) two people are needed.
+        let titled = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.replacingOccurrences(of: #""title":"t""#, with: #""title":"TEP-1 t""#).utf8))
+        let strict = titled.requiringApprovals(secondReviewKeys: ["TEP-1"])
+        #expect(strict.authored.map(\.review) == [.reviewRequired, .reviewRequired, .reviewRequired, .approved, .approved, .changesRequested, .reviewRequired])
+        #expect(strict.authored.allSatisfy { $0.requiredHumanApprovals == 2 })
+        #expect(titled.requiringApprovals(secondReviewKeys: ["TEP-2"]).authored[2].review == .approved)
     }
 
     @Test func countsMyOwnCommentsOnAPullRequest() throws {
@@ -156,5 +164,21 @@ import Foundation
         #expect(GitHubClient.classify(stderr: "To get started with GitHub CLI, please run:  gh auth login", status: 4) == .notAuthenticated)
         #expect(GitHubClient.classify(stderr: "HTTP 401: Bad credentials", status: 1) == .notAuthenticated)
         #expect(GitHubClient.classify(stderr: "boom\nmore", status: 1) == .failed("boom"))
+    }
+}
+
+@Suite struct ApprovalRuleTests {
+    @Test func secondReviewLabelNeedsTwoPeople() {
+        #expect(ApprovalRule.requiredHumans(title: "TEP-12 - Fix", secondReviewKeys: ["TEP-12"]) == 2)
+        #expect(ApprovalRule.requiredHumans(title: "TEP-12 - Fix", secondReviewKeys: ["TEP-120"]) == 1)
+        #expect(ApprovalRule.requiredHumans(title: "Sem chave", secondReviewKeys: ["TEP-12"]) == 1)
+    }
+
+    @Test func myOwnVerdictStaysWhenTheBarChanges() {
+        let pr = PullRequest(number: 1, title: "TEP-1", url: URL(string: "https://github.com/a/b/pull/1")!, repository: "a/b", isDraft: false,
+                             ci: .passing, review: .approved, hasConflicts: false, role: .reviewRequested, teamReview: .approved,
+                             approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .approved), ownReview: .approved)
+        let strict = pr.requiring(humans: 2)
+        #expect(strict.review == .approved && strict.teamReview == .reviewRequired)
     }
 }

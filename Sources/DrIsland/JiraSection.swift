@@ -13,6 +13,8 @@ struct JiraSection: View {
     var showsHeader = true
     /// The blocked tasks: a red title with a warning icon.
     var isAlert = false
+    /// What each row shows besides its title.
+    var rowOptions: JiraRowOptions = .standard
     @Environment(\.islandPalette) private var palette
     /// "+N mais" / "mostrar menos".
     let showAll: (Bool) -> Void
@@ -27,7 +29,7 @@ struct JiraSection: View {
                     switch row {
                     case .task(let task):
                         JiraTaskRow(task: task, change: changes.last { $0.prID == "jira-" + task.key },
-                                    isMine: task.assignee != nil && task.assignee == myName)
+                                    isMine: task.assignee != nil && task.assignee == myName, options: rowOptions)
                     case .message(let text, let action): ListNote(text: text, action: action)
                     case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
                     case .less: ListExpander(title: "mostrar menos") { showAll(false) }

@@ -70,7 +70,7 @@ import Testing
             ["state": "APPROVED", "author": ["login": "me"]],
             ["state": "APPROVED", "author": ["login": "coderabbitai"]],
         ]]]
-        #expect(GitHubParser.approvers(in: node, excluding: "ME") == ["Ana Silva", "coderabbitai"])
+        #expect(GitHubParser.approvers(in: node, excluding: "ME") == ["Ana Silva"])   // CodeRabbit has its own icon
     }
 
     @Test func myOwnCommentsDoNotRaiseNewComment() {

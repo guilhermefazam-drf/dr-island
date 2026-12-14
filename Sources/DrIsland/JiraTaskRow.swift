@@ -2,21 +2,24 @@ import AppKit
 import SwiftUI
 import DrIslandCore
 
-/// One Jira task: an icon (blocked, else sprint goal, else the type), key, summary, then priority, what changed, status and owner. No details line
+/// One Jira task (each part but the title can be hidden, see `JiraRowOptions`): an icon (blocked, else sprint goal, else the type), key, summary, then priority, what changed, story points, its PR, status and owner. No details line
 /// under the title: the type, priority and owner already have their icons.
 struct JiraTaskRow: View {
     let task: JiraTask
     /// The unseen change on this task (nil with row alerts off).
     let change: PRChange?
     let isMine: Bool
+    /// What the row shows besides the title (Settings → Jira, for the Jira and Sprint cards); the Backlog uses `.standard`.
+    var options: JiraRowOptions = .standard
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
+    @Environment(\.linkedPullRequests) private var linkedPullRequests
 
     var body: some View {
         Button { NSWorkspace.shared.open(task.url) } label: {
-            ListRow(key: task.key, title: task.summary, tint: tint) {
+            ListRow(key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint) {
                 // Always the same width, so a type with no icon does not shift the key and title.
-                Group {
+                if options.shows(.icon) { Group {
                     if task.isBlocked {
                         // Blocked wins over the type: it is what matters about the task right now.
                         Image(systemName: "nosign").font(.system(size: CGFloat(metrics.metaSize), weight: .bold)).foregroundStyle(Color(palette.red))
@@ -32,16 +35,20 @@ struct JiraTaskRow: View {
                         Color.clear
                     }
                 }
-                .frame(width: 14)
+                .frame(width: 14) }
             } trailing: {
-                if let symbol = Self.prioritySymbol(task.priority, palette) {
+                if options.shows(.priority), let symbol = Self.prioritySymbol(task.priority, palette) {
                     Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)
                         .islandTip("Prioridade: " + (task.priority ?? ""))
                 }
                 if let change { Pill(change.kind == .jiraStatus ? "novo estado" : change.label, change.tone.color(in: palette)) }
                 // A blocked task has the block icon instead (its status is in the icon's tip).
-                if !task.isBlocked { Pill(task.status, statusColor) }
-                Avatar(name: task.assignee, isMine: isMine)
+                if options.shows(.points), let points = task.storyPoints {
+                    Pill(StoryPointsLabel.text(points), Color(palette.neutral)).islandTip("Story points")
+                }
+                if options.shows(.pullRequest), let prs = linkedPullRequests[task.key] { LinkedPRBadge(prs: prs) }
+                if options.shows(.status) && !task.isBlocked { Pill(task.status, statusColor) }
+                if options.shows(.avatar) { Avatar(name: task.assignee, isMine: isMine) }
             }
         }
         .buttonStyle(.plain)

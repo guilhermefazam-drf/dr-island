@@ -108,6 +108,8 @@ enum Settings {
             SettingsKey.jiraApproverJQL: JiraConfig.defaultApproverJQL,
             SettingsKey.jiraMaxTasks: 20,
             SettingsKey.jiraRefreshSeconds: 180.0,
+            SettingsKey.jiraRowTemplate: JiraRowTemplate.complete.rawValue,
+            SettingsKey.jiraRowCustom: JiraRowTemplate.complete.options?.encoded ?? "",
             SettingsKey.jiraBacklogEnabled: true,
             SettingsKey.jiraBacklogProject: "",
             SettingsKey.jiraBacklogJQL: "",
@@ -172,6 +174,10 @@ enum Settings {
     static var jiraApproverEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.jiraApproverEnabled) }
     static var jiraRefreshSeconds: TimeInterval {
         min(max(UserDefaults.standard.double(forKey: SettingsKey.jiraRefreshSeconds), 60), 900)
+    }
+    /// What each row of the Jira card shows: the chosen template's elements, or the user's own for «Personalizado».
+    static func jiraRowOptions(template: String, custom: String) -> JiraRowOptions {
+        JiraRowTemplate(stored: template).resolved(custom: JiraRowOptions(encoded: custom))
     }
     static var jiraBacklogEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.jiraBacklogEnabled) }
     /// The backlog JQL: the one typed, else the default for the project set (or `guessedProject`); nil without a project.

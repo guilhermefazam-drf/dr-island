@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         jiraStore.onAlert = { [weak self] changes in self?.prStore.register(changes) }
+        jiraStore.onSecondReviewKeys = { [weak self] keys in self?.prStore.applySecondReviewKeys(keys) }
         hotKey.start()
         // Right after launch the network path often flaps while the Mac is still connecting: show the logo instead of
         // "Offline"/"Online" in the mini island. The red border still marks a connection that stays down.

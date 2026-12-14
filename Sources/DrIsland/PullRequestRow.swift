@@ -15,9 +15,17 @@ struct PullRequestRow: View {
     var body: some View {
         Button { NSWorkspace.shared.open(pr.url) } label: {
             ListRow(key: "#\(pr.number)", title: pr.title, meta: meta, tint: tint) {
-                Image(systemName: Self.ciSymbol(pr.ci)).foregroundStyle(Self.ciColor(pr.ci, palette)).frame(width: 14)
-                    .islandTip(Self.ciText(pr.ci))
+                checksIcon.frame(width: 14)
                 ReviewIcon(pr: pr).frame(width: 18)
+                // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
+                Group {
+                    if let tally = pr.approvalTally, !pr.isDraft {
+                        ApprovalBadge(tally: tally, required: pr.requiredHumanApprovals, approvers: pr.approvers ?? [])
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(width: ApprovalBadge.width, alignment: .leading)
             } trailing: {
                 // At the right end, so a conflict does not push this row's key and title out of line with the others.
                 if pr.hasConflicts { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.amber)).islandTip("Conflitos com a branch base") }
@@ -99,21 +107,23 @@ struct PullRequestRow: View {
         if pr.role == .reviewRequested {
             // The verdict the user gave stays on the row until the PR is merged or closed.
             if pr.review == .changesRequested { return ("rejeitado", .critical) }
-            if pr.review == .approved { return pr.teamReview == .approved ? ("aprovado", .success) : ("aprovaste", .info) }
+            if pr.review == .approved { return pr.teamReview == .approved ? ("falta merge", .success) : ("aprovaste", .info) }
         }
         if pr.ci == .failing { return ("CI falhou", .critical) }
         if pr.hasConflicts { return ("conflitos", .warning) }
         if pr.review == .changesRequested { return ("alterações pedidas", .warning) }
+        // Approved under the team's bar and nothing in the way: only the merge is left.
+        if pr.teamReview == .approved, !pr.isDraft { return ("falta merge", .success) }
         return nil
     }
 
-    private static func ciSymbol(_ ci: CIState) -> String {
-        switch ci {
-        case .passing: return "checkmark.circle.fill"
-        case .failing: return "xmark.circle.fill"
-        case .pending: return "clock.fill"
-        case .none: return "circle.dashed"
-        }
+    /// CI and CodeRabbit in one icon (CodeRabbit's review is one of the checks): the rabbit in the CI's colour, filled
+    /// once CodeRabbit approved and outlined until then.
+    private var checksIcon: some View {
+        let approved = pr.approvalTally?.codeRabbit == true
+        return Image(systemName: approved ? "hare.fill" : "hare")
+            .foregroundStyle(Self.ciColor(pr.ci, palette))
+            .islandTip(Self.ciText(pr.ci) + " · " + (approved ? "CodeRabbit aprovou" : "CodeRabbit ainda não aprovou"))
     }
 
     private static func ciText(_ ci: CIState) -> String {

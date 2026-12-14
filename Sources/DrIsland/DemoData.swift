@@ -41,21 +41,21 @@ enum DemoData {
     static var pullRequests: PullRequestSnapshot {
         let mine = [
             PullRequest(number: 1482, title: "APP-512 Simulador de crédito: novo passo de rendimentos", url: pr("app-web", 1482), repository: "exemplo/app-web",
-                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .authored, commentCount: 3),
+                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .authored, commentCount: 3, approvalTally: ApprovalTally(humans: 1, codeRabbit: false, decision: .reviewRequired)),
             PullRequest(number: 1477, title: "APP-505 Exportar propostas para PDF", url: pr("app-web", 1477), repository: "exemplo/app-web",
-                        isDraft: false, ci: .passing, review: .approved, hasConflicts: false, role: .authored, commentCount: 6),
+                        isDraft: false, ci: .passing, review: .approved, hasConflicts: false, role: .authored, commentCount: 6, approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .approved)),
             PullRequest(number: 1469, title: "APP-498 Corrigir arredondamento da TAEG", url: pr("api-core", 1469), repository: "exemplo/api-core",
-                        isDraft: false, ci: .failing, review: .changesRequested, hasConflicts: false, role: .authored, commentCount: 4),
+                        isDraft: false, ci: .failing, review: .changesRequested, hasConflicts: false, role: .authored, commentCount: 4, approvalTally: ApprovalTally(humans: 0, codeRabbit: true, decision: .changesRequested)),
             PullRequest(number: 1491, title: "APP-520 Cache dos pedidos ao Banco de Portugal", url: pr("api-core", 1491), repository: "exemplo/api-core",
                         isDraft: true, ci: .pending, review: .none, hasConflicts: false, role: .authored),
         ]
         let review = [
             PullRequest(number: 1490, title: "APP-531 Página de contactos com mapa", url: pr("app-web", 1490), repository: "exemplo/app-web",
-                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .reviewRequested, commentCount: 1, author: "ana-costa"),
+                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .reviewRequested, commentCount: 1, author: "ana-costa", approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .reviewRequired), requiredHumanApprovals: 2),
             PullRequest(number: 1486, title: "APP-527 Migrar formulários para o novo design system", url: pr("app-web", 1486), repository: "exemplo/app-web",
-                        isDraft: false, ci: .pending, review: .reviewRequired, hasConflicts: true, role: .reviewRequested, commentCount: 8, author: "rui-martins"),
+                        isDraft: false, ci: .pending, review: .reviewRequired, hasConflicts: true, role: .reviewRequested, commentCount: 8, author: "rui-martins", approvalTally: ApprovalTally(humans: 0, codeRabbit: false, decision: .reviewRequired)),
             PullRequest(number: 312, title: "Atualizar dependências do pipeline de deploy", url: pr("infra", 312), repository: "exemplo/infra",
-                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .reviewRequested, author: "joana-reis"),
+                        isDraft: false, ci: .passing, review: .reviewRequired, hasConflicts: false, role: .reviewRequested, author: "joana-reis", approvalTally: ApprovalTally(humans: 0, codeRabbit: true, decision: .reviewRequired)),
         ]
         return PullRequestSnapshot(authored: mine, reviewRequested: review)
     }
@@ -70,19 +70,19 @@ enum DemoData {
 
     private static func task(_ key: String, _ summary: String, _ status: String, _ category: JiraTask.Category, priority: String = "Média",
                              type: String = "História", assignee: String? = "Eu", sprint: Bool = true, labels: [String] = [], approvers: [String]? = nil,
-                             flagged: Bool = false, comments: Int? = nil) -> JiraTask {
+                             flagged: Bool = false, comments: Int? = nil, points: Double? = nil) -> JiraTask {
         JiraTask(key: key, summary: summary, status: status, category: category, priority: priority, url: issue(key), commentCount: comments,
                  labels: labels, approvers: approvers, assignee: assignee, inActiveSprint: sprint, issueType: type, isFlagged: flagged,
-                 sprintIDs: sprint ? [2401] : [])
+                 sprintIDs: sprint ? [2401] : [], storyPoints: points)
     }
 
     static var tasks: [JiraTask] {
         [
-            task("APP-512", "Simulador de crédito: novo passo de rendimentos", "Em revisão", .inProgress, priority: "Alta", labels: ["sprint-goal"], comments: 4),
-            task("APP-505", "Exportar propostas para PDF", "Em curso", .inProgress, comments: 2),
-            task("APP-498", "Corrigir arredondamento da TAEG", "Em curso", .inProgress, priority: "Urgente", type: "Bug", flagged: true),
-            task("APP-520", "Cache dos pedidos ao Banco de Portugal", "Por fazer", .todo, type: "Tarefa"),
-            task("APP-538", "Validar NIF no registo de clientes", "Por fazer", .todo, priority: "Baixa"),
+            task("APP-512", "Simulador de crédito: novo passo de rendimentos", "Em revisão", .inProgress, priority: "Alta", labels: ["sprint-goal"], comments: 4, points: 5),
+            task("APP-505", "Exportar propostas para PDF", "Em curso", .inProgress, comments: 2, points: 3),
+            task("APP-498", "Corrigir arredondamento da TAEG", "Em curso", .inProgress, priority: "Urgente", type: "Bug", flagged: true, points: 2),
+            task("APP-520", "Cache dos pedidos ao Banco de Portugal", "Por fazer", .todo, type: "Tarefa", points: 0.5),
+            task("APP-538", "Validar NIF no registo de clientes", "Por fazer", .todo, priority: "Baixa", points: 1),
         ]
     }
 

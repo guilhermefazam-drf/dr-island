@@ -17,10 +17,16 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     public let repository: String
     public let isDraft: Bool
     public let ci: CIState
-    public let review: ReviewState
+    public private(set) var review: ReviewState
     /// The PR's overall state under the approval bar (see `GitHubParser.overallReview`). For a review request `review` is the
     /// user's own verdict, which can be an approval while the others are still pending; this is what "approved" means for the PR.
-    public let teamReview: ReviewState
+    public private(set) var teamReview: ReviewState
+    /// The approvals behind `teamReview` (nil when unknown, e.g. a cached or demo PR without them).
+    public let approvalTally: ApprovalTally?
+    /// The user's own verdict on a PR they review (then `review` is this, not the PR's); nil otherwise.
+    public let ownReview: ReviewState?
+    /// People who must approve besides CodeRabbit (see `ApprovalRule`).
+    public private(set) var requiredHumanApprovals: Int
     /// Who opened it (their name, or their login when they have none), and whether that is the user.
     public let author: String?
     /// Comments the user wrote themselves (conversation, inline and review bodies), nil when unknown. A rise in the
@@ -36,13 +42,17 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     /// False for a PR the user already approved or rejected and that no longer asks for their review: it stays listed
     /// but is not a review request, so it never raises the "novo review" alert.
     public let reviewPending: Bool
-    /// Everyone whose latest verdict is an approval (their name, or login when they have none; CodeRabbit included, the
+    /// The people whose latest verdict is an approval (their name, or login when they have none; CodeRabbit and the
     /// user excluded), nil when unknown. A new one on one of the user's own PRs raises the "review aprovou" alert.
     public let approvers: [String]?
 
     public init(number: Int, title: String, url: URL, repository: String, isDraft: Bool,
-                ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil, approvers: [String]? = nil) {
+                ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
+                approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans) {
         self.approvers = approvers
+        self.approvalTally = approvalTally
+        self.ownReview = ownReview
+        self.requiredHumanApprovals = requiredHumanApprovals
         self.ownCommentCount = ownCommentCount
         self.unresolvedThreadCount = unresolvedThreadCount
         self.author = author
@@ -57,6 +67,16 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
 
     /// Review threads still open that someone else started (nil when unknown), shown as a fixed badge on the row.
     public let unresolvedThreadCount: Int?
+
+    /// The same PR under another approval bar: `teamReview` (and `review`, unless it is the user's own verdict) recomputed.
+    public func requiring(humans required: Int) -> PullRequest {
+        var copy = self
+        copy.requiredHumanApprovals = required
+        guard let approvalTally else { return copy }
+        copy.teamReview = approvalTally.review(required: required)
+        if ownReview == nil { copy.review = copy.teamReview }
+        return copy
+    }
 
     /// Only the user's own PRs can "need attention"; review requests are just listed.
     public var attention: Attention {
@@ -101,11 +121,22 @@ public struct PullRequestSnapshot: Equatable, Sendable {
             list.map { pr in
                 guard !pr.conflictsKnown, let was = previous[pr.id], was != pr.hasConflicts else { return pr }
                 return PullRequest(number: pr.number, title: pr.title, url: pr.url, repository: pr.repository, isDraft: pr.isDraft,
-                                   ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers)
+                                   ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
+                                   approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals)
             }
         }
         var copy = self
         copy.authored = fixed(authored); copy.reviewRequested = fixed(reviewRequested); copy.mentions = fixed(mentions)
+        return copy
+    }
+
+    /// Every PR under the bar its Jira task asks for (`ApprovalRule`): two people with `2nd_review`, else one.
+    public func requiringApprovals(secondReviewKeys: Set<String>) -> PullRequestSnapshot {
+        func apply(_ list: [PullRequest]) -> [PullRequest] {
+            list.map { $0.requiring(humans: ApprovalRule.requiredHumans(title: $0.title, secondReviewKeys: secondReviewKeys)) }
+        }
+        var copy = self
+        copy.authored = apply(authored); copy.reviewRequested = apply(reviewRequested); copy.mentions = apply(mentions)
         return copy
     }
 
@@ -165,11 +196,12 @@ public enum GitHubParser {
             let name = (authorNode?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? login
             let repo = ((node["repository"] as? [String: Any])?["nameWithOwner"] as? String) ?? ""
             let rollup = (((node["commits"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first?["commit"] as? [String: Any])?["statusCheckRollup"] as? [String: Any]
+            let own = reviewer.flatMap { myReview(node, login: $0) }
             return PullRequest(
                 number: number, title: title, url: url, repository: repo,
                 isDraft: node["isDraft"] as? Bool ?? false,
                 ci: ci(rollup?["state"] as? String),
-                review: reviewer.flatMap { myReview(node, login: $0) } ?? overallReview(node),
+                review: own ?? overallReview(node),
                 hasConflicts: (node["mergeable"] as? String) == "CONFLICTING",
                 role: role,
                 commentCount: node["totalCommentsCount"] as? Int,
@@ -180,7 +212,9 @@ public enum GitHubParser {
                 isMine: role == .authored || (viewer != nil && login?.lowercased() == viewer?.lowercased()),
                 ownCommentCount: viewer.map { ownComments(in: node, login: $0) },
                 unresolvedThreadCount: viewer.map { unresolvedThreads(in: node, login: $0) },
-                approvers: approvers(in: node, excluding: viewer)
+                approvers: approvers(in: node, excluding: viewer),
+                approvalTally: approvalTally(node),
+                ownReview: own
             )
         }
     }
@@ -206,8 +240,8 @@ public enum GitHubParser {
         return conversation + bodies + inline
     }
 
-    /// Who approved, by the latest opinionated reviews in GitHub's order, without the user's own: each one's name, or
-    /// their login when they have none.
+    /// Who approved, by the latest opinionated reviews in GitHub's order, without the user's own and without CodeRabbit
+    /// (its approval is `ApprovalTally.codeRabbit`, shown by its own icon): each one's name, or their login when they have none.
     static func approvers(in node: [String: Any], excluding login: String?) -> [String] {
         let reviews = ((node["latestOpinionatedReviews"] as? [String: Any])?["nodes"] as? [[String: Any]]) ?? []
         var seen = Set<String>()
@@ -215,7 +249,8 @@ public enum GitHubParser {
             let author = review["author"] as? [String: Any]
             guard (review["state"] as? String) == "APPROVED",
                   let handle = author?["login"] as? String, !handle.isEmpty,
-                  handle.lowercased() != login?.lowercased(), seen.insert(handle.lowercased()).inserted else { return nil }
+                  handle.lowercased() != login?.lowercased(), !ApprovalRule.isCodeRabbit(handle),
+                  seen.insert(handle.lowercased()).inserted else { return nil }
             return (author?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? handle
         }
     }
@@ -240,22 +275,20 @@ public enum GitHubParser {
         }
     }
 
-    /// Human approvals a PR needs, on top of CodeRabbit's, before it counts as approved.
-    public static let requiredHumanApprovals = 2
-
-    /// A PR counts as approved only with at least `requiredHumanApprovals` approvals from people and an approval from
-    /// CodeRabbit; GitHub's own `reviewDecision` (one approval is enough there) is not trusted for that. A requested
-    /// change always wins, and anything short of the bar is still waiting for review.
-    static func overallReview(_ node: [String: Any]) -> ReviewState {
-        let decision = review(node["reviewDecision"] as? String)
-        if decision == .changesRequested { return decision }
+    /// Who approved, counted: people (the user included) and CodeRabbit, with GitHub's decision.
+    static func approvalTally(_ node: [String: Any]) -> ApprovalTally {
         let reviews = ((node["latestOpinionatedReviews"] as? [String: Any])?["nodes"] as? [[String: Any]]) ?? []
         func login(_ r: [String: Any]) -> String { ((r["author"] as? [String: Any])?["login"] as? String)?.lowercased() ?? "" }
         let approvers = Set(reviews.filter { ($0["state"] as? String) == "APPROVED" }.map(login))
-        let codeRabbit = approvers.contains { $0.hasPrefix("coderabbit") }
-        let humans = approvers.filter { !$0.hasPrefix("coderabbit") && !$0.isEmpty }.count
-        if humans >= requiredHumanApprovals, codeRabbit { return .approved }
-        return decision == .approved ? .reviewRequired : decision
+        return ApprovalTally(humans: approvers.filter { !ApprovalRule.isCodeRabbit($0) && !$0.isEmpty }.count,
+                             codeRabbit: approvers.contains(where: ApprovalRule.isCodeRabbit),
+                             decision: review(node["reviewDecision"] as? String))
+    }
+
+    /// The PR's state under the default bar (CodeRabbit and `ApprovalRule.defaultHumans` people); the store applies the
+    /// Jira label afterwards (`PullRequestSnapshot.requiringApprovals`).
+    static func overallReview(_ node: [String: Any]) -> ReviewState {
+        approvalTally(node).review(required: ApprovalRule.defaultHumans)
     }
 
     static func review(_ decision: String?) -> ReviewState {

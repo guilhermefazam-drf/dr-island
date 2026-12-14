@@ -70,6 +70,12 @@ final class PullRequestStore {
         }
     }
 
+    /// The Jira label changed: shows the PRs under the new bar now; the next reading announces what that changes.
+    func applySecondReviewKeys(_ keys: Set<String>) {
+        let next = snapshot.requiringApprovals(secondReviewKeys: keys)
+        if next != snapshot { snapshot = next }
+    }
+
     /// Ignored while a fetch is running: cancelling it midway would leave two fetches racing on the same state.
     func refreshNow() { guard !inFlight else { return }; start() }
 
@@ -93,6 +99,9 @@ final class PullRequestStore {
                 fresh = try await client.fetch(Settings.githubOptions)
             }
             // Only a successful reading is compared: a failed one must never look like "every PR was closed".
+            // The bar each PR's Jira task asks for (CodeRabbit + 1 person, or + 2 with `2nd_review`), before comparing,
+            // so "PR aprovado" is announced against the right bar.
+            fresh = fresh.requiringApprovals(secondReviewKeys: JiraStore.secondReviewKeys)
             register(PullRequestDiff.changes(from: baseline, to: fresh))
             baseline = PullRequestDiff.fingerprints(of: fresh, keeping: baseline)
             saveBaseline()

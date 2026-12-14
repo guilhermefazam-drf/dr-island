@@ -9,6 +9,8 @@ struct JiraPage: View {
     @AppStorage(SettingsKey.jiraApproverEnabled) private var approverEnabled = true
     @AppStorage(SettingsKey.jiraApproverJQL) private var approverJQL = JiraConfig.defaultApproverJQL
     @AppStorage(SettingsKey.jiraMaxTasks) private var maxTasks = 20
+    @AppStorage(SettingsKey.jiraRowTemplate) private var rowTemplate = JiraRowTemplate.complete.rawValue
+    @AppStorage(SettingsKey.jiraRowCustom) private var rowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showManagement) private var showManagement = true
     @AppStorage(SettingsKey.jiraSprintBoards) private var sprintBoards = ""
@@ -73,6 +75,20 @@ struct JiraPage: View {
                 TextField("JQL", text: $jql, axis: .vertical).lineLimit(2...4)
                 Stepper("Máximo de tasks: \(maxTasks)", value: $maxTasks, in: 1...20)
                 SliderRow(title: "Atualizar a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...900, step: 30)
+            }
+            .disabled(!enabled)
+            Section {
+                Picker("Modelo", selection: Binding(get: { JiraRowTemplate(stored: rowTemplate) }, set: { rowTemplate = $0.rawValue })) {
+                    ForEach(JiraRowTemplate.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                ForEach(JiraRowOptions.Element.allCases, id: \.self) { element in
+                    ToggleRow(element.title, isOn: rowBinding(element))
+                }
+            } header: {
+                Text("Linhas dos cards Jira e Sprint")
+            } footer: {
+                Text("«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda.")
             }
             .disabled(!enabled)
             Section("Aprovações") {
@@ -148,6 +164,19 @@ struct JiraPage: View {
             testResult = "Sem ligação ao Jira."
         } catch {
             testResult = "Falhou: \(error)"
+        }
+    }
+
+    /// One element's switch: shows the template's value; flipping it keeps the rest and picks the template that now
+    /// matches («Personalizado» when none does).
+    private func rowBinding(_ element: JiraRowOptions.Element) -> Binding<Bool> {
+        Binding {
+            Settings.jiraRowOptions(template: rowTemplate, custom: rowCustom).shows(element)
+        } set: { on in
+            var options = Settings.jiraRowOptions(template: rowTemplate, custom: rowCustom)
+            if on { options.shown.insert(element) } else { options.shown.remove(element) }
+            rowCustom = options.encoded
+            rowTemplate = JiraRowTemplate.matching(options).rawValue
         }
     }
 }

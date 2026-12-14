@@ -93,6 +93,10 @@ struct IslandView: View {
     @AppStorage(SettingsKey.amberThreshold) private var amber = 60.0
     @AppStorage(SettingsKey.redThreshold) private var red = 85.0
     @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
+    @AppStorage(SettingsKey.jiraRowTemplate) private var jiraRowTemplate = JiraRowTemplate.complete.rawValue
+    @AppStorage(SettingsKey.jiraRowCustom) private var jiraRowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
+    /// What the Jira and Sprint cards' rows show (Settings → Jira); the Backlog keeps `.standard`.
+    private var jiraRowOptions: JiraRowOptions { Settings.jiraRowOptions(template: jiraRowTemplate, custom: jiraRowCustom) }
 
     private let network = NetworkMonitor.shared
     /// No network path, or the usage endpoint can't be reached: every number shown is stale.
@@ -122,6 +126,7 @@ struct IslandView: View {
         .environment(tips)
         .environment(\.islandPalette, islandPalette)
         .environment(\.islandMetrics, islandMetrics)
+        .environment(\.linkedPullRequests, LinkedPullRequests.index(prStore.snapshot.authored + prStore.snapshot.reviewRequested))
         .animation(.easeOut(duration: 0.2), value: state.expanded)
         .animation(.easeInOut(duration: 0.2), value: syncing)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: prStore.unseen.isEmpty)
@@ -1404,12 +1409,13 @@ struct IslandView: View {
                     let approvals = section.approvalCount
                     if index > 0 { ListRule() }
                     JiraSection(title: label + "Bloqueadas · \(section.blockedCount)", rows: section.blockedRows, changes: rowChanges,
-                                myName: jiraStore.myName, isAlert: true) { setSprintList("b" + key, $0) }
+                                myName: jiraStore.myName, isAlert: true, rowOptions: jiraRowOptions) { setSprintList("b" + key, $0) }
                     if !section.blockedRows.isEmpty && !section.rows.isEmpty { ListRule() }
                     JiraSection(title: single ? "As minhas · \(mine)" : label + SprintInfo.remainingLabel(section.sprint.remaining(now: Date())),
-                                rows: section.rows, changes: rowChanges, myName: jiraStore.myName) { setSprintList("t" + key, $0) }
+                                rows: section.rows, changes: rowChanges, myName: jiraStore.myName, rowOptions: jiraRowOptions) { setSprintList("t" + key, $0) }
                     if !section.approvalRows.isEmpty { ListRule() }
-                    JiraSection(title: label + "Aprovações · \(approvals)", rows: section.approvalRows, changes: rowChanges, myName: jiraStore.myName) { setSprintList("a" + key, $0) }
+                    JiraSection(title: label + "Aprovações · \(approvals)", rows: section.approvalRows, changes: rowChanges, myName: jiraStore.myName,
+                                rowOptions: jiraRowOptions) { setSprintList("a" + key, $0) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1427,14 +1433,15 @@ struct IslandView: View {
                     }
                 }
                 if showsApprovals {
-                    JiraSection(title: "Aprovações", rows: approvalRows, changes: rowChanges, myName: jiraStore.myName, showsHeader: false) { state.showAllApprovals = $0 }
+                    JiraSection(title: "Aprovações", rows: approvalRows, changes: rowChanges, myName: jiraStore.myName, showsHeader: false,
+                                rowOptions: jiraRowOptions) { state.showAllApprovals = $0 }
                 } else {
                     let blocked = jiraBlockedTasks.count
                     JiraSection(title: "Bloqueadas · \(blocked)", rows: jiraBlockedRows, changes: rowChanges, myName: jiraStore.myName,
-                                isAlert: true) { state.showAllBlocked = $0 }
+                                isAlert: true, rowOptions: jiraRowOptions) { state.showAllBlocked = $0 }
                     if blocked > 0 && !jiraRows.isEmpty { ListRule() }
                     JiraSection(title: "Restantes · \(jiraStore.tasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
-                                myName: jiraStore.myName, showsHeader: blocked > 0) { state.showAllJira = $0 }
+                                myName: jiraStore.myName, showsHeader: blocked > 0, rowOptions: jiraRowOptions) { state.showAllJira = $0 }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
