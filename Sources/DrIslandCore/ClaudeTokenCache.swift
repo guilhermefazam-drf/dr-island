@@ -36,4 +36,14 @@ public actor ClaudeTokenCache {
     }
 
     public func invalidate() { cached = nil }
+
+    /// Reads the keychain again and keeps what it holds; true when that differs from the token held before
+    /// (Claude Code refreshed it). Without a held token any readable one counts as new.
+    @discardableResult
+    public func reload() async throws -> Bool {
+        let previous = cached?.value
+        let token = try await load()
+        cached = token
+        return token.value != previous
+    }
 }

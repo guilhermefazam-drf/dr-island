@@ -120,9 +120,16 @@ final class UsageStore {
             let wait = interval - Date().timeIntervalSince(fetchedAt)
             if wait > 1, lastAttempt == nil { lastAttempt = Date(); return wait }
         }
-        if let blockedUntil, blockedUntil > Date(), !manual || blockFromServer {
-            await applyEstimate()
-            return min(blockedUntil.timeIntervalSinceNow, 60)
+        if let blocked = blockedUntil, blocked > Date(), !manual || blockFromServer {
+            // The limit applies to the token: once Claude Code has refreshed it (a new session does), ask again now
+            // instead of staying on the local estimate until the block runs out.
+            if await client.tokenChanged() {
+                blockedUntil = nil
+                blockFromServer = false
+            } else {
+                await applyEstimate()
+                return min(blocked.timeIntervalSinceNow, 60)
+            }
         }
         let gap = manual ? Self.manualDebounce : Self.minimumGap
         if let lastAttempt, Date().timeIntervalSince(lastAttempt) < gap {

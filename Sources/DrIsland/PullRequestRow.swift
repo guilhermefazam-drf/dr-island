@@ -10,11 +10,10 @@ struct PullRequestRow: View {
     let change: PRChange?
     @AppStorage(SettingsKey.prMutes) private var mutesJSON = "[]"
     @Environment(\.islandPalette) private var palette
-    @Environment(\.islandMetrics) private var metrics
 
     var body: some View {
         Button { NSWorkspace.shared.open(pr.url) } label: {
-            ListRow(key: "#\(pr.number)", title: pr.title, meta: meta, tint: tint) {
+            ListRow(key: "#\(pr.number)", title: pr.title, tint: tint) {
                 checksIcon.frame(width: 14)
                 ReviewIcon(pr: pr).frame(width: 18)
                 // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
@@ -34,34 +33,37 @@ struct PullRequestRow: View {
                 } else if let reason = attentionReason {
                     Pill(reason.text, reason.tone.color(in: palette))
                 }
-                if pr.role == .authored, let comments = pr.unresolvedThreadCount, comments > 0, !metrics.rowHasMeta {
-                    Pill("\(comments) por resolver", Color(palette.textSecondary))
-                        .islandTip("\(comments) thread\(comments == 1 ? "" : "s") por resolver")
-                }
                 if pr.isDraft { Pill("draft", Color(palette.neutral)) }
                 Avatar(name: pr.author, isMine: pr.isMine)
             }
         }
         .buttonStyle(.plain)
-        .islandTip(pr.title)
+        .islandTip(rowTip)
         .opacity(PRMutes.isMuted(prID: pr.id, in: PRMutes.decode(mutesJSON)) ? 0.45 : 1)
         .contextMenu { menu }
     }
 
-    /// The details line: repository, the author on others' PRs, and threads left to resolve on the user's own.
-    private var meta: String {
-        // The repository's name from the PR's URL (github.com/<owner>/<repo>/pull/<n>); the stored field can be the owner alone.
+    /// The repository's name from the PR's URL (github.com/<owner>/<repo>/pull/<n>); the stored field can be the owner
+    /// alone.
+    private var repositoryName: String {
         let path = pr.url.pathComponents
-        var parts = [path.count > 2 ? path[2] : pr.repository]
-        if pr.role == .reviewRequested, let author = pr.author, !author.isEmpty { parts.append(author) }
+        return path.count > 2 ? path[2] : pr.repository
+    }
+
+    /// The row has no details line: the repository and, on the user's own PRs, the threads left to resolve are in its
+    /// tip, before the title; the author is the avatar's tip.
+    private var rowTip: String {
+        var parts = [repositoryName]
         if pr.role == .authored, let comments = pr.unresolvedThreadCount, comments > 0 {
             parts.append("\(comments) thread\(comments == 1 ? "" : "s") por resolver")
         }
-        return parts.joined(separator: " · ")
+        return parts.joined(separator: " · ") + "\n" + pr.title
     }
 
-    /// An unseen change paints the row; so does a review that waits on the user for a reason other than "new".
+    /// CodeRabbit's open comments or rejection paint the row red (an unseen change still shows in its pill); otherwise an
+    /// unseen change paints it, and so does a review that waits on the user for a reason other than "new".
     private var tint: Color? {
+        if rabbitFlagged { return Color(palette.red).opacity(0.16) }
         if let change { return change.tone.color(in: palette).opacity(0.16) }
         if pr.role == .reviewRequested, let reason = attentionReason, reason.tone != .info { return reason.tone.color(in: palette).opacity(0.12) }
         return nil
@@ -117,13 +119,23 @@ struct PullRequestRow: View {
         return nil
     }
 
+    /// CodeRabbit asked for changes or left comments still open (never on drafts, which it does not review for real).
+    private var rabbitFlagged: Bool { !pr.isDraft && pr.approvalTally?.codeRabbitFlagged == true }
+
     /// CI and CodeRabbit in one icon (CodeRabbit's review is one of the checks): the rabbit in the CI's colour, filled
-    /// once CodeRabbit approved and outlined until then.
+    /// once CodeRabbit approved and outlined until then; red and filled while CodeRabbit rejected it or has open comments.
     private var checksIcon: some View {
         let approved = pr.approvalTally?.codeRabbit == true
-        return Image(systemName: approved ? "hare.fill" : "hare")
-            .foregroundStyle(Self.ciColor(pr.ci, palette))
-            .islandTip(Self.ciText(pr.ci) + " · " + (approved ? "CodeRabbit aprovou" : "CodeRabbit ainda não aprovou"))
+        return Image(systemName: approved || rabbitFlagged ? "hare.fill" : "hare")
+            .foregroundStyle(rabbitFlagged ? Color(palette.red) : Self.ciColor(pr.ci, palette))
+            .islandTip(Self.ciText(pr.ci) + " · " + rabbitText(approved: approved))
+    }
+
+    private func rabbitText(approved: Bool) -> String {
+        guard let tally = pr.approvalTally, rabbitFlagged else { return approved ? "CodeRabbit aprovou" : "CodeRabbit ainda não aprovou" }
+        let threads = tally.codeRabbitOpenThreads
+        let open = threads == 0 ? nil : "\(threads) comentário\(threads == 1 ? "" : "s") do CodeRabbit por resolver"
+        return [tally.codeRabbitRejected ? "CodeRabbit pediu alterações" : nil, open].compactMap { $0 }.joined(separator: " · ")
     }
 
     private static func ciText(_ ci: CIState) -> String {

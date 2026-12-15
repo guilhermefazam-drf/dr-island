@@ -11,6 +11,8 @@ struct JiraPage: View {
     @AppStorage(SettingsKey.jiraMaxTasks) private var maxTasks = 20
     @AppStorage(SettingsKey.jiraRowTemplate) private var rowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var rowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
+    @AppStorage(SettingsKey.jiraSort) private var sortRaw = JiraTaskSort.priority.rawValue
+    @AppStorage(SettingsKey.jiraSprintGoalFirst) private var sprintGoalFirst = true
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showManagement) private var showManagement = true
     @AppStorage(SettingsKey.jiraSprintBoards) private var sprintBoards = ""
@@ -91,6 +93,17 @@ struct JiraPage: View {
                 Text("«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda.")
             }
             .disabled(!enabled)
+            Section {
+                Picker("Ordenar tasks por", selection: Binding(get: { JiraTaskSort(stored: sortRaw) }, set: { sortRaw = $0.rawValue })) {
+                    ForEach(JiraTaskSort.allCases, id: \.self) { Text($0.title).tag($0) }
+                }
+                ToggleRow("Sprint Goal sempre primeiro", detail: "As tasks com a label Sprint_Goal ficam acima das outras. Desligado, seguem a ordem escolhida como as restantes.", isOn: $sprintGoalFirst)
+            } header: {
+                Text("Ordenação dos cards Jira e Sprint")
+            } footer: {
+                Text(sortFooter)
+            }
+            .disabled(!enabled)
             Section("Aprovações") {
                 ToggleRow("Mostrar tasks em que sou approver", detail: "Uma secção no card Jira, com as tasks que esperam a tua aprovação.", isOn: $approverEnabled)
                 TextField("JQL", text: $approverJQL, axis: .vertical).lineLimit(2...4)
@@ -104,6 +117,16 @@ struct JiraPage: View {
             .disabled(!enabled)
         }
         .formStyle(.grouped)
+    }
+
+    private var sortFooter: String {
+        let detail = switch JiraTaskSort(stored: sortRaw) {
+        case .priority: "Da prioridade mais alta para a mais baixa; em empate, a última atualizada primeiro."
+        case .board: "A ordem em que a equipa arrumou as tasks no board do Jira (o rank); as que não têm rank ficam no fim."
+        case .status: "Em curso primeiro, depois por fazer e por fim as que esperam por outros (review, teste, aprovação); em empate, pela prioridade."
+        case .updated: "A última alterada primeiro."
+        }
+        return detail + " As bloqueadas continuam numa lista própria, ordenada da mesma forma. O Backlog não muda."
     }
 
     private func saveToken() {

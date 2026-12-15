@@ -59,6 +59,30 @@ import Foundation
         #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/2", "https://github.com/a/b/pull/4"])
     }
 
+    @Test func readsTheLatestCommit() throws {
+        let node = #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","repository":{"nameWithOwner":"a/b"},"commits":{"nodes":[{"commit":{"oid":"abc123","statusCheckRollup":{"state":"SUCCESS"}}}]}}"#
+        let pr = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(node)]}}}"#.utf8)).authored.first
+        #expect(pr?.headCommit == "abc123")
+        #expect(pr?.ci == .passing)
+        #expect(GitHubClient.fragment.contains("commit { oid statusCheckRollup"))
+    }
+
+    @Test func codeRabbitIsFlaggedWhenItRejectsOrLeavesOpenThreads() throws {
+        func node(_ n: Int, rabbit: String, threads: [(resolved: Bool, by: String)]) -> String {
+            let list = threads.map { #"{"isResolved":\#($0.resolved),"comments":{"nodes":[{"author":{"login":"\#($0.by)"}}]}}"# }.joined(separator: ",")
+            return #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(rabbit)","author":{"login":"coderabbitai"}}]},"reviewThreads":{"nodes":[\#(list)]}}"#
+        }
+        let nodes = [
+            node(1, rabbit: "APPROVED", threads: [(true, "coderabbitai"), (false, "ana")]),   // resolved, or someone else's
+            node(2, rabbit: "CHANGES_REQUESTED", threads: []),
+            node(3, rabbit: "COMMENTED", threads: [(false, "coderabbitai"), (false, "coderabbitai[bot]"), (true, "coderabbitai")]),
+        ].joined(separator: ",")
+        let tallies = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.utf8)).authored.compactMap(\.approvalTally)
+        #expect(tallies.map(\.codeRabbitFlagged) == [false, true, true])
+        #expect(tallies.map(\.codeRabbitRejected) == [false, true, false])
+        #expect(tallies.map(\.codeRabbitOpenThreads) == [0, 0, 2])
+    }
+
     @Test func approvedNeedsCodeRabbitAndOnePersonOrTwoWithSecondReview() throws {
         func node(_ n: Int, _ decision: String, _ reviews: [(String, String)]) -> String {
             let list = reviews.map { #"{"state":"\#($0.1)","author":{"login":"\#($0.0)"}}"# }.joined(separator: ",")

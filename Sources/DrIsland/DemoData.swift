@@ -45,7 +45,7 @@ enum DemoData {
             PullRequest(number: 1477, title: "APP-505 Exportar propostas para PDF", url: pr("app-web", 1477), repository: "exemplo/app-web",
                         isDraft: false, ci: .passing, review: .approved, hasConflicts: false, role: .authored, commentCount: 6, approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .approved)),
             PullRequest(number: 1469, title: "APP-498 Corrigir arredondamento da TAEG", url: pr("api-core", 1469), repository: "exemplo/api-core",
-                        isDraft: false, ci: .failing, review: .changesRequested, hasConflicts: false, role: .authored, commentCount: 4, approvalTally: ApprovalTally(humans: 0, codeRabbit: true, decision: .changesRequested)),
+                        isDraft: false, ci: .failing, review: .changesRequested, hasConflicts: false, role: .authored, commentCount: 4, approvalTally: ApprovalTally(humans: 0, codeRabbit: false, decision: .changesRequested, codeRabbitRejected: true, codeRabbitOpenThreads: 2)),
             PullRequest(number: 1491, title: "APP-520 Cache dos pedidos ao Banco de Portugal", url: pr("api-core", 1491), repository: "exemplo/api-core",
                         isDraft: true, ci: .pending, review: .none, hasConflicts: false, role: .authored),
         ]

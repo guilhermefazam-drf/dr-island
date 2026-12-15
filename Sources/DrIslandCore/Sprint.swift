@@ -83,6 +83,15 @@ public enum SprintParser {
         return match?["id"] as? String
     }
 
+    /// The id of Jira Software's "Rank" field (the board order, a LexoRank string); nil when the site has none.
+    public static func rankFieldID(_ data: Data) -> String? {
+        guard let fields = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return nil }
+        let match = fields.first { field in
+            (field["schema"] as? [String: Any])?["custom"] as? String == "com.pyxis.greenhopper.jira:gh-lexo-rank"
+        } ?? fields.first { ($0["name"] as? String) == "Rank" && ($0["custom"] as? Bool) == true }
+        return match?["id"] as? String
+    }
+
     /// The sprint with `state == active` found on the issues' sprint field (an issue carried over lists several).
     /// When more than one qualifies, the one that started last wins.
     /// With `board`, only that board's sprints count: a sprint stays "active" in Jira until someone closes it, even past its

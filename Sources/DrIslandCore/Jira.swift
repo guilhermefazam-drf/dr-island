@@ -29,6 +29,10 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
     public let isFlagged: Bool
     /// The story points estimate; nil when the site has no such field, it was not asked for, or the task is not estimated.
     public let storyPoints: Double?
+    /// When the issue last changed; nil when not returned.
+    public let updated: Date?
+    /// The board's LexoRank (the order the team drags issues into on the board); nil when the site's Rank field was not read.
+    public let rank: String?
     /// Stuck and not done: flagged in Jira, or in a status named like "Blocked", "Bloqueado" or "Impedido".
     public var isBlocked: Bool {
         guard category != .done else { return false }
@@ -41,8 +45,10 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
         labels.contains { $0.lowercased().filter { $0.isLetter } == "sprintgoal" }
     }
 
-    public init(key: String, summary: String, status: String, category: Category, priority: String?, url: URL, commentCount: Int? = nil, labels: [String] = [], approvers: [String]? = nil, assignee: String? = nil, commentAuthors: [String]? = nil, inActiveSprint: Bool? = nil, issueType: String? = nil, isFlagged: Bool = false, sprintIDs: [Int] = [], storyPoints: Double? = nil) {
+    public init(key: String, summary: String, status: String, category: Category, priority: String?, url: URL, commentCount: Int? = nil, labels: [String] = [], approvers: [String]? = nil, assignee: String? = nil, commentAuthors: [String]? = nil, inActiveSprint: Bool? = nil, issueType: String? = nil, isFlagged: Bool = false, sprintIDs: [Int] = [], storyPoints: Double? = nil, updated: Date? = nil, rank: String? = nil) {
         self.storyPoints = storyPoints
+        self.updated = updated
+        self.rank = rank
         self.sprintIDs = sprintIDs
         self.isFlagged = isFlagged
         self.issueType = issueType
@@ -115,27 +121,28 @@ public enum JiraError: Error, Equatable {
 }
 
 public enum JiraOrder {
-    /// Sprint goals first, then what is in progress, then the rest. Stable: the JQL's own order is kept inside each group.
-    public static func sorted(_ tasks: [JiraTask]) -> [JiraTask] {
-        func rank(_ task: JiraTask) -> Int { task.isSprintGoal ? 0 : task.category == .inProgress ? 1 : 2 }
-        return tasks.enumerated().sorted { (a, b) in
-            let (ra, rb) = (rank(a.element), rank(b.element))
-            return ra != rb ? ra < rb : a.offset < b.offset
+    /// Sprint goals first (unless `sprintGoalFirst` is off), then the chosen `JiraTaskSort`. Stable: ties keep the JQL's order.
+    public static func sorted(_ tasks: [JiraTask], by sort: JiraTaskSort = .priority, sprintGoalFirst: Bool = true) -> [JiraTask] {
+        tasks.enumerated().sorted { (a, b) in
+            if sprintGoalFirst, a.element.isSprintGoal != b.element.isSprintGoal { return a.element.isSprintGoal }
+            if let ordered = sort.ordered(a.element, b.element) { return ordered }
+            return a.offset < b.offset
         }.map(\.element)
     }
 
     /// The sprint card: what is still the user's first, then what they handed on (to test, review…), each in `sorted` order.
-    public static func sprintSorted(_ tasks: [JiraTask], me: String?) -> [JiraTask] {
+    public static func sprintSorted(_ tasks: [JiraTask], me: String?, by sort: JiraTaskSort = .priority, sprintGoalFirst: Bool = true) -> [JiraTask] {
         let mine = tasks.filter { me != nil && $0.assignee == me }
         let handedOn = tasks.filter { !(me != nil && $0.assignee == me) }
-        return sorted(mine) + sorted(handedOn)
+        return sorted(mine, by: sort, sprintGoalFirst: sprintGoalFirst) + sorted(handedOn, by: sort, sprintGoalFirst: sprintGoalFirst)
     }
 }
 
 public enum JiraParser {
     /// `sprintField`: the Sprint custom field's id; when given, each task says whether it is in an active sprint.
     /// `pointsField`: the story points field's id; when given, each task carries its estimate.
-    public static func parseTasks(_ data: Data, site: URL, sprintField: String? = nil, pointsField: String? = nil) throws -> [JiraTask] {
+    /// `rankField`: the board's Rank field's id; when given, each task carries its board position.
+    public static func parseTasks(_ data: Data, site: URL, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) throws -> [JiraTask] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let issues = root["issues"] as? [[String: Any]] else { throw JiraError.invalidResponse }
         return issues.compactMap { issue in
@@ -163,7 +170,9 @@ public enum JiraParser {
                 issueType: (fields["issuetype"] as? [String: Any])?["name"] as? String,
                 isFlagged: !((fields[JiraConfig.flaggedField] as? [Any]) ?? []).isEmpty,
                 sprintIDs: sprintField.map { field in ((fields[field] as? [[String: Any]]) ?? []).compactMap { $0["id"] as? Int } } ?? [],
-                storyPoints: pointsField.flatMap { (fields[$0] as? NSNumber)?.doubleValue }
+                storyPoints: pointsField.flatMap { (fields[$0] as? NSNumber)?.doubleValue },
+                updated: (fields["updated"] as? String).flatMap(SprintParser.parseDate),
+                rank: rankField.flatMap { fields[$0] as? String }
             )
         }
     }
@@ -215,15 +224,15 @@ public struct JiraClient: Sendable {
         var components = URLComponents(url: site.appendingPathComponent("rest/api/3/search/jql"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "jql", value: jql),
-            URLQueryItem(name: "fields", value: (["summary", "status", "priority", "issuetype", "comment", "labels", "assignee", JiraConfig.approversField, JiraConfig.flaggedField] + extraFields).joined(separator: ",")),
+            URLQueryItem(name: "fields", value: (["summary", "status", "priority", "issuetype", "updated", "comment", "labels", "assignee", JiraConfig.approversField, JiraConfig.flaggedField] + extraFields).joined(separator: ",")),
             URLQueryItem(name: "maxResults", value: String(max(1, min(maxResults, 50)))),
         ]
         return components?.url
     }
 
     /// With `pointsField` (the story points field's id), each task carries its estimate.
-    public func fetchTasks(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil) async throws -> [JiraTask] {
-        try await search(config, jql: config.jql, sprintField: sprintField, pointsField: pointsField)
+    public func fetchTasks(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+        try await search(config, jql: config.jql, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
 
     /// The active sprint's tasks that are or were the user's: `assignee was` keeps a task in view after it moves to
@@ -233,23 +242,23 @@ public struct JiraClient: Sendable {
         "\(SprintJQL.field(field)) in (\(sprintIDs.map(String.init).joined(separator: ","))) AND assignee was currentUser() ORDER BY rank"
     }
 
-    public func fetchSprintTasks(_ config: JiraConfig, field: String?, sprintIDs: [Int], pointsField: String? = nil) async throws -> [JiraTask] {
+    public func fetchSprintTasks(_ config: JiraConfig, field: String?, sprintIDs: [Int], pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
         guard !sprintIDs.isEmpty else { return [] }
-        return try await search(config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), sprintField: field, pointsField: pointsField)
+        return try await search(config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), sprintField: field, pointsField: pointsField, rankField: rankField)
     }
 
     /// The tasks where the user is an approver (`config.approverJQL`).
     /// With `sprintField`, each task says whether it is in the active sprint.
-    public func fetchApprovals(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil) async throws -> [JiraTask] {
-        try await search(config, jql: config.approverJQL, sprintField: sprintField, pointsField: pointsField)
+    public func fetchApprovals(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+        try await search(config, jql: config.approverJQL, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
 
-    private func search(_ config: JiraConfig, jql: String, sprintField: String? = nil, pointsField: String? = nil) async throws -> [JiraTask] {
+    private func search(_ config: JiraConfig, jql: String, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
         let (site, header) = try prepare(config)
-        let extra = [sprintField, pointsField].compactMap { $0 }
+        let extra = [sprintField, pointsField, rankField].compactMap { $0 }
         guard let url = Self.searchURL(site: site, jql: jql, maxResults: config.maxResults, extraFields: extra) else { throw JiraError.invalidSite }
         let data = try await get(url, authorization: header)
-        return try JiraParser.parseTasks(data, site: site, sprintField: sprintField, pointsField: pointsField)
+        return try JiraParser.parseTasks(data, site: site, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
 
     /// Keys of the issues a JQL finds (e.g. `ApprovalRule.secondReviewJQL`); a plain search, read-only.

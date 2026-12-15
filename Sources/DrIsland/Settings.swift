@@ -110,6 +110,8 @@ enum Settings {
             SettingsKey.jiraRefreshSeconds: 180.0,
             SettingsKey.jiraRowTemplate: JiraRowTemplate.complete.rawValue,
             SettingsKey.jiraRowCustom: JiraRowTemplate.complete.options?.encoded ?? "",
+            SettingsKey.jiraSort: JiraTaskSort.priority.rawValue,
+            SettingsKey.jiraSprintGoalFirst: true,
             SettingsKey.jiraBacklogEnabled: true,
             SettingsKey.jiraBacklogProject: "",
             SettingsKey.jiraBacklogJQL: "",

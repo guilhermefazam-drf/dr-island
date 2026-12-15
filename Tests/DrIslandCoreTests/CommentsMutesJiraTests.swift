@@ -127,7 +127,7 @@ import Testing
         func t(_ key: String, _ cat: JiraTask.Category, _ labels: [String] = []) -> JiraTask {
             JiraTask(key: key, summary: "s", status: "x", category: cat, priority: nil, url: URL(string: "https://x.test")!, labels: labels)
         }
-        let sorted = JiraOrder.sorted([t("A", .todo), t("B", .inProgress), t("C", .todo, ["Sprint_Goal"]), t("D", .inProgress), t("E", .todo)])
+        let sorted = JiraOrder.sorted([t("A", .todo), t("B", .inProgress), t("C", .todo, ["Sprint_Goal"]), t("D", .inProgress), t("E", .todo)], by: .status)
         #expect(sorted.map(\.key) == ["C", "B", "D", "A", "E"])
     }
 }

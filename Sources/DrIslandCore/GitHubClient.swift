@@ -49,7 +49,7 @@ public struct GitHubClient: Sendable {
       reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
       repository { nameWithOwner }
       latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
-      commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
+      commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
     }
     """
 

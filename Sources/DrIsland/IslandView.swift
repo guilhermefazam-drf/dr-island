@@ -95,6 +95,15 @@ struct IslandView: View {
     @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
     @AppStorage(SettingsKey.jiraRowTemplate) private var jiraRowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var jiraRowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
+    @AppStorage(SettingsKey.jiraSort) private var jiraSortRaw = JiraTaskSort.priority.rawValue
+    @AppStorage(SettingsKey.jiraSprintGoalFirst) private var jiraSprintGoalFirst = true
+    /// The Jira and Sprint cards' order (Settings → Jira); the Backlog keeps the board's.
+    private func ordered(_ tasks: [JiraTask]) -> [JiraTask] {
+        JiraOrder.sorted(tasks, by: JiraTaskSort(stored: jiraSortRaw), sprintGoalFirst: jiraSprintGoalFirst)
+    }
+    private func sprintOrdered(_ tasks: [JiraTask]) -> [JiraTask] {
+        JiraOrder.sprintSorted(tasks, me: jiraStore.myName, by: JiraTaskSort(stored: jiraSortRaw), sprintGoalFirst: jiraSprintGoalFirst)
+    }
     /// What the Jira and Sprint cards' rows show (Settings → Jira); the Backlog keeps `.standard`.
     private var jiraRowOptions: JiraRowOptions { Settings.jiraRowOptions(template: jiraRowTemplate, custom: jiraRowCustom) }
 
@@ -266,7 +275,7 @@ struct IslandView: View {
     private var approvalRows: [JiraRow] {
         guard Settings.jiraApproverEnabled else { return [] }
         let tasks = pendingApprovals.filter { !sprintApprovals.contains($0) }
-        if !tasks.isEmpty { return jiraTaskRows(tasks, expanded: state.showAllApprovals) }
+        if !tasks.isEmpty { return jiraTaskRows(ordered(tasks), expanded: state.showAllApprovals) }
         if !pendingApprovals.isEmpty { return [] }
         switch jiraStore.status {
         case .ok: return [.message(jiraStore.approvalsFailed ? "Jira: JQL das aprovações inválido" : "Sem aprovações pendentes")]
@@ -305,12 +314,12 @@ struct IslandView: View {
             let blocked = merged(mine.filter(\.isBlocked), blockedApprovals.filter { $0.sprintIDs.contains(sprint.id ?? -1) })
             let open = mine.filter { !$0.isBlocked }
             let rows = mine.isEmpty && blocked.isEmpty ? [JiraRow.message("Sem tasks tuas nesta sprint")]
-                : jiraTaskRows(JiraOrder.sprintSorted(open, me: jiraStore.myName), expanded: state.expandedSprintLists.contains("t" + key))
+                : jiraTaskRows(sprintOrdered(open), expanded: state.expandedSprintLists.contains("t" + key))
             let approvals = pendingApprovals.filter { $0.sprintIDs.contains(sprint.id ?? -1) }
             return SprintSection(sprint: sprint,
-                                 blockedRows: jiraTaskRows(JiraOrder.sprintSorted(blocked, me: jiraStore.myName), expanded: state.expandedSprintLists.contains("b" + key)),
+                                 blockedRows: jiraTaskRows(sprintOrdered(blocked), expanded: state.expandedSprintLists.contains("b" + key)),
                                  rows: rows,
-                                 approvalRows: Settings.jiraApproverEnabled ? jiraTaskRows(approvals, expanded: state.expandedSprintLists.contains("a" + key)) : [],
+                                 approvalRows: Settings.jiraApproverEnabled ? jiraTaskRows(ordered(approvals), expanded: state.expandedSprintLists.contains("a" + key)) : [],
                                  mineCount: mine.count, openCount: open.count, blockedCount: blocked.count,
                                  approvalCount: Settings.jiraApproverEnabled ? approvals.count : 0)
         }
@@ -349,7 +358,7 @@ struct IslandView: View {
         merged(jiraStore.tasks.filter(\.isBlocked), blockedApprovals.filter { shownSprintIDs.isDisjoint(with: $0.sprintIDs) })
     }
 
-    private var jiraBlockedRows: [JiraRow] { jiraTaskRows(JiraOrder.sorted(jiraBlockedTasks), expanded: state.showAllBlocked) }
+    private var jiraBlockedRows: [JiraRow] { jiraTaskRows(ordered(jiraBlockedTasks), expanded: state.showAllBlocked) }
 
     /// The tasks that are not blocked (or why there are none); nothing when every task is blocked.
     private var jiraRows: [JiraRow] {
@@ -362,7 +371,7 @@ struct IslandView: View {
     private var jiraTaskRowCount: Int { jiraBlockedRows.count + jiraRows.count }
 
     private func jiraRows(for tasks: [JiraTask], expanded: Bool) -> [JiraRow] {
-        if !tasks.isEmpty { return jiraTaskRows(JiraOrder.sorted(tasks), expanded: expanded) }
+        if !tasks.isEmpty { return jiraTaskRows(ordered(tasks), expanded: expanded) }
         switch jiraStore.status {
         case .disabled: return []
         case .loading: return [.message("A carregar…")]
@@ -726,7 +735,7 @@ struct IslandView: View {
             return CGFloat(m.listCard(rows: prRows(for: gitList).count))
         case .sprint:
             let sections = sprintSections
-            let counts = sections.isEmpty ? [sprintEmptyRows.count] : sections.flatMap { [$0.blockedRows.count, $0.rows.count, $0.approvalRows.count] }
+            let counts = sections.isEmpty ? [sprintEmptyRows.count] : sections.flatMap { [$0.rows.count, $0.approvalRows.count, $0.blockedRows.count] }
             return CGFloat(m.listCard(sections: counts))
         case .jira:
             if jiraShowsApprovals { return CGFloat(m.listCard(rows: approvalRows.count)) }
@@ -1408,14 +1417,15 @@ struct IslandView: View {
                     let mine = section.openCount
                     let approvals = section.approvalCount
                     if index > 0 { ListRule() }
-                    JiraSection(title: label + "Bloqueadas · \(section.blockedCount)", rows: section.blockedRows, changes: rowChanges,
-                                myName: jiraStore.myName, isAlert: true, rowOptions: jiraRowOptions) { setSprintList("b" + key, $0) }
-                    if !section.blockedRows.isEmpty && !section.rows.isEmpty { ListRule() }
+                    // The user's tasks, then approvals, then the blocked ones at the end; a rule only between lists that show.
                     JiraSection(title: single ? "As minhas · \(mine)" : label + SprintInfo.remainingLabel(section.sprint.remaining(now: Date())),
                                 rows: section.rows, changes: rowChanges, myName: jiraStore.myName, rowOptions: jiraRowOptions) { setSprintList("t" + key, $0) }
-                    if !section.approvalRows.isEmpty { ListRule() }
+                    if !section.approvalRows.isEmpty && !section.rows.isEmpty { ListRule() }
                     JiraSection(title: label + "Aprovações · \(approvals)", rows: section.approvalRows, changes: rowChanges, myName: jiraStore.myName,
                                 rowOptions: jiraRowOptions) { setSprintList("a" + key, $0) }
+                    if !section.blockedRows.isEmpty && !(section.rows.isEmpty && section.approvalRows.isEmpty) { ListRule() }
+                    JiraSection(title: label + "Bloqueadas · \(section.blockedCount)", rows: section.blockedRows, changes: rowChanges,
+                                myName: jiraStore.myName, isAlert: true, rowOptions: jiraRowOptions) { setSprintList("b" + key, $0) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

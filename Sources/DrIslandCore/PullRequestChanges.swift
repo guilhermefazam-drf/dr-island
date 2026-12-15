@@ -20,9 +20,24 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
     /// from one reading (see `PullRequestDiff.fingerprints(of:keeping:)`), so each person is announced once per PR.
     /// `nil` when unknown or stored by an older version, so no alert fires.
     public var approvers: [String]?
+    /// CodeRabbit's approval, its request for changes and its open threads on the user's own PRs; the PR's team state and
+    /// whether it still asks for the user's review on others'; the latest commit. All `nil` when stored by an older
+    /// version or unknown, so nothing is announced from them on the first reading after an update.
+    public var codeRabbitApproved: Bool?
+    public var codeRabbitRejected: Bool?
+    public var codeRabbitThreads: Int?
+    public var teamReview: ReviewState?
+    public var reviewPending: Bool?
+    public var headCommit: String?
 
     public init(_ pr: PullRequest) {
         approvers = pr.approvers?.map { $0.lowercased() }
+        codeRabbitApproved = pr.approvalTally?.codeRabbit
+        codeRabbitRejected = pr.approvalTally?.codeRabbitRejected
+        codeRabbitThreads = pr.approvalTally?.codeRabbitOpenThreads
+        teamReview = pr.teamReview
+        reviewPending = pr.reviewPending
+        headCommit = pr.headCommit
         id = pr.id
         title = pr.title
         authorInitials = Owner.label(name: pr.author, isMine: pr.isMine)
@@ -37,6 +52,10 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         /// Someone approved one of the user's PRs; `title` holds who. `approved` is the whole approval bar being met.
         case reviewApproved
         case newComment, mentioned, merged
+        /// CodeRabbit asked for changes or left new comments on one of the user's PRs; `title` says which.
+        case codeRabbit
+        /// New commits on a PR the user already reviewed (approved or rejected).
+        case newCommits
         /// Jira tasks, same channels (see `JiraDiff`).
         case jiraNew, jiraStatus, jiraComment, jiraApprovers
         /// A new Claude session started. Only ever shown in the mini island: never logged, never counted as unseen.
@@ -79,14 +98,14 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
 
     public var tone: Tone {
         switch kind {
-        case .ciFailed, .offline: return .critical
+        case .ciFailed, .offline, .codeRabbit: return .critical
         case .changesRequested, .conflicts: return .warning
         case .reviewRequested, .ciStarted: return .info
         case .approved, .reviewApproved, .ciPassed: return .success
         case .left: return .neutral
         case .merged, .claudeSession, .online: return .success
         case .briefing, .splash: return .info
-        case .newComment, .mentioned, .jiraNew, .jiraStatus, .jiraComment, .jiraApprovers: return .info
+        case .newComment, .mentioned, .newCommits, .jiraNew, .jiraStatus, .jiraComment, .jiraApprovers: return .info
         }
     }
 
@@ -103,6 +122,8 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         case .conflicts: return "conflitos"
         case .left: return "fechado"
         case .newComment, .jiraComment: return "comentário"
+        case .codeRabbit: return "CodeRabbit"
+        case .newCommits: return "novos commits"
         case .jiraApprovers: return "aprovadores"
         case .claudeSession: return "nova"
         case .offline: return "offline"
@@ -132,6 +153,8 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         // Someone else's PR carries who opened it; without initials (the user's own, closed without merge) it only left the list.
         case .left: return title.isEmpty ? "PR \(ref) saiu da lista" : "PR \(ref) de \(title) foi aceito"
         case .newComment: return "Novo comentário: \(ref)"
+        case .codeRabbit: return "CodeRabbit \(title): \(ref)"
+        case .newCommits: return "Novos commits: \(ref)"
         case .mentioned: return "Mencionado em \(ref)"
         case .merged: return title.isEmpty ? "PR merged: \(ref)" : "PR merged: \(ref) \(title)"
         case .jiraNew: return "Nova task: \(ref)"
@@ -163,7 +186,9 @@ public enum PullRequestDiff {
 
     /// Changes between the cached fingerprints and a new, successful reading.
     /// `old == nil` means there is no cache yet: that reading is only the baseline and reports nothing.
-    /// Only the user's own PRs report CI, review and conflict changes; review requests report arrival and departure.
+    /// Every PR reports other people's new comments. The user's own PRs report CI, review, approvals (people and
+    /// CodeRabbit), CodeRabbit's comments or request for changes, and conflicts. Review requests report arrival, being
+    /// asked again, new commits after the user's verdict and the team approving them.
     public static func changes(from old: [PRFingerprint]?, to snapshot: PullRequestSnapshot) -> [PRChange] {
         guard let old else { return [] }
         let previous = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -172,29 +197,57 @@ public enum PullRequestDiff {
 
         for pr in snapshot.authored + snapshot.reviewRequested + snapshot.mentions {
             currentIDs.insert(pr.id)
-            func change(_ kind: PRChange.Kind) { result.append(PRChange(prID: pr.id, ref: PRFingerprint(pr).ref, title: pr.title, kind: kind)) }
+            var found: [PRChange] = []
+            func change(_ kind: PRChange.Kind, title: String? = nil) {
+                found.append(PRChange(prID: pr.id, ref: PRFingerprint(pr).ref, title: title ?? pr.title, kind: kind))
+            }
+            defer { result += found }
             guard let before = previous[pr.id] else {
                 if pr.role == .reviewRequested, pr.reviewPending { change(.reviewRequested) }
                 if pr.role == .mentioned { change(.mentioned) }
                 continue
             }
             // Only other people's comments count: the user's own never raise the alert.
-            if let now = pr.commentCount, let was = before.commentCount, pr.role != .reviewRequested,
-               now - (pr.ownCommentCount ?? 0) > was - (before.ownCommentCount ?? 0) { change(.newComment) }
-            guard pr.role == .authored, before.role == .authored else { continue }
+            let newComment = pr.commentCount.flatMap { now in before.commentCount.map { was in
+                now - (pr.ownCommentCount ?? 0) > was - (before.ownCommentCount ?? 0) } } ?? false
+
+            if pr.role == .reviewRequested, before.role == .reviewRequested {
+                if newComment { change(.newComment) }
+                // Asked again after the user's verdict (GitHub dropped the request when they reviewed).
+                if pr.reviewPending, before.reviewPending == false { change(.reviewRequested) }
+                if pr.ownReview != nil, let now = pr.headCommit, let was = before.headCommit, now != was { change(.newCommits) }
+                if pr.teamReview == .approved, let was = before.teamReview, was != .approved { change(.approved) }
+                continue
+            }
+            guard pr.role == .authored, before.role == .authored else {
+                if newComment { change(.newComment) }
+                // A PR the user was only mentioned in that now asks for their review.
+                if pr.role == .reviewRequested, pr.reviewPending { change(.reviewRequested) }
+                continue
+            }
             if pr.ci == .pending, before.ci != .pending { change(.ciStarted) }
             if pr.ci == .failing, before.ci != .failing { change(.ciFailed) }
             if pr.ci == .passing, before.ci != .passing { change(.ciPassed) }
+
+            let tally = pr.approvalTally
+            let rabbitRejected = tally?.codeRabbitRejected == true && before.codeRabbitRejected == false
+            let rabbitThreads = tally.map { $0.codeRabbitOpenThreads - (before.codeRabbitThreads ?? $0.codeRabbitOpenThreads) } ?? 0
             if pr.review == .approved, before.review != .approved { change(.approved) }
-            // Each new approving review; when it also completes the bar, "PR aprovado" alone says it.
-            else if let now = pr.approvers, let was = before.approvers {
-                let known = Set(was)
-                let added = now.filter { !known.contains($0.lowercased()) }
-                if !added.isEmpty {
-                    result.append(PRChange(prID: pr.id, ref: PRFingerprint(pr).ref, title: added.joined(separator: ", "), kind: .reviewApproved))
+            // Each new approving review (people, then CodeRabbit); when it also completes the bar, "PR aprovado" alone says it.
+            else {
+                var added: [String] = []
+                if let now = pr.approvers, let was = before.approvers {
+                    let known = Set(was)
+                    added = now.filter { !known.contains($0.lowercased()) }
                 }
+                if tally?.codeRabbit == true, before.codeRabbitApproved == false { added.append("CodeRabbit") }
+                if !added.isEmpty { change(.reviewApproved, title: added.joined(separator: ", ")) }
             }
-            if pr.review == .changesRequested, before.review != .changesRequested { change(.changesRequested) }
+            // CodeRabbit's own alert says it more precisely than the generic ones it would also raise.
+            if pr.review == .changesRequested, before.review != .changesRequested, !rabbitRejected { change(.changesRequested) }
+            if rabbitRejected { change(.codeRabbit, title: "pediu alterações") }
+            else if rabbitThreads > 0 { change(.codeRabbit, title: rabbitThreads == 1 ? "deixou 1 comentário" : "deixou \(rabbitThreads) comentários") }
+            if newComment, rabbitThreads <= 0, !rabbitRejected { change(.newComment) }
             if pr.hasConflicts, !before.hasConflicts { change(.conflicts) }
         }
         for gone in old where !currentIDs.contains(gone.id) && !snapshot.unlistedOpenIDs.contains(gone.id) && gone.role != .mentioned {

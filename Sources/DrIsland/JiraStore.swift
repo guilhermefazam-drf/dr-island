@@ -22,6 +22,8 @@ final class JiraStore {
     private var sprintField: String?
     /// The story points field's id (nil when the site has none); read with the Sprint field, once per run.
     private var pointsField: String?
+    /// The board's Rank field's id (nil when the site has none), for «Ordem do board»; read with the other fields.
+    private var rankField: String?
     private var fieldsRead = false
     /// The team backlog grouped by future sprint ("Backlog" block). `backlogTruncated` = more tasks than were read;
     /// `backlogFailed` = the last reading failed (the last good groups stay).
@@ -121,7 +123,7 @@ final class JiraStore {
         }
         do {
             if Settings.showSprint, sprintField == nil { sprintField = try? await client.sprintFieldID(config) }
-            let fresh = try await client.fetchApprovals(config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField)
+            let fresh = try await client.fetchApprovals(config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField, rankField: rankField)
             // Same diff as the user's own tasks; a task already announced there is not announced twice.
             let own = Set(tasks.map(\.key))
             let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName).filter { !own.contains($0.ref) }
@@ -158,7 +160,7 @@ final class JiraStore {
 
     private func refreshSprintTasks(_ config: JiraConfig) async {
         guard Settings.showSprint else { sprintTasks = []; return }
-        do { sprintTasks = try await client.fetchSprintTasks(config, field: sprintField, sprintIDs: sprints.compactMap(\.id), pointsField: pointsField) }
+        do { sprintTasks = try await client.fetchSprintTasks(config, field: sprintField, sprintIDs: sprints.compactMap(\.id), pointsField: pointsField, rankField: rankField) }
         catch { ErrorLog.record("Jira", "Tasks da sprint: \(error)") }   // keep the last list
     }
 
@@ -202,9 +204,10 @@ final class JiraStore {
                 // One read of the site's fields gives both: the Sprint field and the story points.
                 if sprintField == nil { sprintField = ids.sprint }
                 pointsField = ids.points?.id
+                rankField = ids.rank
                 fieldsRead = true
             }
-            let fresh = try await client.fetchTasks(config, pointsField: pointsField)
+            let fresh = try await client.fetchTasks(config, pointsField: pointsField, rankField: rankField)
             // Only a successful reading is compared, as with PRs.
             let changes = JiraDiff.changes(from: baseline, to: fresh, me: myName)
             baseline = JiraDiff.fingerprints(of: fresh, me: myName)

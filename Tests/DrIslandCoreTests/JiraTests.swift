@@ -100,7 +100,7 @@ import Foundation
 
     @Test func myTasksComeBeforeTheOnesHandedOn() {
         let tasks = [task("A-1", owner: "Rui", inProgress: true), task("A-2", owner: "Ana"), task("A-3", owner: "Ana", inProgress: true)]
-        #expect(JiraOrder.sprintSorted(tasks, me: "Ana").map(\.key) == ["A-3", "A-2", "A-1"])
+        #expect(JiraOrder.sprintSorted(tasks, me: "Ana", by: .status).map(\.key) == ["A-3", "A-2", "A-1"])
     }
 
     @Test func queryKeepsTasksAfterTheyChangeOwner() {

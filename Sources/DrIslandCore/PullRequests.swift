@@ -45,11 +45,15 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     /// The people whose latest verdict is an approval (their name, or login when they have none; CodeRabbit and the
     /// user excluded), nil when unknown. A new one on one of the user's own PRs raises the "review aprovou" alert.
     public let approvers: [String]?
+    /// The latest commit's id (nil when unknown): a new one on a PR the user already reviewed raises "novos commits".
+    public let headCommit: String?
 
     public init(number: Int, title: String, url: URL, repository: String, isDraft: Bool,
                 ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
-                approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans) {
+                approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans,
+                headCommit: String? = nil) {
         self.approvers = approvers
+        self.headCommit = headCommit
         self.approvalTally = approvalTally
         self.ownReview = ownReview
         self.requiredHumanApprovals = requiredHumanApprovals
@@ -122,7 +126,8 @@ public struct PullRequestSnapshot: Equatable, Sendable {
                 guard !pr.conflictsKnown, let was = previous[pr.id], was != pr.hasConflicts else { return pr }
                 return PullRequest(number: pr.number, title: pr.title, url: pr.url, repository: pr.repository, isDraft: pr.isDraft,
                                    ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
-                                   approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals)
+                                   approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals,
+                                   headCommit: pr.headCommit)
             }
         }
         var copy = self
@@ -195,7 +200,8 @@ public enum GitHubParser {
             let login = authorNode?["login"] as? String
             let name = (authorNode?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? login
             let repo = ((node["repository"] as? [String: Any])?["nameWithOwner"] as? String) ?? ""
-            let rollup = (((node["commits"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first?["commit"] as? [String: Any])?["statusCheckRollup"] as? [String: Any]
+            let commit = ((node["commits"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first?["commit"] as? [String: Any]
+            let rollup = commit?["statusCheckRollup"] as? [String: Any]
             let own = reviewer.flatMap { myReview(node, login: $0) }
             return PullRequest(
                 number: number, title: title, url: url, repository: repo,
@@ -214,7 +220,8 @@ public enum GitHubParser {
                 unresolvedThreadCount: viewer.map { unresolvedThreads(in: node, login: $0) },
                 approvers: approvers(in: node, excluding: viewer),
                 approvalTally: approvalTally(node),
-                ownReview: own
+                ownReview: own,
+                headCommit: commit?["oid"] as? String
             )
         }
     }
@@ -275,14 +282,23 @@ public enum GitHubParser {
         }
     }
 
-    /// Who approved, counted: people (the user included) and CodeRabbit, with GitHub's decision.
+    /// Who approved, counted: people (the user included) and CodeRabbit, with GitHub's decision, and whether CodeRabbit
+    /// asked for changes or left threads still open.
     static func approvalTally(_ node: [String: Any]) -> ApprovalTally {
         let reviews = ((node["latestOpinionatedReviews"] as? [String: Any])?["nodes"] as? [[String: Any]]) ?? []
         func login(_ r: [String: Any]) -> String { ((r["author"] as? [String: Any])?["login"] as? String)?.lowercased() ?? "" }
         let approvers = Set(reviews.filter { ($0["state"] as? String) == "APPROVED" }.map(login))
+        let threads = (node["reviewThreads"] as? [String: Any])?["nodes"] as? [[String: Any]] ?? []
+        let rabbitThreads = threads.filter { thread in
+            guard (thread["isResolved"] as? Bool) == false else { return false }
+            let first = ((thread["comments"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first
+            return ApprovalRule.isCodeRabbit(((first?["author"] as? [String: Any])?["login"] as? String) ?? "")
+        }.count
         return ApprovalTally(humans: approvers.filter { !ApprovalRule.isCodeRabbit($0) && !$0.isEmpty }.count,
                              codeRabbit: approvers.contains(where: ApprovalRule.isCodeRabbit),
-                             decision: review(node["reviewDecision"] as? String))
+                             decision: review(node["reviewDecision"] as? String),
+                             codeRabbitRejected: reviews.contains { ApprovalRule.isCodeRabbit(login($0)) && ($0["state"] as? String) == "CHANGES_REQUESTED" },
+                             codeRabbitOpenThreads: rabbitThreads)
     }
 
     /// The PR's state under the default bar (CodeRabbit and `ApprovalRule.defaultHumans` people); the store applies the

@@ -164,13 +164,13 @@ extension JiraClient {
         return (categories, names)
     }
 
-    /// The Sprint field's id and the story-points field, from one read of `GET /rest/api/3/field` (the two used to
-    /// be read separately, the same 180 KB twice).
-    public func fetchFieldIDs(_ config: JiraConfig) async throws -> (sprint: String?, points: (id: String, name: String)?) {
+    /// The Sprint field's id, the story-points field and the board's Rank field, from one read of `GET /rest/api/3/field`
+    /// (they used to be read separately, the same 180 KB twice).
+    public func fetchFieldIDs(_ config: JiraConfig) async throws -> (sprint: String?, points: (id: String, name: String)?, rank: String?) {
         let (site, header) = try prepare(config)
         let data = try await get(site.appendingPathComponent("rest/api/3/field"), authorization: header)
         guard (try? JSONSerialization.jsonObject(with: data)) is [[String: Any]] else { throw JiraError.invalidResponse }
-        return (SprintParser.sprintFieldID(data), SprintMetricsParser.pointsField(data))
+        return (SprintParser.sprintFieldID(data), SprintMetricsParser.pointsField(data), SprintParser.rankFieldID(data))
     }
 
     /// How many issues' changelogs are read at once: each read takes ~200 ms, so one after the other they added up to

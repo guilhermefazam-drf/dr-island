@@ -48,7 +48,19 @@ public struct UsageClient: Sendable {
                 await tokens.invalidate()
                 throw UsageError.unauthorized
             }
+        } catch UsageError.rateLimited(let retryAfter) {
+            // The endpoint limits each access token. Claude Code refreshes its token (for instance when a session
+            // starts) and the new one is not limited, so a cached token that got a 429 is checked against the keychain.
+            guard !fresh, (try? await tokens.reload()) == true else { throw UsageError.rateLimited(retryAfter: retryAfter) }
+            let (reread, _) = try await tokens.token()
+            return try await fetch(token: reread)
         }
+    }
+
+    /// Reads the keychain again; true when Claude Code has refreshed the token since the last reading, so a rate
+    /// limit that applied to the old token no longer holds.
+    public func tokenChanged() async -> Bool {
+        (try? await tokens.reload()) ?? false
     }
 
     private func fetch(token: String) async throws -> Usage {

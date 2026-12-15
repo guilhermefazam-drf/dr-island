@@ -43,6 +43,66 @@ import Testing
         #expect(PullRequestDiff.changes(from: theirs, to: snap(review: [mine(["Ana", "Rui"], role: .reviewRequested)])).isEmpty)
     }
 
+    private func rabbit(_ approved: Bool = false, rejected: Bool = false, threads: Int = 0, comments: Int = 0, review: ReviewState = .reviewRequired) -> PullRequest {
+        PullRequest(number: 8, title: "PR 8", url: URL(string: "https://github.com/o/r/pull/8")!, repository: "o/r", isDraft: false, ci: .passing,
+                    review: review, hasConflicts: false, role: .authored, commentCount: comments, ownCommentCount: 0, approvers: [],
+                    approvalTally: ApprovalTally(humans: 0, codeRabbit: approved, decision: review, codeRabbitRejected: rejected, codeRabbitOpenThreads: threads))
+    }
+
+    @Test func codeRabbitApprovalIsAnnounced() {
+        let old = PullRequestDiff.fingerprints(of: snap(authored: [rabbit()]))
+        let changes = PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(true)]))
+        #expect(kinds(changes) == [.reviewApproved])
+        #expect(changes.first?.message == "GIT - CodeRabbit aprovou #8")
+        // When it completes the bar, "PR aprovado" alone.
+        #expect(kinds(PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(true, review: .approved)]))) == [.approved])
+        // Already approved: nothing.
+        let approved = PullRequestDiff.fingerprints(of: snap(authored: [rabbit(true)]))
+        #expect(PullRequestDiff.changes(from: approved, to: snap(authored: [rabbit(true)])).isEmpty)
+    }
+
+    @Test func codeRabbitCommentsAndRejectionAreAnnounced() {
+        let old = PullRequestDiff.fingerprints(of: snap(authored: [rabbit(threads: 1, comments: 3)]))
+        // New threads: one CodeRabbit alert, not a generic "novo comentário" too.
+        let commented = PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(threads: 3, comments: 5)]))
+        #expect(kinds(commented) == [.codeRabbit])
+        #expect(commented.first?.message == "GIT - CodeRabbit deixou 2 comentários: #8")
+        #expect(commented.first?.tone == .critical)
+        // Rejected: CodeRabbit's alert instead of the generic "alterações pedidas".
+        let rejected = PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(rejected: true, threads: 1, comments: 4, review: .changesRequested)]))
+        #expect(kinds(rejected) == [.codeRabbit])
+        #expect(rejected.first?.message == "GIT - CodeRabbit pediu alterações: #8")
+        // Threads resolved: quiet; someone else's comment: "novo comentário".
+        #expect(PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(threads: 0, comments: 3)])).isEmpty)
+        #expect(kinds(PullRequestDiff.changes(from: old, to: snap(authored: [rabbit(threads: 1, comments: 4)]))) == [.newComment])
+        // A cache from before these were stored stays quiet.
+        var legacy = old; legacy[0].codeRabbitThreads = nil; legacy[0].codeRabbitRejected = nil; legacy[0].codeRabbitApproved = nil
+        #expect(kinds(PullRequestDiff.changes(from: legacy, to: snap(authored: [rabbit(true, rejected: true, threads: 4, comments: 3)]))) == [])
+    }
+
+    @Test func reviewRequestsReportEveryUpdate() {
+        func theirs(pending: Bool = true, own: ReviewState? = nil, team: ReviewState = .reviewRequired, commit: String = "a", comments: Int = 0) -> PullRequest {
+            PullRequest(number: 9, title: "PR 9", url: URL(string: "https://github.com/o/r/pull/9")!, repository: "o/r", isDraft: false, ci: .passing,
+                        review: own ?? team, hasConflicts: false, role: .reviewRequested, commentCount: comments, reviewPending: pending,
+                        teamReview: team, ownCommentCount: 0, ownReview: own, headCommit: commit)
+        }
+        let reviewed = PullRequestDiff.fingerprints(of: snap(review: [theirs(pending: false, own: .changesRequested)]))
+        // Asked again after the user's verdict.
+        #expect(kinds(PullRequestDiff.changes(from: reviewed, to: snap(review: [theirs(pending: true, own: .changesRequested)]))) == [.reviewRequested])
+        // New commits after the verdict.
+        #expect(kinds(PullRequestDiff.changes(from: reviewed, to: snap(review: [theirs(pending: false, own: .changesRequested, commit: "b")]))) == [.newCommits])
+        // Someone else's comment.
+        #expect(kinds(PullRequestDiff.changes(from: reviewed, to: snap(review: [theirs(pending: false, own: .changesRequested, comments: 1)]))) == [.newComment])
+        // The team approved it: only the merge is left.
+        #expect(kinds(PullRequestDiff.changes(from: reviewed, to: snap(review: [theirs(pending: false, own: .changesRequested, team: .approved)]))) == [.approved])
+        // Before the user's verdict, pushes are not news.
+        let pending = PullRequestDiff.fingerprints(of: snap(review: [theirs()]))
+        #expect(PullRequestDiff.changes(from: pending, to: snap(review: [theirs(commit: "b")])).isEmpty)
+        // A mention that turns into a review request.
+        let mention = PullRequestDiff.fingerprints(of: PullRequestSnapshot(mentions: [PullRequest(number: 9, title: "PR 9", url: URL(string: "https://github.com/o/r/pull/9")!, repository: "o/r", isDraft: false, ci: .passing, review: .none, hasConflicts: false, role: .mentioned)]))
+        #expect(kinds(PullRequestDiff.changes(from: mention, to: snap(review: [theirs()]))) == [.reviewRequested])
+    }
+
     @Test func eachApprovalIsAnnouncedOnlyOnce() {
         func mine(_ approvers: [String]) -> PullRequest {
             PullRequest(number: 6, title: "PR 6", url: URL(string: "https://github.com/o/r/pull/6")!, repository: "o/r", isDraft: false, ci: .none,
