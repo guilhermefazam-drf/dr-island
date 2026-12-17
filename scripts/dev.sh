@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Development loop: builds a debug copy of the app, runs it, and rebuilds and relaunches it whenever a file under
-# Sources/ or Resources/ changes. Usage: scripts/dev.sh [--real] [ENV=value …]
+# Sources/ or Packaging/ changes. Usage: scripts/dev.sh [--real] [ENV=value …]
 #
 # By default it runs with made-up data (DR_ISLAND_DEMO=1: no network, settings only for that run), so it can sit
 # next to your everyday Dr Island without touching it. Extra arguments are environment variables for the app,
@@ -35,7 +35,7 @@ touch "$STAMP"
 launch
 while true; do
   sleep 1
-  if [ -n "$(find Sources Resources -newer "$STAMP" -type f 2>/dev/null | head -1)" ]; then
+  if [ -n "$(find Sources Packaging -newer "$STAMP" -type f 2>/dev/null | head -1)" ]; then
     touch "$STAMP"
     echo "↻ $(date +%H:%M:%S) alteração detetada, a reconstruir…"
     launch

@@ -7,10 +7,12 @@ cd "$(dirname "$0")/.."
 INSTALL_DIR="${INSTALL_DIR:-/Applications}"
 APP="DrIsland.app"
 
-if ! xcode-select -p >/dev/null 2>&1; then
-    echo "Faltam as ferramentas de desenvolvimento da Apple. A abrir o instalador…"
-    xcode-select --install || true
-    echo "Quando a instalação terminar, volta a correr: scripts/install.sh"
+XCODE_DEV="/Applications/Xcode.app/Contents/Developer"
+if [[ -z "${DEVELOPER_DIR:-}" && -d "$XCODE_DEV" ]]; then
+    export DEVELOPER_DIR="$XCODE_DEV"
+fi
+if [[ ! -d "${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null || true)}/Toolchains" ]]; then
+    echo "Falta o Xcode completo (as Command Line Tools não chegam). Instala-o da App Store e volta a correr: scripts/install.sh"
     exit 1
 fi
 

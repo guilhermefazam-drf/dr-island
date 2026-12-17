@@ -8,12 +8,14 @@ xcuserdata/
 *.xcodeproj/
 DerivedData/
 
-# Artefactos gerados por scripts/bundle.sh e scripts/dmg.sh (publicar em Releases, não no repo)
+# Artefactos gerados por scripts/bundle.sh e scripts/dmg.sh (só os DMG de release/ são versionados)
 DrIsland.app/
 *.dmg
+!/release/*/*.dmg
 
-# Configuração local do Claude Code
-.claude/settings.local.json
-.superpowers
-.agents
-.claude
+# Só fazem sentido para desenvolvimento (agentes de IA, skills, planos e specs)
+.claude/
+.agents/
+.superpowers/
+skills-lock.json
+docs/superpowers/

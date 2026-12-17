@@ -1,0 +1,43 @@
+# Histórico de alterações
+
+*[← Índice das funcionalidades](../features.md)*
+
+## v1.0.0 (17/dez/2026)
+
+- Primeira versão distribuída como DMG (`release/<VERSION>/`, gerado por `scripts/dmg.sh`).
+- Sprint e gestão: story points, modelos de linha, página «Gestão» e tasks bloqueadas em destaque.
+- PRs ligados às tasks pela chave Jira no título; regra de aprovação com CodeRabbit e `2nd_review`.
+- Avisos do CodeRabbit e de reviews, ordenação das tasks do Jira e dos PRs, PRs numa só linha.
+- Documentação dividida por funcionalidade em `docs/features/`.
+- Código organizado em pastas por domínio e funcionalidade (sem mudanças de comportamento); `.claude/`, `.agents/` e `docs/superpowers/` deixaram de ser versionados.
+
+## Alterações anteriores
+
+- Briefing do dia anunciado na mini ilha (já não abre a ilha completa; `.briefing`).
+- Confetti em PR aprovado/merged + definição `alertConfetti` + botão de teste.
+- Regra de aprovação 2 humanos + CodeRabbit calculada no app.
+- Linhas "a rever" mostram "aprovaste" até a barra da equipa ser cumprida.
+- Correção dos avisos simulados que ficavam gravados.
+- Marca de dono (eu/iniciais) no fim da linha.
+- Origem nos avisos (GIT/JIRA/…).
+- Investigação de travamentos nas Definições sem causa encontrada: uma amostra de 40 s não apanhou nenhum travamento; o único "bloqueio" registado foi o Mac a dormir; o vigia só regista bloqueios >4 s. O possível agravante (recriação da vista a cada alteração de definições) foi corrigido, mas não está provado que fosse a causa.
+- Comentários do próprio utilizador já não geram aviso (PRs e Jira).
+- Mini ilha: alertas seguidos fundem-se (máx. 4 linhas) em vez de se substituírem.
+- Animação de nova sessão também no contorno da mini ilha; a mini ilha abre logo (0,15 s).
+- Nova definição `claudeUpdateAnimation` ("Ao atualizar o uso"); estava desligada nas definições do utilizador e foi ligada.
+- Bug de ecrãs: vista da ilha recriada a cada alteração de definições no ecrã com notch; corrigido com tolerância de 1 pt.
+
+## Alterações de 11/dez/2026
+
+- **Desempenho com a ilha fechada:**
+  - A música lê a cada 30 s com a ilha fechada (4 s aberta) e para com os ecrãs a dormir ou bloqueados; uma leitura igual à anterior já não redesenha a ilha; os AppleScripts ficam compilados em cache.
+  - O ecrã inteiro só é verificado nos 4 s depois de mudar de Space (antes, 5 vezes por segundo em cada ecrã, sempre).
+  - Relógios, barras de progresso, texto a deslizar e o pulso dos gráficos ficam em pausa com a ilha fechada.
+  - Com o Mac a dormir ou bloqueado, nenhuma fonte lê; ao voltar, todas leem 3 s depois. Testado com bloqueio simulado: 0 processos lançados em 75 s bloqueado, leitura do GitHub 3 s após desbloquear.
+  - O layout, o histórico de avisos e os atalhos deixaram de ser descodificados em cada render da ilha.
+  - O token do Claude fica em memória: cada leitura do uso já não lança `/usr/bin/security` (confirmado na app a correr).
+  - Os transcripts que crescem são lidos só na parte nova: o desta sessão (9 MB) passou de ~56 ms para ~1 ms por leitura (build de release, 100 KB novos).
+  - Medido na build de release, ilha fechada, sem música: CPU 0 % em repouso (média de 1,2 % num minuto), ~62–67 MB de memória, 1 lançamento do helper `perl` em 65 s (antes ~16).
+- **Avisos:** a mini ilha desce só no ecrã do rato; fica retida sobre apps em ecrã inteiro; «CI a correr» tem interruptor próprio, desligado. Com a ilha aberta, os avisos (Jira, GitHub) aparecem logo dentro dela em vez de esperarem que feche.
+- **Mensagens clicáveis** de configuração e erro (GitHub, Jira, Claude).
+- **Iterar na interface:** `scripts/dev.sh` e `Island/IslandPreviews.swift`. O hot reload com InjectionIII ficou de fora: precisa dos registos de build do Xcode e a app compila com `swift build`.
