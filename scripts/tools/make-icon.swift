@@ -1,5 +1,5 @@
-// Generates Resources/AppIcon.icns: a Doutor Finanças blue macOS tile with the notch island and a gauge.
-// Usage: swift scripts/make-icon.swift   (run once; bundle.sh copies the result into the app)
+// Generates Packaging/Resources/AppIcon.icns: a Doutor Finanças blue macOS tile with the notch island and a gauge.
+// Usage: swift scripts/tools/make-icon.swift   (run once; bundle.sh copies the result into the app)
 import AppKit
 
 func draw(size s: CGFloat) -> NSBitmapImageRep {
@@ -61,7 +61,7 @@ func draw(size s: CGFloat) -> NSBitmapImageRep {
 }
 
 let fm = FileManager.default
-let iconset = "Resources/AppIcon.iconset"
+let iconset = "Packaging/Resources/AppIcon.iconset"
 try? fm.removeItem(atPath: iconset)
 try fm.createDirectory(atPath: iconset, withIntermediateDirectories: true)
 let sizes: [(String, CGFloat)] = [("16x16", 16), ("16x16@2x", 32), ("32x32", 32), ("32x32@2x", 64), ("128x128", 128), ("128x128@2x", 256),
@@ -72,7 +72,7 @@ for (name, size) in sizes {
 }
 let task = Process()
 task.executableURL = URL(fileURLWithPath: "/usr/bin/iconutil")
-task.arguments = ["-c", "icns", iconset, "-o", "Resources/AppIcon.icns"]
+task.arguments = ["-c", "icns", iconset, "-o", "Packaging/Resources/AppIcon.icns"]
 try task.run(); task.waitUntilExit()
 try? fm.removeItem(atPath: iconset)
-print(task.terminationStatus == 0 ? "Resources/AppIcon.icns" : "iconutil failed")
+print(task.terminationStatus == 0 ? "Packaging/Resources/AppIcon.icns" : "iconutil failed")

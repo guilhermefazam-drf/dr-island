@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a release DrIsland.app and packs it into DrIsland-<version>.dmg with an Applications shortcut.
+# Builds a release DrIsland.app and packs it into release/<version>/DrIsland-<version>.dmg.
 # Without CODESIGN_IDENTITY the app is ad-hoc signed, so the first launch on another Mac needs right-click → Open.
 # Distribution: CODESIGN_IDENTITY="Developer ID Application: …" NOTARY_PROFILE=dr-island scripts/dmg.sh
 set -euo pipefail
@@ -7,10 +7,12 @@ cd "$(dirname "$0")/.."
 
 scripts/bundle.sh release
 VERSION="$(cat VERSION 2>/dev/null || echo 0.1.0)"
-DMG="DrIsland-$VERSION.dmg"
+RELEASE_DIR="release/$VERSION"
+DMG="$RELEASE_DIR/DrIsland-$VERSION.dmg"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
+mkdir -p "$RELEASE_DIR"
 cp -R DrIsland.app "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 rm -f "$DMG"

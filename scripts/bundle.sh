@@ -25,11 +25,11 @@ APP="${APP_OVERRIDE:-DrIsland.app}"
 VERSION="$(cat VERSION 2>/dev/null || echo 0.1.0)"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-[ -f Resources/AppIcon.icns ] && cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-[ -f Resources/DoutorFinancasLogo.svg ] && cp Resources/DoutorFinancasLogo.svg "$APP/Contents/Resources/DoutorFinancasLogo.svg"
-# System-wide Now Playing helper (loaded by /usr/bin/perl, see helper/nowplaying.c); the player works without it, minus browsers.
-clang -dynamiclib -framework CoreFoundation -o "$APP/Contents/Resources/libnowplaying.dylib" helper/nowplaying.c 2>/dev/null \
-  && cp helper/nowplaying.pl "$APP/Contents/Resources/nowplaying.pl" || echo "warning: Now Playing helper not built" >&2
+[ -f Packaging/Resources/AppIcon.icns ] && cp Packaging/Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+[ -f Packaging/Resources/DoutorFinancasLogo.svg ] && cp Packaging/Resources/DoutorFinancasLogo.svg "$APP/Contents/Resources/DoutorFinancasLogo.svg"
+# System-wide Now Playing helper (loaded by /usr/bin/perl, see Packaging/NowPlayingHelper/nowplaying.c); the player works without it, minus browsers.
+clang -dynamiclib -framework CoreFoundation -o "$APP/Contents/Resources/libnowplaying.dylib" Packaging/NowPlayingHelper/nowplaying.c 2>/dev/null \
+  && cp Packaging/NowPlayingHelper/nowplaying.pl "$APP/Contents/Resources/nowplaying.pl" || echo "warning: Now Playing helper not built" >&2
 cp "$BIN" "$APP/Contents/MacOS/DrIsland"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -60,7 +60,7 @@ else
   for lib in "$APP"/Contents/Resources/*.dylib; do
     [ -e "$lib" ] && codesign --force --timestamp --sign "$IDENTITY" "$lib"
   done
-  codesign --force --options runtime --timestamp --entitlements scripts/DrIsland.entitlements --sign "$IDENTITY" "$APP"
+  codesign --force --options runtime --timestamp --entitlements Packaging/DrIsland.entitlements --sign "$IDENTITY" "$APP"
   codesign --verify --deep --strict "$APP" && echo "Signed with: $IDENTITY"
 fi
 echo "Built $APP"
