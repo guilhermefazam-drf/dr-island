@@ -218,7 +218,7 @@ struct IslandView: View {
     private func prRows(for list: PRList) -> [PRRow] {
         if list == .review && !includeReviews { return [] }
         let all = list == .authored ? prStore.snapshot.authored : prStore.snapshot.reviewRequested
-        let items = all
+        let items = PullRequestOrder.mergeLast(all)
         if !items.isEmpty {
             let expanded = list == .authored ? state.showAllPRs : state.showAllReviews
             let limit = expanded ? IslandLayout.expandedRowLimit : IslandLayout.maxPullRequestRows
