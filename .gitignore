@@ -8,10 +8,9 @@ xcuserdata/
 *.xcodeproj/
 DerivedData/
 
-# Artefactos gerados por scripts/bundle.sh e scripts/dmg.sh (só os DMG de release/ são versionados)
+# Artefactos gerados por scripts/bundle.sh e scripts/dmg.sh (os DMG publicam-se nas Releases do GitHub, não no repo)
 DrIsland.app/
 *.dmg
-!/release/*/*.dmg
 
 # Só fazem sentido para desenvolvimento (agentes de IA, skills, planos e specs)
 .claude/

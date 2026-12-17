@@ -40,7 +40,7 @@ O [índice da documentação detalhada](docs/features.md) liga às páginas por 
 
 ## Instalar
 
-Podes [descarregar o DMG da versão 1.0.0](https://github.com/guilhermefazam-drf/dr-island/raw/refs/heads/main/release/1.0.0/DrIsland-1.0.0.dmg) (se o repositório for privado, precisas de ter a sessão iniciada no GitHub) ou compilar a app a partir do código.
+Podes descarregar o DMG da versão mais recente na página de [Releases](https://github.com/guilhermefazam-drf/dr-island/releases/latest) (se o repositório for privado, precisas de ter a sessão iniciada no GitHub) ou compilar a app a partir do código.
 
 O DMG é ad-hoc assinado e não está notarizado. Na primeira abertura noutro Mac, clica com o botão direito na app e escolhe **Abrir**.
 
