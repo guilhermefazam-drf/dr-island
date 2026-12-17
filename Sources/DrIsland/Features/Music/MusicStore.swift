@@ -108,7 +108,7 @@ final class MusicStore {
     // MARK: System Now Playing (browsers and everything else)
 
     /// Since macOS 15.4 the system's Now Playing only answers Apple-signed processes, so the helper library runs
-    /// inside /usr/bin/perl (see helper/nowplaying.c). Without the helper (a plain `swift run`) this source is just absent.
+    /// inside /usr/bin/perl (see Packaging/NowPlayingHelper/nowplaying.c). Without the helper (a plain `swift run`) this source is just absent.
     private static var helperPaths: (library: String, script: String)? {
         guard let dir = Bundle.main.resourceURL else { return nil }
         let library = dir.appendingPathComponent("libnowplaying.dylib").path, script = dir.appendingPathComponent("nowplaying.pl").path
