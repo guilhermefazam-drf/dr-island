@@ -205,3 +205,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter Spr
 - **Iterar na interface:** `scripts/dev.sh` corre uma cópia de desenvolvimento (`.build/DrIsland-dev.app`, dados demo) e reconstrói-a e relança-a a cada alteração em `Sources/` ou `Packaging/`; aceita variáveis da app (`scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`) e `--real` para dados reais. Em alternativa, abre o `Package.swift` no Xcode: `Sources/DrIsland/Island/IslandPreviews.swift` tem previews da ilha aberta e fechada com dados demo.
 - **Imagens da documentação:** `scripts/screenshots.sh` faz a build, abre a app em modo demo em cada configuração (estilos, temas, cada tipo de aviso, Gestão), corta e guarda os PNG em `docs/images/`. Corre-o depois de mudar a interface.
 - A organização das pastas e as convenções (um tipo por ficheiro, pastas por domínio e por funcionalidade) estão no [CLAUDE.md](CLAUDE.md). Ao mudar comportamento, atualiza a página respetiva em [docs/features/](docs/features.md).
+
+## Licença
+
+[MIT](LICENSE).

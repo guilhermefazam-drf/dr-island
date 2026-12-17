@@ -6,6 +6,7 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ### Alterado
 - Código formatado com `swift-format` (configuração em `.swift-format`).
+- Licença MIT (`LICENSE`).
 
 ## [1.0.0] — 2026-12-17
 
