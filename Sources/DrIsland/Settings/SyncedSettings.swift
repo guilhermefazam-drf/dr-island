@@ -1,12 +1,13 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 /// Which preferences travel to the gist, and how they are read from and written to UserDefaults.
 /// Left out: secrets (the Jira token is only in the Keychain), what belongs to this Mac (the `gh` path, screens,
 /// notch fine-tuning), the sync's own bookkeeping, and data or running state (history, usage, a running timer).
 enum SyncedSettings {
     static let excluded: Set<String> = [
-        SettingsKey.githubGhPath, SettingsKey.disabledScreens, SettingsKey.targetScreen, SettingsKey.showOnAllScreens, SettingsKey.alertPeekAllScreens,
+        SettingsKey.githubGhPath, SettingsKey.disabledScreens, SettingsKey.targetScreen, SettingsKey.showOnAllScreens,
+        SettingsKey.alertPeekAllScreens,
         SettingsKey.notchWidthAdjust, SettingsKey.notchHeightAdjust, SettingsKey.usageCalibrationLimit,
         SettingsKey.alertHistory, SettingsKey.historySyncMode, SettingsKey.historyClearedAt,
         SettingsKey.historyGistID, SettingsKey.historyGistLogin,
@@ -32,8 +33,9 @@ enum SyncedSettings {
 
     static func backup(_ defaults: UserDefaults = .standard) -> SettingsBackup {
         let changed = defaults.double(forKey: SettingsKey.settingsChangedAt)
-        return SettingsBackup(updatedAt: Date(timeIntervalSince1970: changed), device: Host.current().localizedName ?? "Mac",
-                              values: values(defaults))
+        return SettingsBackup(
+            updatedAt: Date(timeIntervalSince1970: changed), device: Host.current().localizedName ?? "Mac",
+            values: values(defaults))
     }
 
     static func apply(_ values: [String: SettingValue], _ defaults: UserDefaults = .standard) {
@@ -56,7 +58,7 @@ enum SyncedSettings {
             case "d", "f": return .double(number.doubleValue)
             default: return .int(number.intValue)
             }
-        default: return nil   // arrays, data and dictionaries are not used by the synced preferences
+        default: return nil  // arrays, data and dictionaries are not used by the synced preferences
         }
     }
 }

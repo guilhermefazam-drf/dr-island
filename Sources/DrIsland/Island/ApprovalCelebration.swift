@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Someone approved one of the user's PRs, drawn over the mini island: a green comet laps its outline, the border lights
 /// up as it closes, and a round avatar with the approver's initials (one per approver, up to three) slides out from
@@ -53,8 +53,9 @@ struct ApprovalCelebration: View {
 
     @ViewBuilder private func comet(_ t: Double) -> some View {
         let green = Color(palette.green)
-        let outline = IslandShape(widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-                                  collapsedRadius: 10, expandedRadius: 18, outlineOnly: true)
+        let outline = IslandShape(
+            widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
+            collapsedRadius: 10, expandedRadius: 18, outlineOnly: true)
         // The head goes round in the first ~1 s, the tail leaves a little later (lap runs to 1.3).
         let lap = Self.lap(t)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
@@ -80,10 +81,10 @@ struct ApprovalCelebration: View {
     // MARK: Sparks
 
     private struct Spark {
-        let birth: Double       // in `t`
-        let angle: Double       // spread around the outward direction, radians
-        let speed: CGFloat      // pt per second
-        let life: Double        // seconds
+        let birth: Double  // in `t`
+        let angle: Double  // spread around the outward direction, radians
+        let speed: CGFloat  // pt per second
+        let life: Double  // seconds
         let colorIndex: Int
         let width: CGFloat
     }
@@ -96,12 +97,14 @@ struct ApprovalCelebration: View {
             return x - x.rounded(.down)
         }
         let trail = (0..<120).map { i in
-            Spark(birth: 0.02 + 0.235 * Double(i) / 120, angle: (noise(i, 1) - 0.5) * 2.2, speed: 40 + 90 * CGFloat(noise(i, 2)),
-                  life: 0.14 + 0.24 * noise(i, 3), colorIndex: Int(noise(i, 4) * 10), width: 1 + CGFloat(noise(i, 5)))
+            Spark(
+                birth: 0.02 + 0.235 * Double(i) / 120, angle: (noise(i, 1) - 0.5) * 2.2, speed: 40 + 90 * CGFloat(noise(i, 2)),
+                life: 0.14 + 0.24 * noise(i, 3), colorIndex: Int(noise(i, 4) * 10), width: 1 + CGFloat(noise(i, 5)))
         }
         let burst = (0..<18).map { i in
-            Spark(birth: 0.255 + 0.01 * noise(i, 6), angle: (noise(i, 7) - 0.5) * 3.4, speed: 60 + 80 * CGFloat(noise(i, 8)),
-                  life: 0.3 + 0.25 * noise(i, 9), colorIndex: Int(noise(i, 10) * 10), width: 1.2 + CGFloat(noise(i, 11)))
+            Spark(
+                birth: 0.255 + 0.01 * noise(i, 6), angle: (noise(i, 7) - 0.5) * 3.4, speed: 60 + 80 * CGFloat(noise(i, 8)),
+                life: 0.3 + 0.25 * noise(i, 9), colorIndex: Int(noise(i, 10) * 10), width: 1.2 + CGFloat(noise(i, 11)))
         }
         return trail + burst
     }()
@@ -109,12 +112,14 @@ struct ApprovalCelebration: View {
     /// Sparks thrown off the comet's head: each leaves outwards from where the head was when it was born, slows, drops
     /// a little and burns out as a short streak.
     private func sparks(_ t: Double) -> some View {
-        let margin: CGFloat = 40   // room for sparks that fly past the island's edge
+        let margin: CGFloat = 40  // room for sparks that fly past the island's edge
         let green = palette.green, amber = palette.amber
         return Canvas { context, size in
             let rect = CGRect(x: margin, y: 0, width: size.width - 2 * margin, height: size.height - margin)
-            let path = IslandShape(widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
-                                   collapsedRadius: 10, expandedRadius: 18, outlineOnly: true).path(in: rect)
+            let path = IslandShape(
+                widthProgress: 1, heightProgress: 1, notchWidth: notchWidth, notchHeight: notchHeight,
+                collapsedRadius: 10, expandedRadius: 18, outlineOnly: true
+            ).path(in: rect)
             let centre = CGPoint(x: rect.midX, y: rect.minY + notchHeight / 2)
             func point(at f: CGFloat) -> CGPoint? {
                 let f = min(max(f, 0.001), 1)
@@ -128,7 +133,7 @@ struct ApprovalCelebration: View {
                 let len = max(1, hypot(out.dx, out.dy)); out = CGVector(dx: out.dx / len, dy: out.dy / len)
                 let base = atan2(out.dy, out.dx) + spark.angle
                 let k = CGFloat(age)
-                let fade0 = 1 - age / spark.life   // the streak shortens as it burns out
+                let fade0 = 1 - age / spark.life  // the streak shortens as it burns out
                 // Drag: travel eases off; gravity pulls down.
                 let travel = spark.speed * k * (1 - 0.6 * k / CGFloat(spark.life))
                 let head = CGPoint(x: origin.x + cos(base) * travel, y: origin.y + sin(base) * travel + 70 * k * k)
@@ -157,7 +162,7 @@ struct ApprovalCelebration: View {
                 let local = max(0, min(1, (t - 0.34 - Double(index) * 0.05) / 0.16))
                 let out = Self.backOut(local)
                 avatar(text)
-                    .offset(x: -(Self.avatar + gap) * (1 - out))   // starts tucked behind the island's edge
+                    .offset(x: -(Self.avatar + gap) * (1 - out))  // starts tucked behind the island's edge
                     .scaleEffect(0.6 + 0.4 * CGFloat(min(1, local * 1.5)))
                     .opacity(min(1, local * 2) * min(1, (1 - t) * 6))
                     .zIndex(Double(-index))

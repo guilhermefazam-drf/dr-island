@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A PR's review state as an icon with its tooltip.
 struct ReviewIcon: View {
@@ -13,7 +13,8 @@ struct ReviewIcon: View {
         } else {
             switch pr.review {
             case .approved: Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(palette.green)).islandTip("Aprovado")
-            case .changesRequested: Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(Color(palette.amber)).islandTip("Alterações pedidas")
+            case .changesRequested:
+                Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(Color(palette.amber)).islandTip("Alterações pedidas")
             case .reviewRequired: Image(systemName: "eye").foregroundStyle(Color(palette.neutral)).islandTip("Aguarda review")
             case .none: EmptyView()
             }

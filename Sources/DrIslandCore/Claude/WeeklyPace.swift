@@ -33,8 +33,10 @@ public enum WeeklyPace {
 
     /// Workdays (fractional) earned so far in the 7-day window ending at `resetsAt`: finished workdays count
     /// fully, today counts by how much of its working time has passed. 0…5.
-    public static func elapsedWorkdays(resetsAt: Date, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
-                                       calendar: Calendar = .current) -> Double {
+    public static func elapsedWorkdays(
+        resetsAt: Date, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
+        calendar: Calendar = .current
+    ) -> Double {
         guard let windowStart = calendar.date(byAdding: .day, value: -7, to: resetsAt) else { return Double(workdays) }
         var day = calendar.startOfDay(for: windowStart)
         let today = calendar.startOfDay(for: now)
@@ -51,16 +53,21 @@ public enum WeeklyPace {
 
     /// The share of the week (0…1) that may be used by `now`; never below one working hour's share, so the
     /// start of the week (before the start time or on a weekend) does not divide by zero.
-    public static func allowance(resetsAt: Date, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
-                                 calendar: Calendar = .current) -> Double {
+    public static func allowance(
+        resetsAt: Date, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
+        calendar: Calendar = .current
+    ) -> Double {
         let floor = 1 / (Double(workdays) * Double(workMinutes) / 60)
-        return max(elapsedWorkdays(resetsAt: resetsAt, now: now, workStartMinute: workStartMinute, calendar: calendar) / Double(workdays), floor)
+        return max(
+            elapsedWorkdays(resetsAt: resetsAt, now: now, workStartMinute: workStartMinute, calendar: calendar) / Double(workdays), floor)
     }
 
     /// Weekly usage measured against the allowance so far, for colouring with the same amber/red limits as the session.
     /// Without a reset date there is no window to split, so it falls back to the plain weekly fraction.
-    public static func fraction(weekly: Double, resetsAt: Date?, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
-                                calendar: Calendar = .current) -> Double {
+    public static func fraction(
+        weekly: Double, resetsAt: Date?, now: Date = Date(), workStartMinute: Int = defaultWorkStartMinute,
+        calendar: Calendar = .current
+    ) -> Double {
         guard let resetsAt else { return weekly }
         return weekly / allowance(resetsAt: resetsAt, now: now, workStartMinute: workStartMinute, calendar: calendar)
     }

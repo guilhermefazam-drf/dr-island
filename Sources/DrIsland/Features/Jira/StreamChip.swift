@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One stream (Jira board) the manager can look at, as a tab of the strip on top of the «Gestão» page.
 struct StreamChip: View {

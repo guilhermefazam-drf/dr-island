@@ -1,5 +1,5 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 /// Reads Claude Code transcripts from `~/.claude/projects` (read-only) and groups them into 5h session blocks.
 /// Parsed entries are cached per file (path + modification date + size), so repeated scans only re-read the

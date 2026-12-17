@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 /// Title and current value on one line, the slider under them.
 struct SliderRow: View {

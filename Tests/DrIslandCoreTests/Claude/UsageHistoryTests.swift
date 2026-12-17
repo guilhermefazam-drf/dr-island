@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct UsageHistoryTests {
@@ -16,8 +17,9 @@ import Testing
     @Test func newDayAppendsAndOldDaysAreTrimmed() {
         var list: [DayUsage] = []
         for offset in 0..<70 {
-            list = UsageHistory.recording(session: 0.5, weekly: nil, into: list,
-                                          now: calendar.date(byAdding: .day, value: offset, to: date(1))!, calendar: calendar)
+            list = UsageHistory.recording(
+                session: 0.5, weekly: nil, into: list,
+                now: calendar.date(byAdding: .day, value: offset, to: date(1))!, calendar: calendar)
         }
         #expect(list.count == UsageHistory.keepDays)
         #expect(list.last?.day == "2026-12-09")

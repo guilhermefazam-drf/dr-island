@@ -15,8 +15,10 @@ public enum TabChoice {
 
     /// Opening the island moves to the other tab when the current one has no items and the other has some, or when
     /// the other has unseen changes and the current one has none. Item counts default to "both have items".
-    public static func onOpen(current: TwoListTab, firstUnseen: Int, secondUnseen: Int,
-                              firstItems: Int = 1, secondItems: Int = 1) -> TwoListTab {
+    public static func onOpen(
+        current: TwoListTab, firstUnseen: Int, secondUnseen: Int,
+        firstItems: Int = 1, secondItems: Int = 1
+    ) -> TwoListTab {
         let other: TwoListTab = current == .first ? .second : .first
         let (mineItems, otherItems) = current == .first ? (firstItems, secondItems) : (secondItems, firstItems)
         if mineItems == 0 && otherItems > 0 { return other }

@@ -5,10 +5,15 @@ public enum ModelFamily: String, CaseIterable, Codable, Sendable {
 
     public init(model: String) {
         let name = model.lowercased()
-        if name.contains("opus") { self = .opus }
-        else if name.contains("sonnet") { self = .sonnet }
-        else if name.contains("haiku") { self = .haiku }
-        else { self = .other }
+        if name.contains("opus") {
+            self = .opus
+        } else if name.contains("sonnet") {
+            self = .sonnet
+        } else if name.contains("haiku") {
+            self = .haiku
+        } else {
+            self = .other
+        }
     }
 
     public var title: String {
@@ -41,7 +46,9 @@ public struct PriceTable: Codable, Equatable, Sendable {
 
     public init(prices: [ModelFamily: ModelPrice]) { self.prices = prices }
 
-    public func price(for family: ModelFamily) -> ModelPrice { prices[family] ?? Self.standard.prices[family] ?? ModelPrice(input: 3, output: 15) }
+    public func price(for family: ModelFamily) -> ModelPrice {
+        prices[family] ?? Self.standard.prices[family] ?? ModelPrice(input: 3, output: 15)
+    }
 
     public static func decode(_ json: String?) -> PriceTable {
         json?.data(using: .utf8).flatMap { try? JSONDecoder().decode(PriceTable.self, from: $0) } ?? .standard
@@ -54,7 +61,7 @@ public struct PriceTable: Codable, Equatable, Sendable {
 
 public struct CostSummary: Equatable, Sendable {
     public struct Line: Equatable, Sendable {
-        public var tokens = 0       // input + output + cache writes (cache reads left out: they are very cheap and huge)
+        public var tokens = 0  // input + output + cache writes (cache reads left out: they are very cheap and huge)
         public var cacheReadTokens = 0
         public var cost = 0.0
 
@@ -81,8 +88,9 @@ public enum UsageCost {
         for entry in entries where entry.timestamp >= cutoff && seen.insert(entry.key).inserted {
             let family = ModelFamily(model: entry.model)
             let price = prices.price(for: family)
-            let cost = (Double(entry.input) * price.input + Double(entry.output) * price.output
-                        + Double(entry.cacheWrite) * price.input * 1.25 + Double(entry.cacheRead) * price.input * 0.1) / 1_000_000
+            let cost =
+                (Double(entry.input) * price.input + Double(entry.output) * price.output
+                    + Double(entry.cacheWrite) * price.input * 1.25 + Double(entry.cacheRead) * price.input * 0.1) / 1_000_000
             summary.total.tokens += entry.tokens
             summary.total.cacheReadTokens += entry.cacheRead
             summary.total.cost += cost
@@ -101,7 +109,8 @@ public enum UsageCost {
     /// "1,2 M", "340 mil", "850".
     public static func compactTokens(_ tokens: Int) -> String {
         switch tokens {
-        case 1_000_000...: return (Double(tokens) / 1_000_000).formatted(.number.precision(.fractionLength(1)).grouping(.never).locale(portuguese)) + " M"
+        case 1_000_000...:
+            return (Double(tokens) / 1_000_000).formatted(.number.precision(.fractionLength(1)).grouping(.never).locale(portuguese)) + " M"
         case 1_000...: return "\(Int((Double(tokens) / 1000).rounded())) mil"
         default: return "\(tokens)"
         }

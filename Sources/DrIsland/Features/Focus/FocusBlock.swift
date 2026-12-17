@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The focus timer on one line: tile, phase and rounds, the time left and the controls.
 struct FocusBlock: View {
@@ -41,10 +41,15 @@ struct FocusBlock: View {
                 }
                 Spacer(minLength: 6)
                 Text(Duration.seconds(remaining), format: .time(pattern: .minuteSecond))
-                    .font(.system(size: CGFloat(metrics.titleSize) * (metrics.rowHasMeta ? 1.4 : 1.1), weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(
+                        .system(size: CGFloat(metrics.titleSize) * (metrics.rowHasMeta ? 1.4 : 1.1), weight: .semibold, design: .rounded)
+                            .monospacedDigit()
+                    )
                     .foregroundStyle(Color(palette.text))
-                CircleButton(symbol: timer.isRunning ? "pause.fill" : "play.fill", size: button, filled: true,
-                             help: timer.isRunning ? "Pausar" : "Começar") { store.toggle() }
+                CircleButton(
+                    symbol: timer.isRunning ? "pause.fill" : "play.fill", size: button, filled: true,
+                    help: timer.isRunning ? "Pausar" : "Começar"
+                ) { store.toggle() }
                 CircleButton(symbol: "forward.end.fill", size: button * 0.85, help: "Saltar para a fase seguinte") { store.skip() }
                 CircleButton(symbol: "arrow.counterclockwise", size: button * 0.85, help: "Recomeçar") { store.reset() }
             }

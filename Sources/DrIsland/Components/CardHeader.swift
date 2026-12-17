@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A card's title row: a tile in the block's source colour, the title, an optional count and an accessory at the
 /// right end (tabs, the sprint bar, «ver tudo», «reinicia em…»).

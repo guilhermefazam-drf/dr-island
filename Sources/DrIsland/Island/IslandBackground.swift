@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The expanded island's fill: the theme's base (flat or a top-to-bottom gradient), Aurora's two soft glows and,
 /// when the collar differs from the base (Claro), a band of that colour under the physical notch so the island
@@ -29,8 +29,10 @@ struct IslandBackground: View {
         GeometryReader { geo in
             let radius = max(geo.size.width, 1) * 0.55
             ZStack {
-                RadialGradient(colors: [Color(ThemeColor(0x7A5CFF, alpha: 0.28)), .clear], center: .topLeading, startRadius: 0, endRadius: radius)
-                RadialGradient(colors: [Color(ThemeColor(0x00BEC8, alpha: 0.20)), .clear], center: .topTrailing, startRadius: 0, endRadius: radius)
+                RadialGradient(
+                    colors: [Color(ThemeColor(0x7A5CFF, alpha: 0.28)), .clear], center: .topLeading, startRadius: 0, endRadius: radius)
+                RadialGradient(
+                    colors: [Color(ThemeColor(0x00BEC8, alpha: 0.20)), .clear], center: .topTrailing, startRadius: 0, endRadius: radius)
             }
         }
         .allowsHitTesting(false)

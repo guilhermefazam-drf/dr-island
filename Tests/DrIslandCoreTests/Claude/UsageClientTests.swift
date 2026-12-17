@@ -1,5 +1,6 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 /// Answers every request with a fixed status and body, so the client is exercised without touching the real API.
@@ -14,7 +15,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let token = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: "") ?? ""
-        let response = HTTPURLResponse(url: request.url!, statusCode: Self.statusByToken[token] ?? Self.status, httpVersion: nil, headerFields: Self.headers)!
+        let response = HTTPURLResponse(
+            url: request.url!, statusCode: Self.statusByToken[token] ?? Self.status, httpVersion: nil, headerFields: Self.headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Self.body)
         client?.urlProtocolDidFinishLoading(self)
@@ -31,14 +33,23 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 
     @Test func fixedSuccessResponse() async throws {
         StubURLProtocol.status = 200
-        StubURLProtocol.body = Data(#"{"five_hour":{"utilization":46.0,"resets_at":"2026-10-17T14:50:00+00:00"},"seven_day":{"utilization":57.0,"resets_at":null}}"#.utf8)
+        StubURLProtocol.body = Data(
+            #"{"five_hour":{"utilization":46.0,"resets_at":"2026-10-17T14:50:00+00:00"},"seven_day":{"utilization":57.0,"resets_at":null}}"#
+                .utf8)
         let usage = try await client().fetch()
         #expect(usage.session?.utilization == 46.0)
         #expect(usage.weekly?.utilization == 57.0)
     }
 
     @Test func refusedCachedTokenIsReadAgainOnceThenDropped() async throws {
-        final class Count: @unchecked Sendable { let lock = NSLock(); var n = 0; func bump() -> Int { lock.withLock { n += 1; return n } } }
+        final class Count: @unchecked Sendable {
+            let lock = NSLock(); var n = 0;
+            func bump() -> Int {
+                lock.withLock {
+                    n += 1; return n
+                }
+            }
+        }
         let reads = Count()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]
@@ -51,10 +62,10 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(reads.n == 1)
         StubURLProtocol.status = 401
         await #expect(throws: UsageError.unauthorized) { try await client.fetch() }
-        #expect(reads.n == 2)   // the cached token was refused, so it was read again and retried once
+        #expect(reads.n == 2)  // the cached token was refused, so it was read again and retried once
         StubURLProtocol.status = 200
         _ = try await client.fetch()
-        #expect(reads.n == 3)   // the refused token was not kept
+        #expect(reads.n == 3)  // the refused token was not kept
     }
 
     @Test func fixedRateLimit() async {
@@ -68,8 +79,14 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     /// The endpoint limits each access token: once Claude Code has refreshed its token (as it does when a session
     /// starts), a 429 on the cached one is retried at once with the new token from the keychain.
     @Test func rateLimitedCachedTokenIsSwappedForARefreshedOne() async throws {
-        final class Keychain: @unchecked Sendable { let lock = NSLock(); var value = "old"; var reads = 0
-            func read() -> String { lock.withLock { reads += 1; return value } } }
+        final class Keychain: @unchecked Sendable {
+            let lock = NSLock(); var value = "old"; var reads = 0
+            func read() -> String {
+                lock.withLock {
+                    reads += 1; return value
+                }
+            }
+        }
         let keychain = Keychain()
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StubURLProtocol.self]

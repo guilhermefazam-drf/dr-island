@@ -15,7 +15,8 @@ public enum QuietHours {
     /// (The file needs Full Disk Access; without it the caller simply never sees Focus as active.)
     public static func focusIsActive(assertionsJSON: Data) -> Bool {
         guard let root = try? JSONSerialization.jsonObject(with: assertionsJSON) as? [String: Any],
-              let entries = root["data"] as? [[String: Any]] else { return false }
+            let entries = root["data"] as? [[String: Any]]
+        else { return false }
         return entries.contains { ($0["storeAssertionRecords"] as? [Any])?.isEmpty == false }
     }
 }

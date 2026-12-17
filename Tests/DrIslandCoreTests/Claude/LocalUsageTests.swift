@@ -1,5 +1,6 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct LocalUsageTests {
@@ -21,9 +22,10 @@ import Foundation
     }
 
     @Test func parsesAssistantLine() {
-        let line = #"{"type":"assistant","timestamp":"2026-10-17T10:00:00.000Z","requestId":"req_1","message":{"id":"msg_A","content":[{"type":"text","text":"has \"usage\":{ inside"}],"usage":{"input_tokens":2,"cache_creation_input_tokens":100,"cache_read_input_tokens":5000,"output_tokens":10,"iterations":[{"input_tokens":2,"output_tokens":10}]}}}"#
+        let line =
+            #"{"type":"assistant","timestamp":"2026-10-17T10:00:00.000Z","requestId":"req_1","message":{"id":"msg_A","content":[{"type":"text","text":"has \"usage\":{ inside"}],"usage":{"input_tokens":2,"cache_creation_input_tokens":100,"cache_read_input_tokens":5000,"output_tokens":10,"iterations":[{"input_tokens":2,"output_tokens":10}]}}}"#
         let entry = LogLineParser.parse(line: Data(line.utf8))
-        #expect(entry?.tokens == 112)               // input + output + cache creation, not cache reads
+        #expect(entry?.tokens == 112)  // input + output + cache creation, not cache reads
         #expect(entry?.key == "msg_A|req_1")
     }
 
@@ -32,7 +34,7 @@ import Foundation
             #"{"type":"assistant","timestamp":"2026-10-17T10:00:00Z","requestId":"r","message":{"id":"msg_\#(id)","usage":{"input_tokens":1,"output_tokens":1}}}"#
         }
         let since = Date(timeIntervalSince1970: 0)
-        let written = line("A") + "\n" + line("B") + "\n" + String(line("C").prefix(30))   // C is still being written
+        let written = line("A") + "\n" + line("B") + "\n" + String(line("C").prefix(30))  // C is still being written
         let first = LogLineParser.parseCompleteLines(Data(written.utf8), since: since)
         #expect(first.entries.map(\.key) == ["msg_A|r", "msg_B|r"])
         #expect(first.consumed == (line("A") + "\n" + line("B") + "\n").utf8.count)
@@ -49,8 +51,10 @@ import Foundation
     }
 
     @Test func fileParsingHonoursCutoff() {
-        let old = #"{"timestamp":"2026-01-01T00:00:00Z","requestId":"r0","message":{"id":"msg_0","usage":{"input_tokens":5,"output_tokens":5}}}"#
-        let new = #"{"timestamp":"2026-10-17T00:00:00Z","requestId":"r1","message":{"id":"msg_1","usage":{"input_tokens":5,"output_tokens":5}}}"#
+        let old =
+            #"{"timestamp":"2026-01-01T00:00:00Z","requestId":"r0","message":{"id":"msg_0","usage":{"input_tokens":5,"output_tokens":5}}}"#
+        let new =
+            #"{"timestamp":"2026-10-17T00:00:00Z","requestId":"r1","message":{"id":"msg_1","usage":{"input_tokens":5,"output_tokens":5}}}"#
         let data = Data((old + "\n" + new + "\nnot json\n").utf8)
         let entries = LogLineParser.parse(file: data, since: date("2026-06-01T00:00:00Z"))
         #expect(entries.map(\.key) == ["msg_1|r1"])
@@ -59,9 +63,9 @@ import Foundation
     @Test func blocksDedupeAndSplitBy5Hours() {
         let e = { (iso: String, tokens: Int, key: String) in LogEntry(timestamp: self.date(iso), tokens: tokens, key: key) }
         let blocks = LocalUsageEstimator.blocks(from: [
-            e("2026-10-17T10:20:00Z", 100, "a"), e("2026-10-17T10:20:00Z", 100, "a"),   // duplicate
+            e("2026-10-17T10:20:00Z", 100, "a"), e("2026-10-17T10:20:00Z", 100, "a"),  // duplicate
             e("2026-10-17T12:00:00Z", 50, "b"),
-            e("2026-10-17T15:30:00Z", 70, "c"),                                          // after 10:00 + 5h
+            e("2026-10-17T15:30:00Z", 70, "c"),  // after 10:00 + 5h
         ])
         #expect(blocks.count == 2)
         #expect(blocks[0].tokens == 150)
@@ -71,8 +75,12 @@ import Foundation
 
     @Test func estimateUsesHistoryThenCalibrationThenManual() {
         let blocks = [
-            UsageBlock(start: date("2026-10-16T10:00:00Z"), end: date("2026-10-16T15:00:00Z"), tokens: 1000, lastActivity: date("2026-10-16T14:00:00Z")),
-            UsageBlock(start: date("2026-10-17T10:00:00Z"), end: date("2026-10-17T15:00:00Z"), tokens: 250, lastActivity: date("2026-10-17T11:00:00Z")),
+            UsageBlock(
+                start: date("2026-10-16T10:00:00Z"), end: date("2026-10-16T15:00:00Z"), tokens: 1000,
+                lastActivity: date("2026-10-16T14:00:00Z")),
+            UsageBlock(
+                start: date("2026-10-17T10:00:00Z"), end: date("2026-10-17T15:00:00Z"), tokens: 250,
+                lastActivity: date("2026-10-17T11:00:00Z")),
         ]
         let now = date("2026-10-17T12:00:00Z")
         let history = LocalUsageEstimator.estimate(blocks: blocks, now: now)
@@ -84,7 +92,11 @@ import Foundation
     }
 
     @Test func noActiveBlockMeansZeroAndNoLimitMeansUnknown() {
-        let old = [UsageBlock(start: date("2026-10-10T10:00:00Z"), end: date("2026-10-10T15:00:00Z"), tokens: 800, lastActivity: date("2026-10-10T11:00:00Z"))]
+        let old = [
+            UsageBlock(
+                start: date("2026-10-10T10:00:00Z"), end: date("2026-10-10T15:00:00Z"), tokens: 800,
+                lastActivity: date("2026-10-10T11:00:00Z"))
+        ]
         let idle = LocalUsageEstimator.estimate(blocks: old, now: date("2026-10-17T12:00:00Z"))
         #expect(idle.sessionTokens == 0 && idle.fraction == 0 && idle.sessionResetsAt == nil)
         let none = LocalUsageEstimator.estimate(blocks: [], now: Date())

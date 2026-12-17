@@ -4,7 +4,7 @@ import Foundation
 /// so a change that happened while the app was closed is still noticed. Holds no secrets.
 public struct PRFingerprint: Codable, Equatable, Sendable {
     public var id: String
-    public var ref: String          // "#123"
+    public var ref: String  // "#123"
     public var role: PullRequest.Role
     public var ci: CIState
     public var review: ReviewState
@@ -42,7 +42,8 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
         title = pr.title
         authorInitials = Owner.label(name: pr.author, isMine: pr.isMine)
         ref = "#\(pr.number)"
-        role = pr.role; ci = pr.ci; review = pr.review; hasConflicts = pr.hasConflicts; commentCount = pr.commentCount; ownCommentCount = pr.ownCommentCount
+        role = pr.role; ci = pr.ci; review = pr.review; hasConflicts = pr.hasConflicts; commentCount = pr.commentCount;
+        ownCommentCount = pr.ownCommentCount
     }
 }
 
@@ -208,8 +209,12 @@ public enum PullRequestDiff {
                 continue
             }
             // Only other people's comments count: the user's own never raise the alert.
-            let newComment = pr.commentCount.flatMap { now in before.commentCount.map { was in
-                now - (pr.ownCommentCount ?? 0) > was - (before.ownCommentCount ?? 0) } } ?? false
+            let newComment =
+                pr.commentCount.flatMap { now in
+                    before.commentCount.map { was in
+                        now - (pr.ownCommentCount ?? 0) > was - (before.ownCommentCount ?? 0)
+                    }
+                } ?? false
 
             if pr.role == .reviewRequested, before.role == .reviewRequested {
                 if newComment { change(.newComment) }
@@ -232,7 +237,9 @@ public enum PullRequestDiff {
             let tally = pr.approvalTally
             let rabbitRejected = tally?.codeRabbitRejected == true && before.codeRabbitRejected == false
             let rabbitThreads = tally.map { $0.codeRabbitOpenThreads - (before.codeRabbitThreads ?? $0.codeRabbitOpenThreads) } ?? 0
-            if pr.review == .approved, before.review != .approved { change(.approved) }
+            if pr.review == .approved, before.review != .approved {
+                change(.approved)
+            }
             // Each new approving review (people, then CodeRabbit); when it also completes the bar, "PR aprovado" alone says it.
             else {
                 var added: [String] = []
@@ -245,15 +252,20 @@ public enum PullRequestDiff {
             }
             // CodeRabbit's own alert says it more precisely than the generic ones it would also raise.
             if pr.review == .changesRequested, before.review != .changesRequested, !rabbitRejected { change(.changesRequested) }
-            if rabbitRejected { change(.codeRabbit, title: "pediu alterações") }
-            else if rabbitThreads > 0 { change(.codeRabbit, title: rabbitThreads == 1 ? "deixou 1 comentário" : "deixou \(rabbitThreads) comentários") }
+            if rabbitRejected {
+                change(.codeRabbit, title: "pediu alterações")
+            } else if rabbitThreads > 0 {
+                change(.codeRabbit, title: rabbitThreads == 1 ? "deixou 1 comentário" : "deixou \(rabbitThreads) comentários")
+            }
             if newComment, rabbitThreads <= 0, !rabbitRejected { change(.newComment) }
             if pr.hasConflicts, !before.hasConflicts { change(.conflicts) }
         }
         for gone in old where !currentIDs.contains(gone.id) && !snapshot.unlistedOpenIDs.contains(gone.id) && gone.role != .mentioned {
             let merged = gone.role == .authored && snapshot.mergedIDs.contains(gone.id)
             // A merge carries the PR title; someone else's PR that left carries who opened it.
-            result.append(PRChange(prID: gone.id, ref: gone.ref, title: (merged ? gone.title : gone.authorInitials) ?? "", kind: merged ? .merged : .left))
+            result.append(
+                PRChange(
+                    prID: gone.id, ref: gone.ref, title: (merged ? gone.title : gone.authorInitials) ?? "", kind: merged ? .merged : .left))
         }
         return result
     }
@@ -262,9 +274,9 @@ public enum PullRequestDiff {
 /// What the user chose to silence: a single PR or a whole repository, for a while or for good.
 public struct PRMute: Codable, Equatable, Identifiable, Sendable {
     public var id: String { key }
-    public let key: String        // "pr:<url>" or "repo:<owner/name>"
+    public let key: String  // "pr:<url>" or "repo:<owner/name>"
     public let label: String
-    public let until: Date?       // nil = until removed
+    public let until: Date?  // nil = until removed
 
     public init(key: String, label: String, until: Date?) { self.key = key; self.label = label; self.until = until }
 
@@ -315,7 +327,9 @@ public struct JiraFingerprint: Codable, Equatable, Sendable {
 }
 
 public enum JiraDiff {
-    public static func fingerprints(of tasks: [JiraTask], me: String? = nil) -> [JiraFingerprint] { tasks.map { JiraFingerprint($0, me: me) } }
+    public static func fingerprints(of tasks: [JiraTask], me: String? = nil) -> [JiraFingerprint] {
+        tasks.map { JiraFingerprint($0, me: me) }
+    }
 
     /// `old == nil` is the first reading: it only becomes the baseline.
     public static func changes(from old: [JiraFingerprint]?, to tasks: [JiraTask], me: String? = nil) -> [PRChange] {
@@ -323,12 +337,16 @@ public enum JiraDiff {
         let previous = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         var result: [PRChange] = []
         for task in tasks {
-            func change(_ kind: PRChange.Kind, _ title: String) { result.append(PRChange(prID: "jira-" + task.key, ref: task.key, title: title, kind: kind)) }
+            func change(_ kind: PRChange.Kind, _ title: String) {
+                result.append(PRChange(prID: "jira-" + task.key, ref: task.key, title: title, kind: kind))
+            }
             guard let before = previous[task.key] else { change(.jiraNew, task.summary); continue }
             if task.status != before.status { change(.jiraStatus, task.status) }
             // Only other people's comments: the user's own never raise the alert.
             let mine = JiraFingerprint(task, me: me).ownCommentCount ?? 0
-            if let now = task.commentCount, let was = before.commentCount, now - mine > was - (before.ownCommentCount ?? 0) { change(.jiraComment, task.summary) }
+            if let now = task.commentCount, let was = before.commentCount, now - mine > was - (before.ownCommentCount ?? 0) {
+                change(.jiraComment, task.summary)
+            }
             if let now = task.approvers, let was = before.approvers, now != was { change(.jiraApprovers, now.joined(separator: ", ")) }
         }
         return result

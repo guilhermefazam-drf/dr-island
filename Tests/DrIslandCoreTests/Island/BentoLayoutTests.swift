@@ -1,4 +1,5 @@
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct BentoLayoutTests {
@@ -40,7 +41,10 @@ import Testing
         // twoColumns: [briefing, claude, focus, music, history, alerts] | [pullRequests, sprint, backlog, jira, timeline]
         #expect(BentoLayout.listColumns(.twoColumns) == [[.briefing, .history], [.pullRequests, .sprint, .backlog, .jira, .timeline]])
         // With three columns the alerts are a column card again, in the column the user put them.
-        #expect(BentoLayout.listColumns(.threeColumns) == [[.briefing, .history], [.pullRequests, .sprint, .backlog, .jira], [.timeline, .alerts]])
+        #expect(
+            BentoLayout.listColumns(.threeColumns) == [
+                [.briefing, .history], [.pullRequests, .sprint, .backlog, .jira], [.timeline, .alerts],
+            ])
     }
 
     @Test func numbersFollowTheUsersOrder() {
@@ -53,10 +57,16 @@ import Testing
 
     @Test func reorderingASubsetLeavesHiddenNumbersInPlace() {
         let order: [BentoLayout.KPI] = [.claude, .jira, .pullRequests, .sprint, .alerts, .focus]
-        let subset: [BentoLayout.KPI] = [.claude, .pullRequests, .sprint, .focus]   // two columns
+        let subset: [BentoLayout.KPI] = [.claude, .pullRequests, .sprint, .focus]  // two columns
         // Focus to the front: Jira and alerts keep their slots (1 and 4).
-        #expect(BentoLayout.reordering(order, subset: subset, moving: .focus, to: 0) == [.focus, .jira, .claude, .pullRequests, .alerts, .sprint])
-        #expect(BentoLayout.reordering(order, subset: subset, moving: .claude, to: 99) == [.pullRequests, .jira, .sprint, .focus, .alerts, .claude])
-        #expect(BentoLayout.reordering(order, subset: subset, moving: .jira, to: 0) == order)   // not in the subset
+        #expect(
+            BentoLayout.reordering(order, subset: subset, moving: .focus, to: 0) == [
+                .focus, .jira, .claude, .pullRequests, .alerts, .sprint,
+            ])
+        #expect(
+            BentoLayout.reordering(order, subset: subset, moving: .claude, to: 99) == [
+                .pullRequests, .jira, .sprint, .focus, .alerts, .claude,
+            ])
+        #expect(BentoLayout.reordering(order, subset: subset, moving: .jira, to: 0) == order)  // not in the subset
     }
 }

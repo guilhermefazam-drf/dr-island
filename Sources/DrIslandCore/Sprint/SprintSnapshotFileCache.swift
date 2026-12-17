@@ -13,7 +13,8 @@ public struct SprintSnapshotFileCache: SprintMetricsCache {
 
     /// `~/Library/Application Support/DrIsland/sprints`.
     public static func standard() -> SprintSnapshotFileCache {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        let base =
+            FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
         return SprintSnapshotFileCache(directory: base.appendingPathComponent("DrIsland/sprints", isDirectory: true))
     }

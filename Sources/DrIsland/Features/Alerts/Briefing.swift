@@ -1,5 +1,5 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 /// The state of the day briefing, kept in the defaults so the island, the settings and the controller agree.
 /// What it shows comes from `DayBriefing` over the alert history.
@@ -43,7 +43,8 @@ enum Briefing {
     /// relaunch or wake never runs it again until tomorrow.
     static func runDailyIfDue(refreshes: [Date], now: Date = Date()) -> String? {
         guard defaults.bool(forKey: SettingsKey.briefingAuto),
-              DayBriefing.isDailyDue(lastShown: lastShown, refreshes: refreshes, now: now) else { return nil }
+            DayBriefing.isDailyDue(lastShown: lastShown, refreshes: refreshes, now: now)
+        else { return nil }
         let since = DayBriefing.dailySince(lastShown: lastShown, now: now)
         defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingLastShown)
         let entries = DayBriefing.entries(AlertLog.decode(defaults.string(forKey: SettingsKey.alertHistory)), since: since)

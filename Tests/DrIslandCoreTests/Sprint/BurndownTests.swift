@@ -1,5 +1,6 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct BurndownTests {
@@ -18,17 +19,23 @@ import Foundation
     /// Status id → category. The helpers use the id as the status "name" too.
     static let categories = ["1": "new", "2": "indeterminate", "3": "done"]
 
-    static func issue(_ key: String, points: Double? = 3, status: String = "1", flagged: Bool = false,
-                      created: Date = day(1), events: [SprintIssueEvent] = []) -> SprintIssue {
-        SprintIssue(key: key, type: "Task", points: points, status: status, statusID: status, isFlagged: flagged,
-                    created: created, resolved: nil, events: events)
+    static func issue(
+        _ key: String, points: Double? = 3, status: String = "1", flagged: Bool = false,
+        created: Date = day(1), events: [SprintIssueEvent] = []
+    ) -> SprintIssue {
+        SprintIssue(
+            key: key, type: "Task", points: points, status: status, statusID: status, isFlagged: flagged,
+            created: created, resolved: nil, events: events)
     }
 
-    static func snapshot(_ issues: [SprintIssue], state: String = "closed",
-                         end: Date = day(23, 18)) -> SprintSnapshot {
+    static func snapshot(
+        _ issues: [SprintIssue], state: String = "closed",
+        end: Date = day(23, 18)
+    ) -> SprintSnapshot {
         SprintSnapshot(
-            sprint: SprintRecord(id: sprintID, name: "S1", boardID: 1, start: day(12, 0), end: end,
-                                 state: state, completedAt: nil),
+            sprint: SprintRecord(
+                id: sprintID, name: "S1", boardID: 1, start: day(12, 0), end: end,
+                state: state, completedAt: nil),
             issues: issues, statusCategories: categories, fetchedAt: day(23, 18))
     }
 
@@ -45,8 +52,11 @@ import Foundation
     }
 
     @Test func remainingDropsWhenATaskGetsDone() {
-        let done = Self.issue("A-1", status: "3", events: [
-            SprintIssueEvent(date: Self.day(15), kind: .status, from: "1", to: "3")])
+        let done = Self.issue(
+            "A-1", status: "3",
+            events: [
+                SprintIssueEvent(date: Self.day(15), kind: .status, from: "1", to: "3")
+            ])
         let r = Self.compute(Self.snapshot([done, Self.issue("A-2")]))
         #expect(Self.point(r, 14).remaining == 6)
         #expect(Self.point(r, 15).remaining == 3)
@@ -97,10 +107,12 @@ import Foundation
 
     @Test func statusCategoryIsLookedUpById() {
         // Same name, different ids: only the id decides.
-        let issue = SprintIssue(key: "A-1", type: "Task", points: 3, status: "Done", statusID: "3", isFlagged: false,
-                                created: Self.day(1), resolved: nil, events: [])
-        let other = SprintIssue(key: "A-2", type: "Task", points: 3, status: "Done", statusID: "99", isFlagged: false,
-                                created: Self.day(1), resolved: nil, events: [])
+        let issue = SprintIssue(
+            key: "A-1", type: "Task", points: 3, status: "Done", statusID: "3", isFlagged: false,
+            created: Self.day(1), resolved: nil, events: [])
+        let other = SprintIssue(
+            key: "A-2", type: "Task", points: 3, status: "Done", statusID: "99", isFlagged: false,
+            created: Self.day(1), resolved: nil, events: [])
         let r = Self.compute(Self.snapshot([issue, other]))
         #expect(Self.point(r, 14).remaining == 3)
     }
@@ -113,16 +125,22 @@ import Foundation
     }
 
     @Test func pointsEditedMidSprintUsesTheValueOfTheDay() {
-        let edited = Self.issue("A-1", points: 8, events: [
-            SprintIssueEvent(date: Self.day(15), kind: .points, from: "3", to: "8")])
+        let edited = Self.issue(
+            "A-1", points: 8,
+            events: [
+                SprintIssueEvent(date: Self.day(15), kind: .points, from: "3", to: "8")
+            ])
         let r = Self.compute(Self.snapshot([edited]))
         #expect(Self.point(r, 14).scope == 3)
         #expect(Self.point(r, 15).scope == 8)
     }
 
     @Test func unitTasksCountsOnePerIssue() {
-        let done = Self.issue("A-1", points: 8, status: "3", events: [
-            SprintIssueEvent(date: Self.day(15), kind: .status, from: "1", to: "3")])
+        let done = Self.issue(
+            "A-1", points: 8, status: "3",
+            events: [
+                SprintIssueEvent(date: Self.day(15), kind: .status, from: "1", to: "3")
+            ])
         let r = Self.compute(Self.snapshot([done, Self.issue("A-2", points: nil)]), unit: .tasks)
         #expect(Self.point(r, 14).scope == 2)
         #expect(Self.point(r, 14).remaining == 2)

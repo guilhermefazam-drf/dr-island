@@ -1,5 +1,5 @@
-import SwiftUI
 import Charts
+import SwiftUI
 
 extension View {
     /// Tracks the x value under the pointer over a chart's plot (nil once it leaves), for the hover tooltip.

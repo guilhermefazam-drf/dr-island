@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 /// Tokens and estimated API-equivalent cost from the local Claude Code transcripts, refreshed every few minutes.
 /// The scanner caches parsed files, so a refresh normally only re-reads the active session's transcript.

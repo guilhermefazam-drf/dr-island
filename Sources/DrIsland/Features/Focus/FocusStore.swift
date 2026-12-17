@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 /// Runs the focus timer: persists it, ends phases on time (even if the island is closed) and raises the alert.
 @MainActor
@@ -11,7 +11,8 @@ final class FocusStore {
     private var waiter: Task<Void, Never>?
 
     init() {
-        timer = UserDefaults.standard.string(forKey: SettingsKey.focusState)
+        timer =
+            UserDefaults.standard.string(forKey: SettingsKey.focusState)
             .flatMap { $0.data(using: .utf8) }.flatMap { try? JSONDecoder().decode(FocusTimer.self, from: $0) } ?? FocusTimer()
     }
 

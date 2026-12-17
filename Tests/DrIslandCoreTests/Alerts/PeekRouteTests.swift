@@ -1,12 +1,15 @@
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct PeekRouteTests {
     private let jira = PRChange(prID: "jira-TEP-1", ref: "TEP-1", title: "Task", kind: .jiraComment)
     private let splash = PRChange(prID: "splash", ref: "", title: "", kind: .splash)
 
-    private func route(_ changes: [PRChange], expanded: Bool = false, previewing: Bool = false,
-                       fullscreen: Bool = false, overFullscreen: Bool = false) -> PeekRoute {
+    private func route(
+        _ changes: [PRChange], expanded: Bool = false, previewing: Bool = false,
+        fullscreen: Bool = false, overFullscreen: Bool = false
+    ) -> PeekRoute {
         PeekRoute.route(changes, expanded: expanded, previewing: previewing, fullscreen: fullscreen, peekOverFullscreen: overFullscreen)
     }
 

@@ -1,4 +1,5 @@
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct LayoutEditingTests {
@@ -12,7 +13,7 @@ import Testing
         #expect(LayoutEditing.columnHeight(count: 3, tileHeight: 30) == 102)
     }
 
-    @Test func dropIndexBoundaries() {   // h 30, gap 6: midpoints 15, 51, 87
+    @Test func dropIndexBoundaries() {  // h 30, gap 6: midpoints 15, 51, 87
         #expect(LayoutEditing.dropIndex(y: -10, tileHeight: 30, count: 3) == 0)
         #expect(LayoutEditing.dropIndex(y: 14, tileHeight: 30, count: 3) == 0)
         #expect(LayoutEditing.dropIndex(y: 16, tileHeight: 30, count: 3) == 1)
@@ -47,6 +48,6 @@ import Testing
         #expect(LayoutEditing.landing(index: 3, own: 2) == nil)
         #expect(LayoutEditing.landing(index: 0, own: 2) == 0)
         #expect(LayoutEditing.landing(index: 5, own: 2) == 4)
-        #expect(LayoutEditing.landing(index: 3, own: nil) == 3)   // another column
+        #expect(LayoutEditing.landing(index: 3, own: nil) == 3)  // another column
     }
 }

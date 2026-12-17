@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 @MainActor
 @Observable
@@ -106,8 +106,10 @@ final class UsageStore {
     /// Returns how long to wait before the next refresh.
     private func refresh() async -> TimeInterval {
         if let fake = Self.fakeFraction() {
-            show(Usage(session: UsageWindow(utilization: fake * 100, resetsAt: Date().addingTimeInterval(2 * 3600 + 14 * 60)),
-                       weekly: UsageWindow(utilization: 57, resetsAt: Date().addingTimeInterval(3 * 86400))))
+            show(
+                Usage(
+                    session: UsageWindow(utilization: fake * 100, resetsAt: Date().addingTimeInterval(2 * 3600 + 14 * 60)),
+                    weekly: UsageWindow(utilization: 57, resetsAt: Date().addingTimeInterval(3 * 86400))))
             status = .ok
             updateTick += 1
             return 5
@@ -165,7 +167,7 @@ final class UsageStore {
                 blockedUntil = Date().addingTimeInterval(wait)
                 blockFromServer = serverWait != nil
                 await applyEstimate()
-                return min(wait, 60)   // keeps the estimate fresh; the API itself stays blocked until `blockedUntil`
+                return min(wait, 60)  // keeps the estimate fresh; the API itself stays blocked until `blockedUntil`
             default: status = .offline
             }
             await applyEstimate()
@@ -201,7 +203,8 @@ final class UsageStore {
     /// Learns how many local tokens equal 100% from a real reading, so later estimates match the plan's real limit.
     private func calibrateInBackground(with usage: Usage) {
         guard Settings.claudeLocalFallback, let percent = usage.session?.utilization, percent >= 3,
-              lastCalibration.map({ Date().timeIntervalSince($0) > 10 * 60 }) ?? true else { return }
+            lastCalibration.map({ Date().timeIntervalSince($0) > 10 * 60 }) ?? true
+        else { return }
         lastCalibration = Date()
         Task {
             let now = Date()
@@ -263,15 +266,17 @@ final class UsageStore {
     private func save(_ usage: Usage) {
         let now = Date()
         fetchedAt = now
-        let cache = Cache(session: usage.session?.utilization ?? 0, sessionResetsAt: usage.session?.resetsAt,
-                          weekly: usage.weekly?.utilization, weeklyResetsAt: usage.weekly?.resetsAt, fetchedAt: now)
+        let cache = Cache(
+            session: usage.session?.utilization ?? 0, sessionResetsAt: usage.session?.resetsAt,
+            weekly: usage.weekly?.utilization, weeklyResetsAt: usage.weekly?.resetsAt, fetchedAt: now)
         if let data = try? JSONEncoder().encode(cache) { UserDefaults.standard.set(data, forKey: Self.cacheKey) }
     }
 
     private func loadCache() {
         guard Self.fakeFraction() == nil,
-              let data = UserDefaults.standard.data(forKey: Self.cacheKey),
-              let cache = try? JSONDecoder().decode(Cache.self, from: data) else { return }
+            let data = UserDefaults.standard.data(forKey: Self.cacheKey),
+            let cache = try? JSONDecoder().decode(Cache.self, from: data)
+        else { return }
         // A session window that already reset means the cached percentage no longer applies.
         let sessionExpired = cache.sessionResetsAt.map { $0 < Date() } ?? false
         sessionFraction = sessionExpired ? 0 : min(max(cache.session / 100, 0), 1)

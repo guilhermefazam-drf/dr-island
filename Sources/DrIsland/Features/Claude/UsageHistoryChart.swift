@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Peak session usage for the last 14 days in the «Brilho» style (`ChartGlow`): the first seven (faintest) are the
 /// previous week, for comparison, this week is dimmed and today is fully lit with a glow.
@@ -41,7 +41,9 @@ struct UsageHistoryChart: View {
                             .glow(color ?? .clear, palette, radius: isToday && color != nil ? 5 : 0)
                     }
                     .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28)
-                    .islandTip("\(entry.date.formatted(.dateTime.weekday(.wide).day().month())): \(peak.map { "\(Int(($0 * 100).rounded()))%" } ?? "sem dados")")
+                    .islandTip(
+                        "\(entry.date.formatted(.dateTime.weekday(.wide).day().month())): \(peak.map { "\(Int(($0 * 100).rounded()))%" } ?? "sem dados")"
+                    )
                 }
             }
             Rectangle().fill(Color(palette.text).opacity(0.1)).frame(height: 0.5)

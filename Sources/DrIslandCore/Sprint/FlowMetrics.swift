@@ -29,8 +29,9 @@ public enum FlowMetrics {
 
         let order = ["new": 0, "indeterminate": 1, "done": 2]
         let rows = amount.keys.map { id in
-            FlowStatusRow(id: id, name: displayName[id] ?? id, category: snapshot.statusCategories[id] ?? "indeterminate",
-                          amount: amount[id] ?? 0, medianDays: median(stays[id] ?? []))
+            FlowStatusRow(
+                id: id, name: displayName[id] ?? id, category: snapshot.statusCategories[id] ?? "indeterminate",
+                amount: amount[id] ?? 0, medianDays: median(stays[id] ?? []))
         }.sorted {
             let (a, b) = (order[$0.category] ?? 1, order[$1.category] ?? 1)
             return a != b ? a < b : $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
@@ -45,7 +46,8 @@ public enum FlowMetrics {
             if issue.isFlagged { flaggedOpen += 1 }
             let days = max(0, now.timeIntervalSince(enteredCurrentStatus(issue, now: now))) / 86_400
             if issue.isFlagged || days >= stuckDays {
-                candidates.append(FlowStuckTask(key: issue.key, statusName: name(id, fallback: issue.status), days: days, isFlagged: issue.isFlagged))
+                candidates.append(
+                    FlowStuckTask(key: issue.key, statusName: name(id, fallback: issue.status), days: days, isFlagged: issue.isFlagged))
             }
         }
         let stuck = candidates.sorted { $0.isFlagged != $1.isFlagged ? $0.isFlagged : $0.days > $1.days }.prefix(stuckLimit)

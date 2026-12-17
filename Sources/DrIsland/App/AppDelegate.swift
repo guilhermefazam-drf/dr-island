@@ -1,7 +1,7 @@
 import AppKit
 import Combine
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -28,10 +28,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Settings.registerDefaults()
         if DemoData.isOn { DemoData.applySettings() }
         // The island is a transparent, click-through panel, so macOS may treat the app as hidden and throttle its timers.
-        nap = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Atualizar uso do Claude, PRs e Jira")
+        nap = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep, reason: "Atualizar uso do Claude, PRs e Jira")
         setupMainMenu()
         setupStatusItem()
-        let island = IslandController(store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore) { [weak self] in self?.openSettings() }
+        let island = IslandController(
+            store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore, focusStore: focusStore,
+            managementStore: managementStore
+        ) { [weak self] in self?.openSettings() }
         island.start()
         self.island = island
         NotificationCenter.default.addObserver(forName: .openSettingsWindow, object: nil, queue: .main) { [weak self] _ in
@@ -55,7 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // The mini island opens right away and the comet laps its outline (the notch ring is hidden while it is up).
             let delay = defaults.bool(forKey: SettingsKey.claudeNewSessionAnimation) ? 0.15 : 0
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                MainActor.assumeIsolated { self.prStore.showTransient([PRChange(prID: "claude-session", ref: "Claude", title: "Nova sessão", kind: .claudeSession)]) }
+                MainActor.assumeIsolated {
+                    self.prStore.showTransient([PRChange(prID: "claude-session", ref: "Claude", title: "Nova sessão", kind: .claudeSession)]
+                    )
+                }
             }
         }
         jiraStore.onAlert = { [weak self] changes in self?.prStore.register(changes) }
@@ -83,7 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if let path = ProcessInfo.processInfo.environment["DR_ISLAND_SNAPSHOT"] {
             // Development aid: also draw the menu bar button (the island snapshot is written by IslandController).
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
-                guard let button = self?.statusItem?.button, let rep = button.bitmapImageRepForCachingDisplay(in: button.bounds) else { return }
+                guard let button = self?.statusItem?.button, let rep = button.bitmapImageRepForCachingDisplay(in: button.bounds) else {
+                    return
+                }
                 button.cacheDisplay(in: button.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + ".menubar.png"))
             }
@@ -162,7 +171,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem = item
         // The percentage next to the icon follows the usage and the setting.
         observeStatusTitle()
-        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).sink { [weak self] _ in self?.updateStatusTitle() }.store(in: &cancellables)
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).sink { [weak self] _ in self?.updateStatusTitle() }
+            .store(in: &cancellables)
         updateStatusTitle()
         // While the focus timer runs, the menu bar shows the time left (it needs a tick every second).
         Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.updateStatusTitle() } }
@@ -171,7 +181,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Redraws the title whenever a store value it reads changes. Observation fires once per registration (before the
     /// change lands), so each round re-registers on the next main-actor turn and reads the new value.
     private func observeStatusTitle() {
-        withObservationTracking { updateStatusTitle() } onChange: { [weak self] in
+        withObservationTracking {
+            updateStatusTitle()
+        } onChange: { [weak self] in
             Task { @MainActor in self?.observeStatusTitle() }
         }
     }
@@ -192,10 +204,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func setStatusText(_ text: String) {
         guard let button = statusItem?.button, button.title != text else { return }
         button.imagePosition = text.isEmpty ? .imageOnly : .imageLeft
-        button.attributedTitle = NSAttributedString(string: text, attributes: [
-            .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
-            .baselineOffset: 0,
-        ])
+        button.attributedTitle = NSAttributedString(
+            string: text,
+            attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular),
+                .baselineOffset: 0,
+            ])
     }
 
     private func refreshSummary() {
@@ -208,10 +222,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else {
             lines += ["Sessão: sem dados", "Semana: —"]
         }
-        lines.append(Settings.githubEnabled
-            ? "PRs: \(prStore.snapshot.authored.count) meus · \(prStore.snapshot.reviewRequested.count) a rever"
-            : "PRs: desligado")
-        lines.append(Settings.jiraEnabled ? "Jira: \(jiraStore.tasks.count) tasks" + (Settings.jiraApproverEnabled ? ", \(jiraStore.approvals.filter { !$0.isBlocked }.count) a aprovar" : "") : "Jira: desligado")
+        lines.append(
+            Settings.githubEnabled
+                ? "PRs: \(prStore.snapshot.authored.count) meus · \(prStore.snapshot.reviewRequested.count) a rever"
+                : "PRs: desligado")
+        lines.append(
+            Settings.jiraEnabled
+                ? "Jira: \(jiraStore.tasks.count) tasks"
+                    + (Settings.jiraApproverEnabled ? ", \(jiraStore.approvals.filter { !$0.isBlocked }.count) a aprovar" : "")
+                : "Jira: desligado")
         for (item, text) in zip(summaryItems, lines) { item.title = text }
     }
 
@@ -230,9 +249,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openHistory() {
-        UserDefaults.standard.set(SettingsPage.history.rawValue, forKey: SettingsPage.pendingKey)   // read when the window is created
+        UserDefaults.standard.set(SettingsPage.history.rawValue, forKey: SettingsPage.pendingKey)  // read when the window is created
         openSettings()
-        NotificationCenter.default.post(name: .showSettingsPage, object: SettingsPage.history.rawValue)   // and when it already exists
+        NotificationCenter.default.post(name: .showSettingsPage, object: SettingsPage.history.rawValue)  // and when it already exists
     }
 
     @objc private func openLog() {
@@ -246,16 +265,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func showAbout() {
         NSApp.activate(ignoringOtherApps: true)
         NSApp.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(string: "Central de controlo do dia de trabalho no notch: Claude, PRs, Jira, música e atalhos.\nDoutor Finanças"),
+            .credits: NSAttributedString(
+                string: "Central de controlo do dia de trabalho no notch: Claude, PRs, Jira, música e atalhos.\nDoutor Finanças")
         ])
     }
 
     @objc private func refresh() { store.refreshNow(); prStore.refreshNow(); jiraStore.refreshNow() }
 
-
     @objc func openSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(costStore: costStore, historySync: historySync)))
+            let window = NSWindow(
+                contentViewController: NSHostingController(rootView: SettingsView(costStore: costStore, historySync: historySync)))
             window.title = "Definições do Dr Island"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 780, height: 600))

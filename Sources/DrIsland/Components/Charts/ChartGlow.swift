@@ -1,6 +1,6 @@
-import SwiftUI
 import Charts
 import DrIslandCore
+import SwiftUI
 
 /// The «Brilho» chart language every chart shares: data in the theme's colours with a soft glow of the same colour,
 /// rounded bars where only the ones that matter (now, peak, latest) are fully lit and the rest dimmed, quiet grids and

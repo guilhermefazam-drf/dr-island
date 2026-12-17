@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Bento's numbers in the «Editar» mode: one row of chips, dragged sideways to change their order. Each drop is saved
 /// at once through `save`, with the moved number and its new index among `kpis`.
@@ -55,7 +55,9 @@ struct HighlightsEditor: View {
         .padding(.horizontal, 6)
         .frame(width: chipWidth, height: height)
         .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(palette.accent).opacity(0.12)))
-        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color(palette.accent).opacity(0.45), lineWidth: 0.5))
+        .overlay(
+            RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color(palette.accent).opacity(0.45), lineWidth: 0.5)
+        )
         .opacity(enabled(kpi) ? 1 : 0.45)
         .contentShape(Rectangle())
         .islandTip(enabled(kpi) ? "Arrasta para mudar a ordem" : "Desligado: não aparece na ilha")
@@ -97,7 +99,9 @@ struct HighlightsEditor: View {
                     dragging = nil
                     translation = .zero
                 } else if let motion {
-                    withAnimation(motion, completionCriteria: .logicallyComplete) { translation = .zero } completion: {
+                    withAnimation(motion, completionCriteria: .logicallyComplete) {
+                        translation = .zero
+                    } completion: {
                         if translation == .zero { dragging = nil }
                     }
                 } else {

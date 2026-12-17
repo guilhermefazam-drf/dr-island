@@ -27,8 +27,10 @@ public enum SettingsSync {
 
     /// The remote values that would change something here: allowed keys only, of the same kind as the local value
     /// (when there is one), and different from it.
-    public static func applicable(_ remote: [String: SettingValue], over local: [String: SettingValue],
-                                  allowed: Set<String>) -> [String: SettingValue] {
+    public static func applicable(
+        _ remote: [String: SettingValue], over local: [String: SettingValue],
+        allowed: Set<String>
+    ) -> [String: SettingValue] {
         remote.filter { key, value in
             guard allowed.contains(key) else { return false }
             guard let current = local[key] else { return true }

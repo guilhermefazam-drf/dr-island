@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One line that scrolls to and fro when it does not fit, instead of being cut off.
 struct MarqueeText: View {
@@ -31,15 +31,19 @@ struct MarqueeText: View {
         // the real text is laid out at its natural width inside it and slid along when it is longer.
         Text(text).font(font).lineLimit(1).opacity(0)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(GeometryReader { geo in
-                Color.clear.onAppear { boxWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in boxWidth = w }
-            })
+            .background(
+                GeometryReader { geo in
+                    Color.clear.onAppear { boxWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in boxWidth = w }
+                }
+            )
             .overlay(alignment: .leading) {
                 TimelineView(.animation(minimumInterval: 1.0 / 30, paused: overflow == 0 || contentHidden)) { context in
                     Text(text).font(font).foregroundStyle(color ?? Color(palette.text)).fixedSize()
-                        .background(GeometryReader { geo in
-                            Color.clear.onAppear { textWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in textWidth = w }
-                        })
+                        .background(
+                            GeometryReader { geo in
+                                Color.clear.onAppear { textWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in textWidth = w }
+                            }
+                        )
                         .offset(x: -offset(at: context.date))
                 }
             }

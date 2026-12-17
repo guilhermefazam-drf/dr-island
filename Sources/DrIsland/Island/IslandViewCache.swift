@@ -1,5 +1,5 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 /// What `IslandView` derives from stored JSON, kept between renders: its body reads the layout dozens of times and the
 /// alert history several times per frame, and decoding them each time showed up while the island animates.

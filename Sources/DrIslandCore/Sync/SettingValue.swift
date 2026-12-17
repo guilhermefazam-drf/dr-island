@@ -12,11 +12,17 @@ public enum SettingValue: Equatable, Sendable, Codable {
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        if let v = try c.decodeIfPresent(Bool.self, forKey: .bool) { self = .bool(v) }
-        else if let v = try c.decodeIfPresent(Int.self, forKey: .int) { self = .int(v) }
-        else if let v = try c.decodeIfPresent(Double.self, forKey: .double) { self = .double(v) }
-        else if let v = try c.decodeIfPresent(String.self, forKey: .string) { self = .string(v) }
-        else { throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown setting value")) }
+        if let v = try c.decodeIfPresent(Bool.self, forKey: .bool) {
+            self = .bool(v)
+        } else if let v = try c.decodeIfPresent(Int.self, forKey: .int) {
+            self = .int(v)
+        } else if let v = try c.decodeIfPresent(Double.self, forKey: .double) {
+            self = .double(v)
+        } else if let v = try c.decodeIfPresent(String.self, forKey: .string) {
+            self = .string(v)
+        } else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown setting value"))
+        }
     }
 
     public func encode(to encoder: Encoder) throws {

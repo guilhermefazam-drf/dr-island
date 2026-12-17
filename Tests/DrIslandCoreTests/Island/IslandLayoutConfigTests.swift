@@ -1,4 +1,5 @@
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct IslandLayoutConfigTests {
@@ -22,7 +23,7 @@ import Testing
         #expect(IslandLayoutConfig.vertical.width == 400)
         #expect(IslandLayoutConfig.twoColumns.width == 660)
         #expect(IslandLayoutConfig.threeColumns.width == 870)
-        #expect(IslandLayoutConfig.maxWidth == 960 + 3 * IslandLayoutConfig.maxExtraColumnWidth)   // the widest style (Bento)
+        #expect(IslandLayoutConfig.maxWidth == 960 + 3 * IslandLayoutConfig.maxExtraColumnWidth)  // the widest style (Bento)
     }
 
     @Test func normalizesDuplicatesMissingAndTooManyColumns() {
@@ -38,13 +39,13 @@ import Testing
         #expect(moved.column(of: .music) == 1)
         #expect(moved.columns[1].last == .music)
         #expect(!moved.columns[0].contains(.music))
-        #expect(IslandLayoutConfig.vertical.moving(.music, toColumn: 5) == .vertical)   // no such column
+        #expect(IslandLayoutConfig.vertical.moving(.music, toColumn: 5) == .vertical)  // no such column
     }
 
     @Test func shiftingInsideAColumn() {
         let up = IslandLayoutConfig.vertical.shifting(.jira, by: -1)
         #expect(up.columns[0].prefix(6) == [.briefing, .claude, .pullRequests, .sprint, .jira, .backlog])
-        #expect(IslandLayoutConfig.vertical.shifting(.briefing, by: -1) == .vertical)   // already first
+        #expect(IslandLayoutConfig.vertical.shifting(.briefing, by: -1) == .vertical)  // already first
     }
 
     @Test func resizingKeepsEveryBlock() {

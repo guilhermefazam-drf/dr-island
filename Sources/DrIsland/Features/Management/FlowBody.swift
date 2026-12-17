@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The segmented bar, its key (Normal only) and the tasks stuck the longest, as many as fit in the card.
 struct FlowBody: View {
@@ -21,10 +21,13 @@ struct FlowBody: View {
                 FlowSegmentBar(groups: groups, height: barHeight)
                 if metrics.rowHasMeta { key(groups) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(result.stuck.isEmpty ? "Nada parado há mais de \(Int(FlowMetrics.stuckDays)) dias" : "Paradas há mais tempo · \(result.stuck.count)")
-                        .font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
-                        .foregroundStyle(Color(palette.textSecondary))
-                        .frame(height: Self.sublabelHeight)
+                    Text(
+                        result.stuck.isEmpty
+                            ? "Nada parado há mais de \(Int(FlowMetrics.stuckDays)) dias" : "Paradas há mais tempo · \(result.stuck.count)"
+                    )
+                    .font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
+                    .foregroundStyle(Color(palette.textSecondary))
+                    .frame(height: Self.sublabelHeight)
                     ForEach(result.stuck.prefix(rowsThatFit)) { FlowStuckRow(task: $0) }
                 }
             }

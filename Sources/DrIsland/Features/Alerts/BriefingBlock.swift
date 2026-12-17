@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 func clock(_ date: Date) -> String {
     let f = DateFormatter()
@@ -31,9 +31,13 @@ struct BriefingBlock: View {
                     .buttonStyle(.plain).pointingHandCursor()
                     .islandTip("Marcar como visto")
             }
-            Text(entries.isEmpty ? "Sem novidades" : DayBriefing.summary(entries) + (entries.count > Self.maxRows ? " · \(entries.count - Self.maxRows) mais" : ""))
-                .font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
-                .frame(height: Self.summaryHeight, alignment: .leading)
+            Text(
+                entries.isEmpty
+                    ? "Sem novidades"
+                    : DayBriefing.summary(entries) + (entries.count > Self.maxRows ? " · \(entries.count - Self.maxRows) mais" : "")
+            )
+            .font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
+            .frame(height: Self.summaryHeight, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(shown) { EntryRow(entry: $0, caption: clock($0.date)) }
             }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// ‹ name › to move through the board's sprints (the list is newest first, so ‹ goes to the older one).
 struct SprintStepper: View {

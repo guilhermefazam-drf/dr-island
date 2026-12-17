@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The «Gestão» page's big numbers, in Bento's tiles: done, working days left, pace against the ideal and what is
 /// blocked. One row of four on a wide island, a 2 × 2 grid on a narrow one; a dash while the sprint is loading.
@@ -47,7 +47,9 @@ struct ManagementKPIs: View {
             detail: pace.map { "\(Self.format($0.done)) de \(Self.format($0.scope)) \(unit)" } ?? ManagementStateMessage.text(for: store),
             gauge: .bar(pace?.doneShare ?? 0, Color(palette.green)), titleInCompact: true)
 
-        let ended = sprint?.state == "closed" || (sprint?.end.map { Calendar.current.startOfDay(for: now) > Calendar.current.startOfDay(for: $0) } ?? false)
+        let ended =
+            sprint?.state == "closed"
+            || (sprint?.end.map { Calendar.current.startOfDay(for: now) > Calendar.current.startOfDay(for: $0) } ?? false)
         let left = KPITile.Model(
             id: "left", title: "Faltam", icon: "clock", source: .sprint,
             value: pace.map { "\($0.workdaysLeft)" } ?? dash,

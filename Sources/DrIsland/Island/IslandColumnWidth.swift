@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct ColumnWidthKey: EnvironmentKey { static let defaultValue: CGFloat = 300 }
 

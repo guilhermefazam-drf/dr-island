@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The island's second page: the sprint's numbers on top, then the manager's charts for the sprint, the project's bugs
 /// and the board's velocity. Jira is read-only.

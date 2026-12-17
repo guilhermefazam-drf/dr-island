@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One whole split into its status groups, each block as wide as its share, with its amount inside when it fits.
 struct FlowSegmentBar: View {

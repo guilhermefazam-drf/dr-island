@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The bubble sits under the hovered view (above it near the bottom) and is kept inside the visible island, so it is
 /// never cut at the edges.
@@ -27,9 +27,16 @@ struct IslandTipLayer: View {
                         .frame(width: Self.textWidth(tip.text), alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8).padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color(palette.surfaceRaised.over(palette.base.last ?? palette.collar))))
+                        .background(
+                            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(
+                                Color(palette.surfaceRaised.over(palette.base.last ?? palette.collar)))
+                        )
                         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(Color(palette.border), lineWidth: 1))
-                        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+                        .onGeometryChange(for: CGSize.self) {
+                            $0.size
+                        } action: {
+                            size = $0
+                        }
                         .opacity(size == .zero ? 0 : 1)
                         .offset(x: x, y: y)
                 }
@@ -41,7 +48,8 @@ struct IslandTipLayer: View {
     /// The bubble is as wide as its longest line (up to 240 pt, then it wraps), so a short tip is a small bubble.
     private static func textWidth(_ text: String) -> CGFloat {
         let font = NSFont.systemFont(ofSize: 10)
-        let longest = text.split(separator: "\n", omittingEmptySubsequences: false)
+        let longest =
+            text.split(separator: "\n", omittingEmptySubsequences: false)
             .map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
         return min(ceil(longest) + 4, 224)
     }

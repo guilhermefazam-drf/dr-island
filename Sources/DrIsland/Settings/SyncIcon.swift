@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Small spinning sync arrows shown beside the notch while a refresh runs.
 struct SyncIcon: View {

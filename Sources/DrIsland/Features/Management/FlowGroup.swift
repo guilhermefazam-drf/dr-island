@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The flow card's three status groups (to do, in progress, done), with what sits in each and the typical stay.
 struct FlowGroup: Identifiable {
@@ -15,8 +15,9 @@ struct FlowGroup: Identifiable {
         order.map { group in
             let inGroup = rows.filter { $0.category == group.category }
             let stays = inGroup.compactMap(\.medianDays)
-            return FlowGroup(id: group.category, name: group.name, amount: inGroup.map(\.amount).reduce(0, +),
-                             days: stays.isEmpty ? nil : stays.reduce(0, +) / Double(stays.count))
+            return FlowGroup(
+                id: group.category, name: group.name, amount: inGroup.map(\.amount).reduce(0, +),
+                days: stays.isEmpty ? nil : stays.reduce(0, +) / Double(stays.count))
         }
     }
 

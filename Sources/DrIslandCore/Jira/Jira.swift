@@ -45,7 +45,12 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
         labels.contains { $0.lowercased().filter { $0.isLetter } == "sprintgoal" }
     }
 
-    public init(key: String, summary: String, status: String, category: Category, priority: String?, url: URL, commentCount: Int? = nil, labels: [String] = [], approvers: [String]? = nil, assignee: String? = nil, commentAuthors: [String]? = nil, inActiveSprint: Bool? = nil, issueType: String? = nil, isFlagged: Bool = false, sprintIDs: [Int] = [], storyPoints: Double? = nil, updated: Date? = nil, rank: String? = nil) {
+    public init(
+        key: String, summary: String, status: String, category: Category, priority: String?, url: URL, commentCount: Int? = nil,
+        labels: [String] = [], approvers: [String]? = nil, assignee: String? = nil, commentAuthors: [String]? = nil,
+        inActiveSprint: Bool? = nil, issueType: String? = nil, isFlagged: Bool = false, sprintIDs: [Int] = [], storyPoints: Double? = nil,
+        updated: Date? = nil, rank: String? = nil
+    ) {
         self.storyPoints = storyPoints
         self.updated = updated
         self.rank = rank
@@ -72,12 +77,19 @@ public enum JiraIssueKind: Equatable, Sendable {
         let name = (typeName ?? "").folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
         let words = name.split { !$0.isLetter }.map(String.init)
         func has(_ any: String...) -> Bool { any.contains { name.contains($0) } }
-        if has("bug", "erro", "defeito", "defect", "incident", "problema", "problem") { self = .bug }
-        else if has("sub-task", "subtask", "subtarefa", "sub tarefa") || words == ["sub", "task"] { self = .subtask }
-        else if has("epic") { self = .epic }
-        else if has("story", "feature", "historia", "melhoria", "improvement", "funcionalidade") { self = .feature }
-        else if has("task", "tarefa") { self = .task }
-        else { self = .other }
+        if has("bug", "erro", "defeito", "defect", "incident", "problema", "problem") {
+            self = .bug
+        } else if has("sub-task", "subtask", "subtarefa", "sub tarefa") || words == ["sub", "task"] {
+            self = .subtask
+        } else if has("epic") {
+            self = .epic
+        } else if has("story", "feature", "historia", "melhoria", "improvement", "funcionalidade") {
+            self = .feature
+        } else if has("task", "tarefa") {
+            self = .task
+        } else {
+            self = .other
+        }
     }
 }
 
@@ -100,9 +112,12 @@ public struct JiraConfig: Equatable, Sendable {
     public static let flaggedField = "customfield_10006"
     public static let defaultApproverJQL = "cf[10127] = currentUser() AND statusCategory != Done ORDER BY updated DESC"
 
-    public init(site: String, email: String, token: String, jql: String = JiraConfig.defaultJQL,
-                approverJQL: String = JiraConfig.defaultApproverJQL, maxResults: Int = 25) {
-        self.site = site; self.email = email; self.token = token; self.jql = jql; self.approverJQL = approverJQL; self.maxResults = maxResults
+    public init(
+        site: String, email: String, token: String, jql: String = JiraConfig.defaultJQL,
+        approverJQL: String = JiraConfig.defaultApproverJQL, maxResults: Int = 25
+    ) {
+        self.site = site; self.email = email; self.token = token; self.jql = jql; self.approverJQL = approverJQL;
+        self.maxResults = maxResults
     }
 
     public var isComplete: Bool { !site.trimmingCharacters(in: .whitespaces).isEmpty && !email.isEmpty && !token.isEmpty }
@@ -131,7 +146,9 @@ public enum JiraOrder {
     }
 
     /// The sprint card: what is still the user's first, then what they handed on (to test, review…), each in `sorted` order.
-    public static func sprintSorted(_ tasks: [JiraTask], me: String?, by sort: JiraTaskSort = .priority, sprintGoalFirst: Bool = true) -> [JiraTask] {
+    public static func sprintSorted(
+        _ tasks: [JiraTask], me: String?, by sort: JiraTaskSort = .priority, sprintGoalFirst: Bool = true
+    ) -> [JiraTask] {
         let mine = tasks.filter { me != nil && $0.assignee == me }
         let handedOn = tasks.filter { !(me != nil && $0.assignee == me) }
         return sorted(mine, by: sort, sprintGoalFirst: sprintGoalFirst) + sorted(handedOn, by: sort, sprintGoalFirst: sprintGoalFirst)
@@ -142,13 +159,17 @@ public enum JiraParser {
     /// `sprintField`: the Sprint custom field's id; when given, each task says whether it is in an active sprint.
     /// `pointsField`: the story points field's id; when given, each task carries its estimate.
     /// `rankField`: the board's Rank field's id; when given, each task carries its board position.
-    public static func parseTasks(_ data: Data, site: URL, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) throws -> [JiraTask] {
+    public static func parseTasks(
+        _ data: Data, site: URL, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil
+    ) throws -> [JiraTask] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let issues = root["issues"] as? [[String: Any]] else { throw JiraError.invalidResponse }
+            let issues = root["issues"] as? [[String: Any]]
+        else { throw JiraError.invalidResponse }
         return issues.compactMap { issue in
             guard let key = issue["key"] as? String,
-                  let fields = issue["fields"] as? [String: Any],
-                  let summary = fields["summary"] as? String else { return nil }
+                let fields = issue["fields"] as? [String: Any],
+                let summary = fields["summary"] as? String
+            else { return nil }
             let status = fields["status"] as? [String: Any]
             let categoryKey = (status?["statusCategory"] as? [String: Any])?["key"] as? String
             return JiraTask(
@@ -163,7 +184,9 @@ public enum JiraParser {
                     users.compactMap { ($0["displayName"] as? String) ?? ($0["accountId"] as? String) }.sorted()
                 },
                 assignee: (fields["assignee"] as? [String: Any])?["displayName"] as? String,
-                commentAuthors: ((fields["comment"] as? [String: Any])?["comments"] as? [[String: Any]])?.compactMap { ($0["author"] as? [String: Any])?["displayName"] as? String },
+                commentAuthors: ((fields["comment"] as? [String: Any])?["comments"] as? [[String: Any]])?.compactMap {
+                    ($0["author"] as? [String: Any])?["displayName"] as? String
+                },
                 inActiveSprint: sprintField.map { field in
                     ((fields[field] as? [[String: Any]]) ?? []).contains { ($0["state"] as? String)?.lowercased() == "active" }
                 },
@@ -179,7 +202,8 @@ public enum JiraParser {
 
     public static func parseDisplayName(_ data: Data) throws -> String {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let name = root["displayName"] as? String else { throw JiraError.invalidResponse }
+            let name = root["displayName"] as? String
+        else { throw JiraError.invalidResponse }
         return name
     }
 
@@ -208,7 +232,8 @@ public struct JiraClient: Sendable {
         guard !text.isEmpty else { return nil }
         if !text.contains("://") { text = "https://" + text }
         guard let components = URLComponents(string: text), components.scheme == "https",
-              let host = components.host, host.contains(".") else { return nil }
+            let host = components.host, host.contains(".")
+        else { return nil }
         var base = URLComponents()
         base.scheme = "https"
         base.host = host
@@ -224,14 +249,21 @@ public struct JiraClient: Sendable {
         var components = URLComponents(url: site.appendingPathComponent("rest/api/3/search/jql"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "jql", value: jql),
-            URLQueryItem(name: "fields", value: (["summary", "status", "priority", "issuetype", "updated", "comment", "labels", "assignee", JiraConfig.approversField, JiraConfig.flaggedField] + extraFields).joined(separator: ",")),
+            URLQueryItem(
+                name: "fields",
+                value: ([
+                    "summary", "status", "priority", "issuetype", "updated", "comment", "labels", "assignee", JiraConfig.approversField,
+                    JiraConfig.flaggedField,
+                ] + extraFields).joined(separator: ",")),
             URLQueryItem(name: "maxResults", value: String(max(1, min(maxResults, 50)))),
         ]
         return components?.url
     }
 
     /// With `pointsField` (the story points field's id), each task carries its estimate.
-    public func fetchTasks(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+    public func fetchTasks(
+        _ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil
+    ) async throws -> [JiraTask] {
         try await search(config, jql: config.jql, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
 
@@ -242,21 +274,31 @@ public struct JiraClient: Sendable {
         "\(SprintJQL.field(field)) in (\(sprintIDs.map(String.init).joined(separator: ","))) AND assignee was currentUser() ORDER BY rank"
     }
 
-    public func fetchSprintTasks(_ config: JiraConfig, field: String?, sprintIDs: [Int], pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+    public func fetchSprintTasks(
+        _ config: JiraConfig, field: String?, sprintIDs: [Int], pointsField: String? = nil, rankField: String? = nil
+    ) async throws -> [JiraTask] {
         guard !sprintIDs.isEmpty else { return [] }
-        return try await search(config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), sprintField: field, pointsField: pointsField, rankField: rankField)
+        return try await search(
+            config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), sprintField: field, pointsField: pointsField,
+            rankField: rankField)
     }
 
     /// The tasks where the user is an approver (`config.approverJQL`).
     /// With `sprintField`, each task says whether it is in the active sprint.
-    public func fetchApprovals(_ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+    public func fetchApprovals(
+        _ config: JiraConfig, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil
+    ) async throws -> [JiraTask] {
         try await search(config, jql: config.approverJQL, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
 
-    private func search(_ config: JiraConfig, jql: String, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil) async throws -> [JiraTask] {
+    private func search(
+        _ config: JiraConfig, jql: String, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil
+    ) async throws -> [JiraTask] {
         let (site, header) = try prepare(config)
         let extra = [sprintField, pointsField, rankField].compactMap { $0 }
-        guard let url = Self.searchURL(site: site, jql: jql, maxResults: config.maxResults, extraFields: extra) else { throw JiraError.invalidSite }
+        guard let url = Self.searchURL(site: site, jql: jql, maxResults: config.maxResults, extraFields: extra) else {
+            throw JiraError.invalidSite
+        }
         let data = try await get(url, authorization: header)
         return try JiraParser.parseTasks(data, site: site, sprintField: sprintField, pointsField: pointsField, rankField: rankField)
     }
@@ -291,7 +333,8 @@ public struct JiraClient: Sendable {
 
     static func trace(_ url: URL, status: Int, bytes: Int, seconds: Double) {
         let ended = Date().timeIntervalSince1970
-        let line = String(format: "[jira] t=%.2f start=%.2f %5.0f ms %7d B %d %@\n", ended, ended - seconds, seconds * 1000, bytes, status, url.path)
+        let line = String(
+            format: "[jira] t=%.2f start=%.2f %5.0f ms %7d B %d %@\n", ended, ended - seconds, seconds * 1000, bytes, status, url.path)
         FileHandle.standardError.write(Data(line.utf8))
     }
 

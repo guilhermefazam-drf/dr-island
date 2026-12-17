@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Someone else's initials in a coloured circle (the same colour for the same person); the full name is the tooltip.
 /// Hidden on the user's own rows and when «mostrar dono» is off, like the old owner tag.

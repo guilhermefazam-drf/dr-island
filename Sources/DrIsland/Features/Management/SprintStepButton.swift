@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// ‹ or › next to the sprint's name.
 struct SprintStepButton: View {

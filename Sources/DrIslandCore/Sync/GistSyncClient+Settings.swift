@@ -26,7 +26,8 @@ extension GistSyncClient {
 
     static func parseSettings(_ data: Data) throws -> SettingsBackup? {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let files = json["files"] as? [String: Any] else { throw GistSyncError.invalidResponse }
+            let files = json["files"] as? [String: Any]
+        else { throw GistSyncError.invalidResponse }
         guard let file = files[settingsFileName] as? [String: Any] else { return nil }
         if file["truncated"] as? Bool == true { throw GistSyncError.truncated }
         guard let content = file["content"] as? String, let backup = SettingsBackup.decode(Data(content.utf8)) else {

@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 @MainActor
 @Observable
@@ -46,7 +46,8 @@ final class PullRequestStore {
     /// Muted PRs never light the attention dot.
     var attention: PullRequest.Attention {
         let mutes = Settings.prMutes
-        return status == .ok ? (snapshot.authored.filter { !PRMutes.isMuted(prID: $0.id, in: mutes) }.map(\.attention).max() ?? .none) : .none
+        return status == .ok
+            ? (snapshot.authored.filter { !PRMutes.isMuted(prID: $0.id, in: mutes) }.map(\.attention).max() ?? .none) : .none
     }
 
     /// `DR_ISLAND_DEMO`: made-up pull requests instead of `gh` (see `DemoData`).
@@ -135,25 +136,29 @@ final class PullRequestStore {
     /// Fires a sample alert (from the settings window) without touching the cache.
     /// It targets a real PR from the list, so the tag shows on its row, and cycles through the reasons to show each colour.
     func simulateAlert(kind forced: PRChange.Kind? = nil) {
-        let kinds: [PRChange.Kind] = [.ciFailed, .changesRequested, .codeRabbit, .conflicts, .reviewApproved, .approved, .newComment, .newCommits, .reviewRequested]
+        let kinds: [PRChange.Kind] = [
+            .ciFailed, .changesRequested, .codeRabbit, .conflicts, .reviewApproved, .approved, .newComment, .newCommits, .reviewRequested,
+        ]
         let kind = forced ?? kinds[sampleIndex % kinds.count]
         if forced == nil { sampleIndex += 1 }
         // A review request is about someone else's PR, so it goes on the first one waiting for my review.
-        let target = kind == .reviewRequested || kind == .newCommits
+        let target =
+            kind == .reviewRequested || kind == .newCommits
             ? snapshot.reviewRequested.first ?? snapshot.authored.first
             : snapshot.authored.first ?? snapshot.reviewRequested.first
         // An approval's title is who approved it, and CodeRabbit's what it did, not the PR's.
         let title: (PullRequest) -> String = { kind == .reviewApproved ? "Ana Silva" : kind == .codeRabbit ? "pediu alterações" : $0.title }
-        let sample = target.map { PRChange(prID: $0.id, ref: PRFingerprint($0).ref, title: title($0), kind: kind) }
+        let sample =
+            target.map { PRChange(prID: $0.id, ref: PRFingerprint($0).ref, title: title($0), kind: kind) }
             ?? PRChange(prID: "sample", ref: "#1", title: "PR de exemplo", kind: kind)
         unseen = unseen.filter { $0.prID != sample.prID } + [sample]
-        sampleIDs.insert(sample.id)   // saveUnseen leaves it out: a sample on a real PR must never be read back as a real alert
+        sampleIDs.insert(sample.id)  // saveUnseen leaves it out: a sample on a real PR must never be read back as a real alert
         announce([sample])
         // A sample only demonstrates the alert: left in `unseen` it would keep tagging a real PR ("novo review") until the island is opened and closed.
         let id = sample.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, self.sampleIDs.contains(id) else { return }   // a real alert with the same id already replaced it
+                guard let self, self.sampleIDs.contains(id) else { return }  // a real alert with the same id already replaced it
                 self.sampleIDs.remove(id)
                 self.unseen.removeAll { $0.id == id }
             }
@@ -168,7 +173,7 @@ final class PullRequestStore {
         let changes = detected.filter { Settings.allows($0.kind) && !PRMutes.isMuted(prID: $0.prID, in: mutes) }
         guard !changes.isEmpty else { return }
         let ids = Set(changes.map(\.id))
-        sampleIDs.subtract(ids)   // a real alert with the same id replaces the sample
+        sampleIDs.subtract(ids)  // a real alert with the same id replaces the sample
         unseen = Array((unseen.filter { !ids.contains($0.id) } + changes).suffix(Self.maxUnseen))
         saveUnseen()
         if record {

@@ -12,8 +12,9 @@ enum FullscreenDetector {
 
     static func isFullscreen(displayID: CGDirectDisplayID) -> Bool {
         guard let uuidRef = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue(),
-              let uuid = CFUUIDCreateString(nil, uuidRef) as String?,
-              let displays = CGSCopyManagedDisplaySpaces(CGSMainConnectionID()) as? [[String: Any]] else { return false }
+            let uuid = CFUUIDCreateString(nil, uuidRef) as String?,
+            let displays = CGSCopyManagedDisplaySpaces(CGSMainConnectionID()) as? [[String: Any]]
+        else { return false }
         let display = displays.first { ($0["Display Identifier"] as? String)?.caseInsensitiveCompare(uuid) == .orderedSame }
         return (display?["Current Space"] as? [String: Any])?["type"] as? Int == fullscreenSpaceType
     }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One row of a PR or task list: state icons, a monospaced key, the title and, at Normal density, a line of details
 /// under it; tags and the owner at the right end. `tint` paints the row (an unseen change, a review that needs you).
@@ -14,8 +14,10 @@ struct ListRow<Leading: View, Trailing: View>: View {
     @Environment(\.islandMetrics) private var metrics
     @Environment(\.listKeyCharacters) private var keyCharacters
 
-    init(key: String?, title: String, meta: String? = nil, tint: Color? = nil,
-         @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing) {
+    init(
+        key: String?, title: String, meta: String? = nil, tint: Color? = nil,
+        @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing
+    ) {
         self.key = key
         self.title = title
         self.meta = meta

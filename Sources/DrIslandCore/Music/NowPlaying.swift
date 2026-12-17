@@ -28,13 +28,15 @@ public enum MusicPlayer: String, CaseIterable, Sendable {
     /// or nothing when stopped.
     public var infoScript: String {
         guard self != .system else { return "" }
-        let duration = self == .spotify ? "(((duration of current track) / 1000) as integer) as text" : "((duration of current track) as integer) as text"
+        let duration =
+            self == .spotify
+            ? "(((duration of current track) / 1000) as integer) as text" : "((duration of current track) as integer) as text"
         let art = self == .spotify ? #" & tab & (artwork url of current track)"# : ""
         return """
-        tell application id "\(bundleID)"
-            if player state is not stopped then return (name of current track) & tab & (artist of current track) & tab & (player state as text) & tab & ((player position as integer) as text) & tab & (\(duration))\(art)
-        end tell
-        """
+            tell application id "\(bundleID)"
+                if player state is not stopped then return (name of current track) & tab & (artist of current track) & tab & (player state as text) & tab & ((player position as integer) as text) & tab & (\(duration))\(art)
+            end tell
+            """
     }
 
     public func commandScript(_ command: String) -> String { self == .system ? "" : #"tell application id "\#(bundleID)" to \#(command)"# }
@@ -55,11 +57,14 @@ public struct NowPlaying: Equatable, Sendable {
     /// The app playing, when known (used to name and open it).
     public let sourceBundleID: String?
 
-    public init(player: MusicPlayer, title: String, artist: String, isPlaying: Bool, artworkURL: URL?, artworkData: Data? = nil,
-                position: TimeInterval? = nil, duration: TimeInterval? = nil, asOf: Date = Date(), sourceBundleID: String? = nil) {
+    public init(
+        player: MusicPlayer, title: String, artist: String, isPlaying: Bool, artworkURL: URL?, artworkData: Data? = nil,
+        position: TimeInterval? = nil, duration: TimeInterval? = nil, asOf: Date = Date(), sourceBundleID: String? = nil
+    ) {
         self.player = player; self.title = title; self.artist = artist; self.isPlaying = isPlaying
         self.artworkURL = artworkURL; self.artworkData = artworkData
-        self.position = position; self.duration = duration; self.asOf = asOf; self.sourceBundleID = sourceBundleID ?? (player == .system ? nil : player.bundleID)
+        self.position = position; self.duration = duration; self.asOf = asOf;
+        self.sourceBundleID = sourceBundleID ?? (player == .system ? nil : player.bundleID)
     }
 
     /// The position right now: it keeps advancing between polls while playing.
@@ -75,8 +80,9 @@ public struct NowPlaying: Equatable, Sendable {
     /// `asOf`, so plain `==` is always false and would redraw the island on every poll.
     public func isSameReading(as other: NowPlaying, tolerance: TimeInterval = 2) -> Bool {
         guard player == other.player, title == other.title, artist == other.artist, isPlaying == other.isPlaying,
-              artworkURL == other.artworkURL, duration == other.duration, sourceBundleID == other.sourceBundleID,
-              artworkData == other.artworkData else { return false }
+            artworkURL == other.artworkURL, duration == other.duration, sourceBundleID == other.sourceBundleID,
+            artworkData == other.artworkData
+        else { return false }
         switch (currentPosition(now: other.asOf), other.position) {
         case (nil, nil): return true
         case let (mine?, theirs?): return abs(mine - theirs) <= tolerance
@@ -87,7 +93,8 @@ public struct NowPlaying: Equatable, Sendable {
     /// Parses the JSON line printed by the system Now Playing helper; nil when nothing is loaded.
     public static func parseSystem(_ output: Data?, now: Date = Date()) -> NowPlaying? {
         guard let output, let json = (try? JSONSerialization.jsonObject(with: output)) as? [String: Any],
-              let title = json["title"] as? String, !title.isEmpty else { return nil }
+            let title = json["title"] as? String, !title.isEmpty
+        else { return nil }
         let playing = (json["playing"] as? Int).map { $0 == 1 } ?? ((json["rate"] as? Double ?? 0) > 0)
         // `elapsed` was true at `timestamp`; bring it up to now when playing.
         let elapsed = json["elapsed"] as? Double
@@ -96,9 +103,10 @@ public struct NowPlaying: Equatable, Sendable {
             let stamp = (json["timestamp"] as? Double).map { Date(timeIntervalSince1970: $0) } ?? now
             return e + (playing ? max(0, now.timeIntervalSince(stamp)) : 0)
         }
-        return NowPlaying(player: .system, title: title, artist: json["artist"] as? String ?? "", isPlaying: playing,
-                          artworkURL: nil, artworkData: (json["artwork"] as? String).flatMap { Data(base64Encoded: $0) },
-                          position: length == nil ? nil : position, duration: length, asOf: now, sourceBundleID: json["bundle"] as? String)
+        return NowPlaying(
+            player: .system, title: title, artist: json["artist"] as? String ?? "", isPlaying: playing,
+            artworkURL: nil, artworkData: (json["artwork"] as? String).flatMap { Data(base64Encoded: $0) },
+            position: length == nil ? nil : position, duration: length, asOf: now, sourceBundleID: json["bundle"] as? String)
     }
 
     /// Parses the output of `MusicPlayer.infoScript`; nil when nothing is loaded.
@@ -110,7 +118,8 @@ public struct NowPlaying: Equatable, Sendable {
         let art = parts.count > 5 ? URL(string: parts[5]).flatMap { $0.scheme == "https" ? $0 : nil } : nil
         let length = parts.count > 4 ? Double(parts[4]).flatMap { $0 > 0 ? $0 : nil } : nil
         let position = parts.count > 3 ? Double(parts[3]) : nil
-        return NowPlaying(player: player, title: parts[0], artist: parts[1], isPlaying: parts[2] == "playing", artworkURL: art,
-                          position: length == nil ? nil : position, duration: length)
+        return NowPlaying(
+            player: player, title: parts[0], artist: parts[1], isPlaying: parts[2] == "playing", artworkURL: art,
+            position: length == nil ? nil : position, duration: length)
     }
 }

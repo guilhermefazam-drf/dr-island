@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The small card a chart shows for the point under the pointer: a title and one line per series, each with its key.
 struct ChartTooltip: View {

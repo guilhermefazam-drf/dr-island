@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 @MainActor
 @Observable
@@ -59,7 +59,7 @@ final class JiraStore {
         observer = NotificationCenter.default.addObserver(forName: .jiraTokenChanged, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.cachedToken = nil
-                self?.fieldsRead = false   // another site may have other field ids
+                self?.fieldsRead = false  // another site may have other field ids
                 self?.refreshNow()
             }
         }
@@ -123,17 +123,20 @@ final class JiraStore {
         }
         do {
             if Settings.showSprint, sprintField == nil { sprintField = try? await client.sprintFieldID(config) }
-            let fresh = try await client.fetchApprovals(config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField, rankField: rankField)
+            let fresh = try await client.fetchApprovals(
+                config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField, rankField: rankField)
             // Same diff as the user's own tasks; a task already announced there is not announced twice.
             let own = Set(tasks.map(\.key))
             let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName).filter { !own.contains($0.ref) }
             approvalsBaseline = JiraDiff.fingerprints(of: fresh, me: myName)
-            if let data = try? JSONEncoder().encode(approvalsBaseline) { UserDefaults.standard.set(data, forKey: Self.approvalsBaselineKey) }
+            if let data = try? JSONEncoder().encode(approvalsBaseline) {
+                UserDefaults.standard.set(data, forKey: Self.approvalsBaselineKey)
+            }
             if !changes.isEmpty { onAlert?(changes) }
             approvals = fresh
             approvalsFailed = false
         } catch {
-            approvalsFailed = true   // keep the last good list
+            approvalsFailed = true  // keep the last good list
             ErrorLog.record("Jira", "Aprovações: \(error)")
         }
     }
@@ -142,7 +145,8 @@ final class JiraStore {
     private func refreshBacklog(_ config: JiraConfig) async {
         if Settings.jiraBacklogEnabled, sprintField == nil { sprintField = try? await client.sprintFieldID(config) }
         guard Settings.jiraBacklogEnabled,
-              let jql = Settings.jiraBacklogJQL(guessedProject: Backlog.guessProject(from: tasks.map(\.key)), sprintField: sprintField) else {
+            let jql = Settings.jiraBacklogJQL(guessedProject: Backlog.guessProject(from: tasks.map(\.key)), sprintField: sprintField)
+        else {
             backlog = []
             backlogFailed = false
             return
@@ -160,8 +164,10 @@ final class JiraStore {
 
     private func refreshSprintTasks(_ config: JiraConfig) async {
         guard Settings.showSprint else { sprintTasks = []; return }
-        do { sprintTasks = try await client.fetchSprintTasks(config, field: sprintField, sprintIDs: sprints.compactMap(\.id), pointsField: pointsField, rankField: rankField) }
-        catch { ErrorLog.record("Jira", "Tasks da sprint: \(error)") }   // keep the last list
+        do {
+            sprintTasks = try await client.fetchSprintTasks(
+                config, field: sprintField, sprintIDs: sprints.compactMap(\.id), pointsField: pointsField, rankField: rankField)
+        } catch { ErrorLog.record("Jira", "Tasks da sprint: \(error)") }  // keep the last list
     }
 
     private func refreshSprint(_ config: JiraConfig) async {
@@ -171,7 +177,7 @@ final class JiraStore {
             sprintField = result.field
             sprints = result.sprints
         } catch {
-            ErrorLog.record("Jira", "Sprint: \(error)")   // keep the last sprints
+            ErrorLog.record("Jira", "Sprint: \(error)")  // keep the last sprints
         }
     }
 

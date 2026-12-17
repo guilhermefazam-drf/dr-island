@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 /// What the bugs and velocity charts need beyond the selected sprint: the board's bugs and the closed sprints of the board.
 /// Closed sprints never change, so they are read once and kept on disk. Jira is read-only.
@@ -61,7 +61,7 @@ final class ManagementSideData {
     func loadBugs(config: JiraConfig, boardID: Int?) {
         guard let boardID else { bugs = nil; bugsPhase = .idle; bugsBoard = nil; return }
         if boardID == bugsBoard, bugsPhase == .ok, let readAt = bugsReadAt, Date().timeIntervalSince(readAt) < Self.bugsFreshFor { return }
-        if boardID != bugsBoard { bugs = nil }   // another stream's bugs must not stay under this one's name
+        if boardID != bugsBoard { bugs = nil }  // another stream's bugs must not stay under this one's name
         bugsBoard = boardID
         bugsGeneration += 1
         let mine = bugsGeneration
@@ -83,8 +83,10 @@ final class ManagementSideData {
         }
     }
 
-    func loadVelocity(config: JiraConfig, sprints: [SprintRecord], sprintField: String?, points: (id: String, name: String)?,
-                      statuses: (categories: [String: String], names: [String: String])? = nil, fetchMissing: Bool = true) {
+    func loadVelocity(
+        config: JiraConfig, sprints: [SprintRecord], sprintField: String?, points: (id: String, name: String)?,
+        statuses: (categories: [String: String], names: [String: String])? = nil, fetchMissing: Bool = true
+    ) {
         velocityGeneration += 1
         velocityTask?.cancel()
         let mine = velocityGeneration
@@ -105,14 +107,17 @@ final class ManagementSideData {
                     var pending = missing[...]
                     func addNext() {
                         guard let sprint = pending.popFirst() else { return }
-                        group.addTask { try await client.fetchSprintSnapshot(config, sprint: sprint, sprintField: sprintField, points: points, statuses: statuses) }
+                        group.addTask {
+                            try await client.fetchSprintSnapshot(
+                                config, sprint: sprint, sprintField: sprintField, points: points, statuses: statuses)
+                        }
                     }
                     for _ in 0..<Self.sprintConcurrency { addNext() }
                     while let snapshot = try await group.next() {
                         guard let self, mine == self.velocityGeneration else { group.cancelAll(); return }
                         self.closedSnapshots[snapshot.sprint.id] = snapshot
                         self.cache.save(snapshot)
-                        self.velocitySnapshots = closed.compactMap { self.closedSnapshots[$0.id] }   // the chart fills in as they arrive
+                        self.velocitySnapshots = closed.compactMap { self.closedSnapshots[$0.id] }  // the chart fills in as they arrive
                         addNext()
                     }
                 }

@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct HistorySyncTests {
@@ -88,7 +89,8 @@ import Testing
         let updated = try #require(JSONSerialization.jsonObject(with: GistSyncClient.body(backup, create: false)) as? [String: Any])
         #expect(updated["public"] == nil && updated["description"] == nil)
 
-        let content = try #require(((updated["files"] as? [String: Any])?[GistSyncClient.fileName] as? [String: Any])?["content"] as? String)
+        let content = try #require(
+            ((updated["files"] as? [String: Any])?[GistSyncClient.fileName] as? [String: Any])?["content"] as? String)
         #expect(HistoryBackup.decode(Data(content.utf8)) == backup)
     }
 

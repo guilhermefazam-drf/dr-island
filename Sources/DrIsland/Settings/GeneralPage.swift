@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 struct GeneralPage: View {
     @AppStorage(SettingsKey.showIsland) private var showIsland = true
@@ -16,7 +16,8 @@ struct GeneralPage: View {
     var body: some View {
         Form {
             Section("Ilha") {
-                ToggleRow("Mostrar a ilha", detail: "Desliga se preferires usar só a barra de menu (útil em Macs sem notch).", isOn: $showIsland)
+                ToggleRow(
+                    "Mostrar a ilha", detail: "Desliga se preferires usar só a barra de menu (útil em Macs sem notch).", isOn: $showIsland)
                 ToggleRow("Abrir ao passar o rato no notch", isOn: $expandOnHover)
                 Picker("Atalho de teclado", selection: $hotKey) {
                     ForEach(HotKeyOption.allCases, id: \.rawValue) { option in
@@ -36,7 +37,9 @@ struct GeneralPage: View {
                 .disabled(showOnAllScreens)
             }
             Section("Barra de menu") {
-                ToggleRow("Percentagem ao lado do ícone", detail: "Mostra o uso da sessão do Claude na barra de menu. O menu do ícone tem sempre o resumo.", isOn: $menuBarText)
+                ToggleRow(
+                    "Percentagem ao lado do ícone",
+                    detail: "Mostra o uso da sessão do Claude na barra de menu. O menu do ícone tem sempre o resumo.", isOn: $menuBarText)
             }
             Section("Sistema") {
                 ToggleRow("Abrir no login", isOn: $launchAtLogin)

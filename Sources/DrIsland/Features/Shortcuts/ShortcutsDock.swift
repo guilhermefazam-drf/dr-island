@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The pinned apps under the columns, centred, on a snug pill (not a full card). The icon under the pointer grows
 /// a little; the others stay put.
@@ -37,7 +37,9 @@ struct ShortcutsDock: View {
                 if !shortcuts.isEmpty { Divider().frame(height: icon * 0.7) }
             }
             ForEach(shortcuts, id: \.id) { shortcut in
-                Button { ShortcutLauncher.open(shortcut) } label: {
+                Button {
+                    ShortcutLauncher.open(shortcut)
+                } label: {
                     // macOS app icons carry a transparent margin (the artwork is ~82% of the canvas), so the image
                     // is drawn larger than its slot for the visible icon to fill it, as in the design.
                     Image(nsImage: AppIcons.icon(forFile: shortcut.appPath))
@@ -68,6 +70,6 @@ struct ShortcutsDock: View {
                 .shadow(color: .black.opacity(palette.isLight ? 0.05 : 0), radius: 14, y: 4)
         }
         .fixedSize()
-        .frame(maxWidth: .infinity)   // centred under the columns
+        .frame(maxWidth: .infinity)  // centred under the columns
     }
 }

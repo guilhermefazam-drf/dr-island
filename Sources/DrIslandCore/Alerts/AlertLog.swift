@@ -72,7 +72,11 @@ public enum AlertLog {
         var groups: [(day: Date, entries: [AlertEntry])] = []
         for entry in entries.sorted(by: { $0.date > $1.date }) {
             let day = calendar.startOfDay(for: entry.date)
-            if let index = groups.firstIndex(where: { $0.day == day }) { groups[index].entries.append(entry) } else { groups.append((day, [entry])) }
+            if let index = groups.firstIndex(where: { $0.day == day }) {
+                groups[index].entries.append(entry)
+            } else {
+                groups.append((day, [entry]))
+            }
         }
         return groups
     }

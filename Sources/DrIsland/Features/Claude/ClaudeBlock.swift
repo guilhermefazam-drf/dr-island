@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct ClaudeBlock: View {
     @Environment(\.islandColumnWidth) private var columnWidth
@@ -24,7 +24,9 @@ struct ClaudeBlock: View {
 
     /// The card's height: header, the gauge (bar or ring), the forecast chip and the cost tiles.
     static func height(_ store: UsageStore, ring: Bool, showForecast: Bool, showCost: Bool, metrics: IslandMetrics) -> CGFloat {
-        let gauge = ring ? CGFloat(metrics.ringSize)
+        let gauge =
+            ring
+            ? CGFloat(metrics.ringSize)
             : IslandLayout.claudeBarBody + (showsForecast(store, enabled: showForecast, metrics: metrics) ? IslandLayout.forecastExtra : 0)
         let content = CGFloat(metrics.cardHeader) + 8 + gauge + (showCost ? IslandLayout.costExtra : 0)
         return CGFloat(metrics.card(Double(content)))
@@ -39,7 +41,9 @@ struct ClaudeBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             CardHeader(title: "Claude", icon: "sparkle", source: .claude) { statusChip }
-            if gauge == "ring" { ringBody } else {
+            if gauge == "ring" {
+                ringBody
+            } else {
                 // Pinned to the height `height(...)` assumes, so the card never clips or leaves a gap.
                 barBody.frame(height: IslandLayout.claudeBarBody + (showsForecast ? IslandLayout.forecastExtra : 0), alignment: .top)
             }
@@ -58,7 +62,9 @@ struct ClaudeBlock: View {
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.5), value: store.sessionFraction)
                 Text("\(store.isEstimate ? "≈" : "")\(Int((store.sessionFraction * 100).rounded()))%")
-                    .font(.system(size: CGFloat(metrics.ringSize) * 0.26, weight: .semibold, design: .rounded)).foregroundStyle(color(store.sessionFraction))
+                    .font(.system(size: CGFloat(metrics.ringSize) * 0.26, weight: .semibold, design: .rounded)).foregroundStyle(
+                        color(store.sessionFraction)
+                    )
                     .contentTransition(.numericText())
             }
             .frame(width: CGFloat(metrics.ringSize), height: CGFloat(metrics.ringSize))
@@ -75,7 +81,8 @@ struct ClaudeBlock: View {
                     HStack(spacing: 6) {
                         Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary))
                         weeklyBar(weekly)
-                        Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(Color(palette.textSecondary))
+                        Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                            Color(palette.textSecondary))
                         if columnWidth >= islandWideColumn { resetLabel(store.weeklyResetsAt, prefix: "·") }
                     }
                 }
@@ -95,20 +102,26 @@ struct ClaudeBlock: View {
                 Spacer()
                 resetLabel(store.sessionResetsAt, prefix: "reinicia em")
             }
-            UsageBar(fraction: store.sessionFraction, color: color(store.sessionFraction), height: 8,
-                     ticks: [min(amber, 100) / 100, min(max(red, amber), 100) / 100])
+            UsageBar(
+                fraction: store.sessionFraction, color: color(store.sessionFraction), height: 8,
+                ticks: [min(amber, 100) / 100, min(max(red, amber), 100) / 100])
             if showsForecast, let eta = store.sessionExhaustsAt {
-                Label("Ao ritmo atual, esgota às \(eta.formatted(date: .omitted, time: .shortened))", systemImage: "exclamationmark.triangle.fill")
-                    .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
+                Label(
+                    "Ao ritmo atual, esgota às \(eta.formatted(date: .omitted, time: .shortened))",
+                    systemImage: "exclamationmark.triangle.fill"
+                )
+                .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
             }
             if showWeekly, let weekly = store.weeklyFraction {
                 HStack(spacing: 8) {
                     Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary)).frame(width: 44, alignment: .leading)
                     weeklyBar(weekly)
-                    Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(Color(palette.textSecondary))
-                        .frame(width: 30, alignment: .trailing)
+                    Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                        Color(palette.textSecondary)
+                    )
+                    .frame(width: 30, alignment: .trailing)
                     resetLabel(store.weeklyResetsAt, prefix: "·")
                 }
             }
@@ -121,10 +134,15 @@ struct ClaudeBlock: View {
         let allowance = store.weeklyResetsAt.map { WeeklyPace.allowance(resetsAt: $0, workStartMinute: workStart) }
         let pace = WeeklyPace.fraction(weekly: weekly, resetsAt: store.weeklyResetsAt, workStartMinute: workStart)
         let step = 1 / Double(WeeklyPace.workdays)
-        return UsageBar(fraction: weekly, color: color(pace), height: 5,
-                        ticks: (1..<WeeklyPace.workdays).map { Double($0) * step }, marker: allowance)
-            .islandTip(allowance.map { "Limite diário: \(Int((step * 100).rounded()))% da semana por dia útil. Permitido agora (09:00–18:00):\(Int(($0 * 100).rounded()))% · usado \(Int((pace * 100).rounded()))% disso." }
-                       ?? "Limite diário: \(Int((step * 100).rounded()))% da semana por dia útil.")
+        return UsageBar(
+            fraction: weekly, color: color(pace), height: 5,
+            ticks: (1..<WeeklyPace.workdays).map { Double($0) * step }, marker: allowance
+        )
+        .islandTip(
+            allowance.map {
+                "Limite diário: \(Int((step * 100).rounded()))% da semana por dia útil. Permitido agora (09:00–18:00):\(Int(($0 * 100).rounded()))% · usado \(Int((pace * 100).rounded()))% disso."
+            }
+                ?? "Limite diário: \(Int((step * 100).rounded()))% da semana por dia útil.")
     }
 
     private static func clock(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
@@ -157,10 +175,14 @@ struct ClaudeBlock: View {
         // Without a login there is nothing to show: the chip leads to the Claude settings, which say how to fix it.
         if store.status == .noCredentials || store.status == .unauthorized {
             let action = NoteAction.settings(.claude)
-            Button { action.perform() } label: { chip.contentShape(Rectangle()) }
-                .buttonStyle(.plain)
-                .pointingHandCursor()
-                .islandTip(action.hint)
+            Button {
+                action.perform()
+            } label: {
+                chip.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .pointingHandCursor()
+            .islandTip(action.hint)
         } else {
             chip
         }
@@ -189,7 +211,8 @@ struct ClaudeBlock: View {
     @ViewBuilder private func resetLabel(_ date: Date?, prefix: String) -> some View {
         if let date {
             TimelineView(.animation(minimumInterval: 30, paused: contentHidden)) { context in
-                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(.caption2).foregroundStyle(Color(palette.textSecondary))
+                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(.caption2).foregroundStyle(
+                    Color(palette.textSecondary))
             }
         }
     }

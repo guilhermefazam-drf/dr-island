@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A chart's legend in its card header: a short line, a dashed line or a square in the series colour, then its name.
 struct ChartKey: View {

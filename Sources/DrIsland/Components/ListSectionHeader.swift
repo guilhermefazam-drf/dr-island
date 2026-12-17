@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A list's title over its rows, as used by the PR and Jira cards.
 struct ListSectionHeader: View {
@@ -15,8 +15,8 @@ struct ListSectionHeader: View {
             if let icon { Image(systemName: icon) }
             Text(title)
         }
-            .font(color == nil ? .caption : .caption.weight(.semibold)).foregroundStyle(color ?? Color(palette.textSecondary))
-            .frame(height: CGFloat(metrics.listHeader), alignment: .bottom)
-            .padding(.bottom, 2)
+        .font(color == nil ? .caption : .caption.weight(.semibold)).foregroundStyle(color ?? Color(palette.textSecondary))
+        .frame(height: CGFloat(metrics.listHeader), alignment: .bottom)
+        .padding(.bottom, 2)
     }
 }

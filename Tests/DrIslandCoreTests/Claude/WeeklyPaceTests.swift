@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct WeeklyPaceTests {
@@ -25,7 +26,9 @@ import Testing
         let resets = calendar.date(byAdding: .day, value: 7, to: date(26, hour: 14))!
         #expect(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: date(26, hour: 18), calendar: calendar) == 1)
         // Wed 28 at 13:30 (lunch) = 2 finished days + half of today.
-        #expect(abs(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: date(28, hour: 13).addingTimeInterval(1800), calendar: calendar) - 2.5) < 1e-9)
+        #expect(
+            abs(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: date(28, hour: 13).addingTimeInterval(1800), calendar: calendar) - 2.5)
+                < 1e-9)
         #expect(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: date(31), calendar: calendar) == 5)
         // The reset morning is past the fifth workday: still capped at 5.
         #expect(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: resets.addingTimeInterval(-3600), calendar: calendar) == 5)
@@ -35,7 +38,9 @@ import Testing
         // Window Thu 29 → Thu 5 Nov: Thu, Fri, (Sat, Sun), Mon, Tue, Wed.
         let resets = calendar.date(byAdding: .day, value: 7, to: date(29, hour: 9))!
         #expect(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: date(31), calendar: calendar) == 2)
-        #expect(WeeklyPace.elapsedWorkdays(resetsAt: resets, now: calendar.date(byAdding: .day, value: 3, to: date(30, hour: 18))!, calendar: calendar) == 3)
+        #expect(
+            WeeklyPace.elapsedWorkdays(
+                resetsAt: resets, now: calendar.date(byAdding: .day, value: 3, to: date(30, hour: 18))!, calendar: calendar) == 3)
     }
 
     @Test func allowanceNeverDropsBelowOneWorkingHour() {

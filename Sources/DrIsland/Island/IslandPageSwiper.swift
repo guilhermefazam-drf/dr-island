@@ -17,7 +17,7 @@ final class IslandPageSwiper {
     /// Returns true when the event belongs to a page swipe and must not reach anything else. `settle` gets the page the
     /// island should land on when the fingers lift.
     func handle(_ event: NSEvent, state: IslandState, width: CGFloat, settle: (IslandPage) -> Void) -> Bool {
-        guard event.hasPreciseScrollingDeltas else { return false }   // a mouse wheel never turns the page
+        guard event.hasPreciseScrollingDeltas else { return false }  // a mouse wheel never turns the page
         if !event.momentumPhase.isEmpty {
             // The tail of a swipe that already turned the page: swallow it so the lists below do not scroll.
             let swallow = swallowMomentum
@@ -58,7 +58,9 @@ final class IslandPageSwiper {
     private func finish(cancelled: Bool, state: IslandState, width: CGFloat, settle: (IslandPage) -> Void) -> Bool {
         defer { reset() }
         guard horizontal == true else { return false }
-        let target = cancelled ? state.page
+        let target =
+            cancelled
+            ? state.page
             : PageSwipe.target(from: state.page, translation: translation, velocity: velocity, width: Double(width))
         swallowMomentum = true
         settle(target)

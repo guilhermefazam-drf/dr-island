@@ -38,6 +38,7 @@ public enum NotchGeometry {
 
     /// A rect of `size` centered horizontally (plus `centerOffset`) and flush with the top of `screenFrame` (AppKit coordinates).
     public static func topCenteredFrame(screenFrame: CGRect, size: CGSize, centerOffset: CGFloat = 0) -> CGRect {
-        CGRect(x: screenFrame.midX + centerOffset - size.width / 2, y: screenFrame.maxY - size.height, width: size.width, height: size.height)
+        CGRect(
+            x: screenFrame.midX + centerOffset - size.width / 2, y: screenFrame.maxY - size.height, width: size.width, height: size.height)
     }
 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct GitHubPage: View {
     @AppStorage(SettingsKey.githubEnabled) private var enabled = true

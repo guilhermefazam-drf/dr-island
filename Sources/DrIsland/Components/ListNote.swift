@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A row that only says something: "A carregar…", "Sem PRs abertos", "+3 não listados". With an action (a setup or
 /// error message) it is a link: it opens the settings page or copies the command that fixes it.

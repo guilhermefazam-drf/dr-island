@@ -1,12 +1,13 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 extension NSScreen {
     /// Survives reboots and re-plugging, unlike the numeric display id.
     var stableID: String {
         guard let id = displayID, let uuid = CGDisplayCreateUUIDFromDisplayID(id)?.takeRetainedValue(),
-              let str = CFUUIDCreateString(nil, uuid) as String? else { return localizedName }
+            let str = CFUUIDCreateString(nil, uuid) as String?
+        else { return localizedName }
         return str
     }
 

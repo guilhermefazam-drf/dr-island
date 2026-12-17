@@ -1,11 +1,13 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct CommentsMutesJiraTests {
     private func pr(_ n: Int, role: PullRequest.Role = .authored, comments: Int? = nil, repo: String = "o/r") -> PullRequest {
-        PullRequest(number: n, title: "PR \(n)", url: URL(string: "https://github.com/\(repo)/pull/\(n)")!, repository: repo,
-                    isDraft: false, ci: .pending, review: .none, hasConflicts: false, role: role, commentCount: comments)
+        PullRequest(
+            number: n, title: "PR \(n)", url: URL(string: "https://github.com/\(repo)/pull/\(n)")!, repository: repo,
+            isDraft: false, ci: .pending, review: .none, hasConflicts: false, role: role, commentCount: comments)
     }
     private func kinds(_ c: [PRChange]) -> [PRChange.Kind] { c.map(\.kind) }
 
@@ -56,11 +58,14 @@ import Testing
     }
 
     @Test func emptyListsAfterNonEmptyOnesLookTruncated() {
-        let old = PullRequestDiff.fingerprints(of: PullRequestSnapshot(authored: [pr(1, comments: 0)], reviewRequested: [pr(2, role: .reviewRequested, comments: 0)]))
+        let old = PullRequestDiff.fingerprints(
+            of: PullRequestSnapshot(authored: [pr(1, comments: 0)], reviewRequested: [pr(2, role: .reviewRequested, comments: 0)]))
         #expect(PullRequestSnapshot().looksTruncated(comparedTo: old))
         #expect(PullRequestSnapshot(authored: [pr(1, comments: 0)]).looksTruncated(comparedTo: old))
         #expect(PullRequestSnapshot(reviewRequested: [pr(2, role: .reviewRequested, comments: 0)]).looksTruncated(comparedTo: old))
-        #expect(!PullRequestSnapshot(authored: [pr(1, comments: 0)], reviewRequested: [pr(2, role: .reviewRequested, comments: 0)]).looksTruncated(comparedTo: old))
+        #expect(
+            !PullRequestSnapshot(authored: [pr(1, comments: 0)], reviewRequested: [pr(2, role: .reviewRequested, comments: 0)])
+                .looksTruncated(comparedTo: old))
         #expect(!PullRequestSnapshot().looksTruncated(comparedTo: nil))
         #expect(!PullRequestSnapshot().looksTruncated(comparedTo: []))
     }
@@ -68,14 +73,16 @@ import Testing
     // MARK: Jira
 
     private func task(_ key: String, _ status: String = "To Do", comments: Int? = 0, approvers: [String]? = nil) -> JiraTask {
-        JiraTask(key: key, summary: "S \(key)", status: status, category: .todo, priority: nil,
-                 url: URL(string: "https://x.atlassian.net/browse/\(key)")!, commentCount: comments, approvers: approvers)
+        JiraTask(
+            key: key, summary: "S \(key)", status: status, category: .todo, priority: nil,
+            url: URL(string: "https://x.atlassian.net/browse/\(key)")!, commentCount: comments, approvers: approvers)
     }
 
     @Test func jiraIgnoresMyOwnComments() {
         func t(total: Int, authors: [String]) -> JiraTask {
-            JiraTask(key: "A-1", summary: "S", status: "To Do", category: .todo, priority: nil,
-                     url: URL(string: "https://x.atlassian.net/browse/A-1")!, commentCount: total, commentAuthors: authors)
+            JiraTask(
+                key: "A-1", summary: "S", status: "To Do", category: .todo, priority: nil,
+                url: URL(string: "https://x.atlassian.net/browse/A-1")!, commentCount: total, commentAuthors: authors)
         }
         let old = JiraDiff.fingerprints(of: [t(total: 1, authors: ["Ana"])], me: "Eu")
         // I commented: not an alert. Someone else did: alert.
@@ -113,7 +120,8 @@ import Testing
 @Suite struct SprintGoalTests {
     @Test func detectsLabelLoosely() {
         func task(_ labels: [String]) -> JiraTask {
-            JiraTask(key: "T-1", summary: "s", status: "x", category: .todo, priority: nil, url: URL(string: "https://x.test")!, labels: labels)
+            JiraTask(
+                key: "T-1", summary: "s", status: "x", category: .todo, priority: nil, url: URL(string: "https://x.test")!, labels: labels)
         }
         #expect(task(["Frontend", "Sprint_Goal"]).isSprintGoal)
         #expect(task(["sprint-goal"]).isSprintGoal)
@@ -127,7 +135,8 @@ import Testing
         func t(_ key: String, _ cat: JiraTask.Category, _ labels: [String] = []) -> JiraTask {
             JiraTask(key: key, summary: "s", status: "x", category: cat, priority: nil, url: URL(string: "https://x.test")!, labels: labels)
         }
-        let sorted = JiraOrder.sorted([t("A", .todo), t("B", .inProgress), t("C", .todo, ["Sprint_Goal"]), t("D", .inProgress), t("E", .todo)], by: .status)
+        let sorted = JiraOrder.sorted(
+            [t("A", .todo), t("B", .inProgress), t("C", .todo, ["Sprint_Goal"]), t("D", .inProgress), t("E", .todo)], by: .status)
         #expect(sorted.map(\.key) == ["C", "B", "D", "A", "E"])
     }
 }

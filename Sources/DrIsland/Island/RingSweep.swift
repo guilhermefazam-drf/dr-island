@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A short bright segment that travels along the ring; `sweep` runs 0 → 1.22 so the tail also leaves the end.
 struct RingSweep: Shape {

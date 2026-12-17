@@ -1,6 +1,6 @@
 import AppKit
-import Observation
 import DrIslandCore
+import Observation
 
 /// What is playing in Spotify or Apple Music, read and controlled through AppleScript.
 /// Only apps that are already running are asked (asking would launch them), and the first ask makes macOS
@@ -87,11 +87,12 @@ final class MusicStore {
         // Prefer what is actually playing when several sources have a track loaded.
         let found = candidates.first { $0.isPlaying } ?? candidates.first
         // Only a reading that says something new is stored: each one has a fresh timestamp, and storing it redrew the island.
-        let unchanged = switch (nowPlaying, found) {
-        case (nil, nil): true
-        case let (old?, new?): old.isSameReading(as: new)
-        default: false
-        }
+        let unchanged =
+            switch (nowPlaying, found) {
+            case (nil, nil): true
+            case let (old?, new?): old.isSameReading(as: new)
+            default: false
+            }
         if !unchanged { nowPlaying = found }
         await loadArtwork(found)
     }
@@ -135,14 +136,17 @@ final class MusicStore {
 
     /// Reads the artwork only when the track changed, so the usual poll stays small.
     private func systemNowPlaying() async -> NowPlaying? {
-        guard let track = NowPlaying.parseSystem(await Self.runHelper(environment: [:])) else { systemArtwork = nil; systemTitle = nil; return nil }
+        guard let track = NowPlaying.parseSystem(await Self.runHelper(environment: [:])) else {
+            systemArtwork = nil; systemTitle = nil; return nil
+        }
         if track.title != systemTitle {
             systemTitle = track.title
             systemArtwork = NowPlaying.parseSystem(await Self.runHelper(environment: ["NP_ART": "1"]))?.artworkData
         }
-        return NowPlaying(player: .system, title: track.title, artist: track.artist, isPlaying: track.isPlaying, artworkURL: nil,
-                          artworkData: systemArtwork, position: track.position, duration: track.duration, asOf: track.asOf,
-                          sourceBundleID: track.sourceBundleID)
+        return NowPlaying(
+            player: .system, title: track.title, artist: track.artist, isPlaying: track.isPlaying, artworkURL: nil,
+            artworkData: systemArtwork, position: track.position, duration: track.duration, asOf: track.asOf,
+            sourceBundleID: track.sourceBundleID)
     }
 
     private enum Command {

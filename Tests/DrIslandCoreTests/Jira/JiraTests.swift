@@ -1,16 +1,17 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct JiraTests {
     private let site = URL(string: "https://acme.atlassian.net")!
     private let sample = """
-    {"issues":[
-      {"key":"ACME-1","fields":{"summary":"Fix login","status":{"name":"In Progress","statusCategory":{"key":"indeterminate"}},"priority":{"name":"High"}}},
-      {"key":"ACME-2","fields":{"summary":"Write docs","status":{"name":"To Do","statusCategory":{"key":"new"}},"priority":null}},
-      {"key":"ACME-3","fields":{"status":{"name":"To Do"}}}
-    ]}
-    """
+        {"issues":[
+          {"key":"ACME-1","fields":{"summary":"Fix login","status":{"name":"In Progress","statusCategory":{"key":"indeterminate"}},"priority":{"name":"High"}}},
+          {"key":"ACME-2","fields":{"summary":"Write docs","status":{"name":"To Do","statusCategory":{"key":"new"}},"priority":null}},
+          {"key":"ACME-3","fields":{"status":{"name":"To Do"}}}
+        ]}
+        """
 
     @Test func parsesTasks() throws {
         let tasks = try JiraParser.parseTasks(Data(sample.utf8), site: site)
@@ -21,29 +22,36 @@ import Foundation
     }
 
     @Test func readsTheIssueType() throws {
-        let json = #"{"issues":[{"key":"A-1","fields":{"summary":"x","status":{"name":"To Do"},"issuetype":{"name":"Bug"}}},{"key":"A-2","fields":{"summary":"y","status":{"name":"To Do"}}}]}"#
+        let json =
+            #"{"issues":[{"key":"A-1","fields":{"summary":"x","status":{"name":"To Do"},"issuetype":{"name":"Bug"}}},{"key":"A-2","fields":{"summary":"y","status":{"name":"To Do"}}}]}"#
         let tasks = try JiraParser.parseTasks(Data(json.utf8), site: site)
         #expect(tasks[0].issueType == "Bug" && tasks[0].kind == .bug)
         #expect(tasks[1].issueType == nil && tasks[1].kind == .other)
     }
 
-    @Test(arguments: [("Bug", JiraIssueKind.bug), ("ERRO", .bug), ("Problema", .bug), ("Story", .feature), ("Funcionalidade", .feature), ("História", .feature),
-                      ("Melhoria", .feature), ("Task", .task), ("Tarefa", .task), ("Sub-task", .subtask), ("Subtarefa", .subtask),
-                      ("Epic", .epic), ("Pedido", .other)])
+    @Test(arguments: [
+        ("Bug", JiraIssueKind.bug), ("ERRO", .bug), ("Problema", .bug), ("Story", .feature), ("Funcionalidade", .feature),
+        ("História", .feature),
+        ("Melhoria", .feature), ("Task", .task), ("Tarefa", .task), ("Sub-task", .subtask), ("Subtarefa", .subtask),
+        ("Epic", .epic), ("Pedido", .other),
+    ])
     func classifiesIssueTypes(name: String, kind: JiraIssueKind) {
         #expect(JiraIssueKind(typeName: name) == kind)
     }
 
-    @Test(arguments: [("Blocked", false, JiraTask.Category.inProgress, true), ("Bloqueado", false, .todo, true), ("BLOQUEADA", false, .inProgress, true),
-                      ("Impedido", false, .inProgress, true), ("Em curso", true, .inProgress, true), ("Em curso", false, .inProgress, false),
-                      ("Blocked", true, .done, false)])
+    @Test(arguments: [
+        ("Blocked", false, JiraTask.Category.inProgress, true), ("Bloqueado", false, .todo, true), ("BLOQUEADA", false, .inProgress, true),
+        ("Impedido", false, .inProgress, true), ("Em curso", true, .inProgress, true), ("Em curso", false, .inProgress, false),
+        ("Blocked", true, .done, false),
+    ])
     func detectsBlockedTasks(status: String, flagged: Bool, category: JiraTask.Category, blocked: Bool) {
         let task = JiraTask(key: "A-1", summary: "x", status: status, category: category, priority: nil, url: site, isFlagged: flagged)
         #expect(task.isBlocked == blocked)
     }
 
     @Test func readsFlaggedField() throws {
-        let json = #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10006":[{"value":"Impediment"}]}},{"key":"A-2","fields":{"summary":"y","customfield_10021":null}}]}"#
+        let json =
+            #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10006":[{"value":"Impediment"}]}},{"key":"A-2","fields":{"summary":"y","customfield_10021":null}}]}"#
         let tasks = try JiraParser.parseTasks(Data(json.utf8), site: site)
         #expect(tasks.map(\.isFlagged) == [true, false])
     }
@@ -60,7 +68,7 @@ import Foundation
         #expect(JiraClient.normalizedSite("acme.atlassian.net")?.absoluteString == "https://acme.atlassian.net")
         #expect(JiraClient.normalizedSite("  https://acme.atlassian.net/jira/software  ")?.absoluteString == "https://acme.atlassian.net")
         #expect(JiraClient.normalizedSite("https://jira.corp.local:8443/")?.absoluteString == "https://jira.corp.local:8443")
-        #expect(JiraClient.normalizedSite("http://acme.atlassian.net") == nil)   // never send the token over plain HTTP
+        #expect(JiraClient.normalizedSite("http://acme.atlassian.net") == nil)  // never send the token over plain HTTP
         #expect(JiraClient.normalizedSite("") == nil)
         #expect(JiraClient.normalizedSite("localhost") == nil)
     }
@@ -94,8 +102,9 @@ import Foundation
 
 @Suite struct SprintTasksTests {
     private func task(_ key: String, owner: String, inProgress: Bool = false) -> JiraTask {
-        JiraTask(key: key, summary: key, status: "x", category: inProgress ? .inProgress : .todo, priority: nil,
-                 url: URL(string: "https://x.atlassian.net/browse/\(key)")!, assignee: owner)
+        JiraTask(
+            key: key, summary: key, status: "x", category: inProgress ? .inProgress : .todo, priority: nil,
+            url: URL(string: "https://x.atlassian.net/browse/\(key)")!, assignee: owner)
     }
 
     @Test func myTasksComeBeforeTheOnesHandedOn() {

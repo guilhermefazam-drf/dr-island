@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 enum SettingsPage: String, CaseIterable, Identifiable {
     case general, appearance, content, layout, claude, cost, github, jira, shortcuts, focus, alerts, events, day, history, log, about

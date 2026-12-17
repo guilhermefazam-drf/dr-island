@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The island's «Editar» mode: every block as a compact tile (grip, source tile, name, caption) that is dragged within
 /// its column or into another one, in both styles. Each drop is saved at once through `save`. Blocks Bento shows
@@ -49,7 +49,9 @@ struct LayoutEditor: View {
                 }
             }
             area
-            caption(highlights.isEmpty ? "Arrasta os cards para mudar a ordem ou a coluna"
+            caption(
+                highlights.isEmpty
+                    ? "Arrasta os cards para mudar a ordem ou a coluna"
                     : "Arrasta os destaques e os cards para mudar a ordem ou a coluna")
         }
         .frame(maxWidth: .infinity)
@@ -139,7 +141,8 @@ struct LayoutEditor: View {
     /// counted with the dragged tile still in its column; nil outside every column, which puts the tile back.
     private func target(at point: CGPoint) -> (column: Int, index: Int)? {
         guard point.x >= -columnGap / 2, point.x <= areaWidth + columnGap / 2,
-              point.y >= -tileHeight, point.y <= areaHeight + tileHeight else { return nil }
+            point.y >= -tileHeight, point.y <= areaHeight + tileHeight
+        else { return nil }
         let column = min(max(Int((point.x + columnGap / 2) / stride), 0), columns.count - 1)
         return (column, LayoutEditing.dropIndex(y: Double(point.y), tileHeight: Double(tileHeight), count: columns[column].count))
     }
@@ -175,7 +178,9 @@ struct LayoutEditor: View {
                     translation = .zero
                 } else if let motion {
                     // Nothing changes: the floating tile flies back to its place before it goes.
-                    withAnimation(motion, completionCriteria: .logicallyComplete) { translation = .zero } completion: {
+                    withAnimation(motion, completionCriteria: .logicallyComplete) {
+                        translation = .zero
+                    } completion: {
                         if translation == .zero { dragging = nil }
                     }
                 } else {

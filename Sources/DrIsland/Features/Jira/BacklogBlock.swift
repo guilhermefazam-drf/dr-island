@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The "Backlog" card: the team backlog as in Jira, one list per future sprint and then the tasks with no sprint.
 struct BacklogBlock: View {

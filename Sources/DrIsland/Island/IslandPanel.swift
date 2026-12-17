@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Transparent, click-through panel pinned to the top centre of the target screen.
 /// It always has the expanded size so the SwiftUI spring animation needs no window resizing;
@@ -12,7 +12,7 @@ final class IslandPanel: NSPanel {
         backgroundColor = .clear
         hasShadow = false
         isFloatingPanel = true
-        level = .statusBar   // after isFloatingPanel, which resets the level to .floating
+        level = .statusBar  // after isFloatingPanel, which resets the level to .floating
         hidesOnDeactivate = false
         ignoresMouseEvents = true
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]

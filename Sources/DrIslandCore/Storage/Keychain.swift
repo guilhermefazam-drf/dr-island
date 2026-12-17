@@ -17,12 +17,14 @@ public enum ClaudeCredentials {
         var json = data
         // `security -w` prints hex when the secret is not printable text.
         if let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
-           !text.hasPrefix("{"), let decoded = Data(hexString: text) {
+            !text.hasPrefix("{"), let decoded = Data(hexString: text)
+        {
             json = decoded
         }
         guard let root = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
-              let oauth = root["claudeAiOauth"] as? [String: Any],
-              let token = oauth["accessToken"] as? String, !token.isEmpty else {
+            let oauth = root["claudeAiOauth"] as? [String: Any],
+            let token = oauth["accessToken"] as? String, !token.isEmpty
+        else {
             throw UsageError.noCredentials
         }
         // Claude Code stores the expiry in milliseconds since 1970.

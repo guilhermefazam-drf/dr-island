@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 /// A "Testar" button with its progress and result; a result starting with "OK" is shown as a success.
 struct TestRow: View {

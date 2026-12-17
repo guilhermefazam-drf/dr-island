@@ -18,12 +18,16 @@ public struct SprintPace: Equatable, Sendable {
 
     public var doneShare: Double { scope > 0 ? done / scope : 0 }
 
-    public init(done: Double, scope: Double, behind: Double, forecastLeft: Double?, workdaysLeft: Int, elapsedShare: Double, scopeAdded: Double) {
+    public init(
+        done: Double, scope: Double, behind: Double, forecastLeft: Double?, workdaysLeft: Int, elapsedShare: Double, scopeAdded: Double
+    ) {
         self.done = done; self.scope = scope; self.behind = behind; self.forecastLeft = forecastLeft
         self.workdaysLeft = workdaysLeft; self.elapsedShare = elapsedShare; self.scopeAdded = scopeAdded
     }
 
-    public static func compute(_ result: BurndownResult, start: Date?, end: Date?, closed: Bool, now: Date, calendar: Calendar) -> SprintPace? {
+    public static func compute(
+        _ result: BurndownResult, start: Date?, end: Date?, closed: Bool, now: Date, calendar: Calendar
+    ) -> SprintPace? {
         guard let last = result.points.last else { return nil }
         let done = max(last.scope - last.remaining, 0)
         let startDay = calendar.startOfDay(for: start ?? result.points.first?.date ?? now)
@@ -31,7 +35,8 @@ public struct SprintPace: Equatable, Sendable {
         let today = calendar.startOfDay(for: now)
         let total = workdays(from: startDay, through: endDay, calendar)
         let elapsed = workdays(from: startDay, through: min(today, endDay), calendar)
-        let left = today >= endDay ? 0 : workdays(from: calendar.date(byAdding: .day, value: 1, to: today) ?? today, through: endDay, calendar)
+        let left =
+            today >= endDay ? 0 : workdays(from: calendar.date(byAdding: .day, value: 1, to: today) ?? today, through: endDay, calendar)
         let pace = elapsed > 0 ? done / Double(elapsed) : 0
         let ended = closed || today > endDay
         return SprintPace(

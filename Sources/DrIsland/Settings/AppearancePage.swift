@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 struct AppearancePage: View {
     @AppStorage(SettingsKey.showBorder) private var showBorder = true
@@ -32,9 +32,14 @@ struct AppearancePage: View {
                     ForEach(IslandEffect.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
                 }
                 Text(IslandEffect(stored: effectName).summary).font(.caption).foregroundStyle(.secondary)
-                SliderRow(title: "Velocidade", value: "\(animSpeed.formatted(.number.precision(.fractionLength(1))))×", number: $animSpeed, range: 0.5...3, step: 0.1)
-                SliderRow(title: "Elasticidade", value: "\(Int((animBounce * 100).rounded()))%", number: $animBounce, range: 0...1, step: 0.05)
-                SliderRow(title: "Atraso ao fechar", value: "\(collapseDelay.formatted(.number.precision(.fractionLength(2)))) s", number: $collapseDelay, range: 0...1, step: 0.05)
+                SliderRow(
+                    title: "Velocidade", value: "\(animSpeed.formatted(.number.precision(.fractionLength(1))))×", number: $animSpeed,
+                    range: 0.5...3, step: 0.1)
+                SliderRow(
+                    title: "Elasticidade", value: "\(Int((animBounce * 100).rounded()))%", number: $animBounce, range: 0...1, step: 0.05)
+                SliderRow(
+                    title: "Atraso ao fechar", value: "\(collapseDelay.formatted(.number.precision(.fractionLength(2)))) s",
+                    number: $collapseDelay, range: 0...1, step: 0.05)
                 HStack {
                     Button("Pré-visualizar") { NotificationCenter.default.post(name: .islandPreviewEffect, object: nil) }
                     Button("Repor") {
@@ -44,12 +49,20 @@ struct AppearancePage: View {
                         effectName = IslandEffect.default.rawValue
                     }
                 }
-            } header: { Text("Animação de abrir e fechar") }
+            } header: {
+                Text("Animação de abrir e fechar")
+            }
             Section("Notch") {
                 LabeledContent("Detetado", value: detected)
-                SliderRow(title: "Ajuste de largura", value: "\(widthAdjust.formatted(.number.precision(.fractionLength(1)))) pt", number: $widthAdjust, range: -20...20, step: 0.5)
-                SliderRow(title: "Ajuste de altura", value: "\(heightAdjust.formatted(.number.precision(.fractionLength(1)))) pt", number: $heightAdjust, range: -10...10, step: 0.5)
-                Button("Repor medida detetada") { widthAdjust = 0; heightAdjust = 0 }
+                SliderRow(
+                    title: "Ajuste de largura", value: "\(widthAdjust.formatted(.number.precision(.fractionLength(1)))) pt",
+                    number: $widthAdjust, range: -20...20, step: 0.5)
+                SliderRow(
+                    title: "Ajuste de altura", value: "\(heightAdjust.formatted(.number.precision(.fractionLength(1)))) pt",
+                    number: $heightAdjust, range: -10...10, step: 0.5)
+                Button("Repor medida detetada") {
+                    widthAdjust = 0; heightAdjust = 0
+                }
             }
         }
         .formStyle(.grouped)

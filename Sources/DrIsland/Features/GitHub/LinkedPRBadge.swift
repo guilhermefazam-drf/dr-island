@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Jira key → the open PRs that name it, for the task rows (set once by `IslandView`, so the lists need not pass it).
 extension EnvironmentValues {
@@ -16,7 +16,9 @@ struct LinkedPRBadge: View {
 
     var body: some View {
         if let first = prs.first, let state = LinkedPullRequests.state(of: prs) {
-            Button { NSWorkspace.shared.open(first.url) } label: {
+            Button {
+                NSWorkspace.shared.open(first.url)
+            } label: {
                 HStack(spacing: 2) {
                     Image(systemName: "arrow.triangle.pull")
                     Text(prs.count == 1 ? "#\(first.number)" : "\(prs.count) PRs").monospacedDigit()

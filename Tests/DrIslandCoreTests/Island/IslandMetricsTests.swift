@@ -1,4 +1,5 @@
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct IslandMetricsTests {
@@ -49,7 +50,7 @@ import Testing
     @Test func compactNeverTallerThanToday() {
         let c = IslandMetrics.forDensity(.compact)
         for rows in 0...10 {
-            let today = 20.0 + (rows == 0 ? 0 : 20 + 2 + Double(rows) * 25) + 20   // today's one-list card
+            let today = 20.0 + (rows == 0 ? 0 : 20 + 2 + Double(rows) * 25) + 20  // today's one-list card
             #expect(c.listCard(sections: [rows]) <= today, "\(rows) rows, titled")
             #expect(c.listCard(rows: rows) <= today, "\(rows) rows")
         }

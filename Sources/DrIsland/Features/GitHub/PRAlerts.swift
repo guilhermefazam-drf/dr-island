@@ -1,6 +1,6 @@
 import AppKit
-import UserNotifications
 import DrIslandCore
+import UserNotifications
 
 /// The alert channels that live outside the island window: sound and macOS notifications.
 /// (Pulse, dot, row highlight and the peek are drawn by the island itself.)

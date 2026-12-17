@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Today as columns of events per hour. «resumo» opens the briefing; «detalhes» opens the settings page with every event.
 struct TimelineBlock: View {
@@ -17,8 +17,10 @@ struct TimelineBlock: View {
         let total = counts.reduce(0, +)
         let hour = Calendar.current.component(.hour, from: Date())
         VStack(alignment: .leading, spacing: 6) {
-            CardHeader(title: total == 0 ? "Hoje" : "Hoje · \(total) \(total == 1 ? "evento" : "eventos")",
-                       icon: "chart.bar.xaxis", source: .timeline) {
+            CardHeader(
+                title: total == 0 ? "Hoje" : "Hoje · \(total) \(total == 1 ? "evento" : "eventos")",
+                icon: "chart.bar.xaxis", source: .timeline
+            ) {
                 Button(action: showBriefing) { Text("resumo").foregroundStyle(Color(palette.info)) }
                     .buttonStyle(.plain).pointingHandCursor()
                     .islandTip("O que mudou desde a última vez que viste a ilha")

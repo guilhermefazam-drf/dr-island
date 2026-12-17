@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One list of the Jira card ("As minhas tasks", "Aprovações"); nothing when it has no rows.
 struct JiraSection: View {
@@ -23,13 +23,15 @@ struct JiraSection: View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 if showsHeader {
-                    ListSectionHeader(title: title, color: isAlert ? Color(palette.red) : nil, icon: isAlert ? "exclamationmark.octagon.fill" : nil)
+                    ListSectionHeader(
+                        title: title, color: isAlert ? Color(palette.red) : nil, icon: isAlert ? "exclamationmark.octagon.fill" : nil)
                 }
                 ForEach(rows) { row in
                     switch row {
                     case .task(let task):
-                        JiraTaskRow(task: task, change: changes.last { $0.prID == "jira-" + task.key },
-                                    isMine: task.assignee != nil && task.assignee == myName, options: rowOptions)
+                        JiraTaskRow(
+                            task: task, change: changes.last { $0.prID == "jira-" + task.key },
+                            isMine: task.assignee != nil && task.assignee == myName, options: rowOptions)
                     case .message(let text, let action): ListNote(text: text, action: action)
                     case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
                     case .less: ListExpander(title: "mostrar menos") { showAll(false) }

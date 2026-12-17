@@ -11,7 +11,9 @@ public struct VelocitySprint: Equatable, Sendable, Identifiable {
 
     /// «#18» out of «SPRINT #18_Clínica», for an axis label; the name itself when it has no number.
     public var shortName: String {
-        if let range = name.range(of: "#?[0-9]+", options: .regularExpression) { return String(name[range]).hasPrefix("#") ? String(name[range]) : "#" + name[range] }
+        if let range = name.range(of: "#?[0-9]+", options: .regularExpression) {
+            return String(name[range]).hasPrefix("#") ? String(name[range]) : "#" + name[range]
+        }
         return String(name.prefix(8))
     }
 

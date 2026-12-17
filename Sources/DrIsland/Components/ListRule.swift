@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The thin line between two lists of a card.
 struct ListRule: View {

@@ -55,7 +55,9 @@ public enum DayBriefing {
     /// since then and every source (`refreshes`, the last completed reading of each) has read again since then, so what
     /// changed overnight is already in the log. Relaunches, wakes and later readings never run it a second time.
     public static func isDailyDue(lastShown: Date?, refreshes: [Date], now: Date, calendar: Calendar = .current) -> Bool {
-        guard let dayStart = calendar.date(bySettingHour: autoFromHour, minute: 0, second: 0, of: now), now >= dayStart else { return false }
+        guard let dayStart = calendar.date(bySettingHour: autoFromHour, minute: 0, second: 0, of: now), now >= dayStart else {
+            return false
+        }
         if let lastShown, lastShown >= dayStart { return false }
         return !refreshes.isEmpty && refreshes.allSatisfy { $0 >= dayStart }
     }

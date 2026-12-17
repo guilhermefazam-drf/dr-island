@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The island's own tooltip. The native `.help` never shows here: the island is a non-activating panel of an app that is
 /// never frontmost, and AppKit only shows tooltips for the active app. So a hovered view reports its frame here and

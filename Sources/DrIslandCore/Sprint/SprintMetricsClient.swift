@@ -5,7 +5,8 @@ enum SprintMetricsRequests {
     static let pageSize = 50
 
     static func boardSprintsURL(site: URL, boardID: Int, startAt: Int) -> URL? {
-        var components = URLComponents(url: site.appendingPathComponent("rest/agile/1.0/board/\(boardID)/sprint"), resolvingAgainstBaseURL: false)
+        var components = URLComponents(
+            url: site.appendingPathComponent("rest/agile/1.0/board/\(boardID)/sprint"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "state", value: "active,closed"),
             URLQueryItem(name: "maxResults", value: String(pageSize)),
@@ -22,7 +23,8 @@ enum SprintMetricsRequests {
 
     static func sprintIssuesURL(site: URL, sprintID: Int, sprintField: String, pointsField: String?, pageToken: String?) -> URL? {
         var components = URLComponents(url: site.appendingPathComponent("rest/api/3/search/jql"), resolvingAgainstBaseURL: false)
-        let fields = ["status", "issuetype", "created", "resolutiondate", JiraConfig.flaggedField] + (pointsField.map { [$0] } ?? []) + [sprintField]
+        let fields =
+            ["status", "issuetype", "created", "resolutiondate", JiraConfig.flaggedField] + (pointsField.map { [$0] } ?? []) + [sprintField]
         var items = [
             URLQueryItem(name: "jql", value: sprintIssuesJQL(sprintField: sprintField, sprintID: sprintID)),
             URLQueryItem(name: "fields", value: fields.joined(separator: ",")),
@@ -35,7 +37,8 @@ enum SprintMetricsRequests {
     }
 
     static func changelogURL(site: URL, key: String, startAt: Int) -> URL? {
-        var components = URLComponents(url: site.appendingPathComponent("rest/api/3/issue/\(key)/changelog"), resolvingAgainstBaseURL: false)
+        var components = URLComponents(
+            url: site.appendingPathComponent("rest/api/3/issue/\(key)/changelog"), resolvingAgainstBaseURL: false)
         components?.queryItems = [
             URLQueryItem(name: "startAt", value: String(startAt)),
             URLQueryItem(name: "maxResults", value: "100"),
@@ -48,12 +51,14 @@ enum SprintMetricsParser {
     /// One page of `GET /rest/agile/1.0/board/{id}/sprint`.
     static func sprintsPage(_ data: Data, boardID: Int) -> (sprints: [SprintRecord], isLast: Bool)? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let values = root["values"] as? [[String: Any]] else { return nil }
+            let values = root["values"] as? [[String: Any]]
+        else { return nil }
         let sprints = values.compactMap { raw -> SprintRecord? in
             guard let id = raw["id"] as? Int, let name = raw["name"] as? String else { return nil }
             func date(_ key: String) -> Date? { (raw[key] as? String).flatMap(SprintParser.parseDate) }
-            return SprintRecord(id: id, name: name, boardID: boardID, start: date("startDate"), end: date("endDate"),
-                                state: (raw["state"] as? String)?.lowercased() ?? "", completedAt: date("completeDate"))
+            return SprintRecord(
+                id: id, name: name, boardID: boardID, start: date("startDate"), end: date("endDate"),
+                state: (raw["state"] as? String)?.lowercased() ?? "", completedAt: date("completeDate"))
         }
         return (sprints, root["isLast"] as? Bool ?? true)
     }
@@ -87,7 +92,8 @@ enum SprintMetricsParser {
         var result: [String: String] = [:]
         for status in statuses {
             guard let id = status["id"] as? String,
-                  let key = (status["statusCategory"] as? [String: Any])?["key"] as? String else { continue }
+                let key = (status["statusCategory"] as? [String: Any])?["key"] as? String
+            else { continue }
             result[id] = key
         }
         return result
@@ -106,7 +112,8 @@ enum SprintMetricsParser {
     /// One page of `GET /rest/api/3/issue/{key}/changelog`.
     static func changelogPage(_ data: Data) -> (histories: [[String: Any]], isLast: Bool)? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let values = root["values"] as? [[String: Any]] else { return nil }
+            let values = root["values"] as? [[String: Any]]
+        else { return nil }
         return (values, root["isLast"] as? Bool ?? true)
     }
 }
@@ -131,8 +138,12 @@ extension JiraClient {
         var sprints: [SprintRecord] = []
         var start = 0
         for _ in 0..<20 {
-            guard let url = SprintMetricsRequests.boardSprintsURL(site: site, boardID: boardID, startAt: start) else { throw JiraError.invalidSite }
-            guard let page = SprintMetricsParser.sprintsPage(try await get(url, authorization: header), boardID: boardID) else { throw JiraError.invalidResponse }
+            guard let url = SprintMetricsRequests.boardSprintsURL(site: site, boardID: boardID, startAt: start) else {
+                throw JiraError.invalidSite
+            }
+            guard let page = SprintMetricsParser.sprintsPage(try await get(url, authorization: header), boardID: boardID) else {
+                throw JiraError.invalidResponse
+            }
             sprints += page.sprints
             if page.isLast || page.sprints.isEmpty { break }
             start += page.sprints.count
@@ -160,7 +171,9 @@ extension JiraClient {
     public func fetchStatuses(_ config: JiraConfig) async throws -> (categories: [String: String], names: [String: String]) {
         let (site, header) = try prepare(config)
         let data = try await get(site.appendingPathComponent("rest/api/3/status"), authorization: header)
-        guard let categories = SprintMetricsParser.statusCategories(data), let names = SprintMetricsParser.statusNames(data) else { throw JiraError.invalidResponse }
+        guard let categories = SprintMetricsParser.statusCategories(data), let names = SprintMetricsParser.statusNames(data) else {
+            throw JiraError.invalidResponse
+        }
         return (categories, names)
     }
 
@@ -180,16 +193,21 @@ extension JiraClient {
     /// Every issue currently in the sprint, with its changelog. Issues whose changelog came back truncated (the search
     /// carries only the latest entries) get the rest from the changelog endpoint, a few at a time. `statuses`, when the
     /// caller already has them, saves reading `/status` again for each sprint. All requests are GETs.
-    public func fetchSprintSnapshot(_ config: JiraConfig, sprint: SprintRecord, sprintField: String,
-                                    points: (id: String, name: String)?,
-                                    statuses known: (categories: [String: String], names: [String: String])? = nil) async throws -> SprintSnapshot {
+    public func fetchSprintSnapshot(
+        _ config: JiraConfig, sprint: SprintRecord, sprintField: String,
+        points: (id: String, name: String)?,
+        statuses known: (categories: [String: String], names: [String: String])? = nil
+    ) async throws -> SprintSnapshot {
         let (site, header) = try prepare(config)
         var issues: [SprintIssue] = []
         var truncated: [String] = []
         var token: String?
         for _ in 0..<100 {
-            guard let url = SprintMetricsRequests.sprintIssuesURL(site: site, sprintID: sprint.id, sprintField: sprintField,
-                                                                  pointsField: points?.id, pageToken: token) else { throw JiraError.invalidSite }
+            guard
+                let url = SprintMetricsRequests.sprintIssuesURL(
+                    site: site, sprintID: sprint.id, sprintField: sprintField,
+                    pointsField: points?.id, pageToken: token)
+            else { throw JiraError.invalidSite }
             let data = try await get(url, authorization: header)
             let page: (issues: [SprintIssue], truncated: [String], nextPageToken: String?)
             do {
@@ -227,20 +245,26 @@ extension JiraClient {
         }
 
         let statuses = try await statusRead
-        return SprintSnapshot(sprint: sprint, issues: issues, statusCategories: statuses.categories, fetchedAt: Date(), statusNames: statuses.names)
+        return SprintSnapshot(
+            sprint: sprint, issues: issues, statusCategories: statuses.categories, fetchedAt: Date(), statusNames: statuses.names)
     }
 
     /// Every page of one issue's changelog, turned into the burndown's events.
-    private func fullChangelog(site: URL, header: String, key: String, sprintField: String, pointsField: String?) async throws -> [SprintIssueEvent] {
+    private func fullChangelog(
+        site: URL, header: String, key: String, sprintField: String, pointsField: String?
+    ) async throws -> [SprintIssueEvent] {
         var pages: [[[String: Any]]] = []
         var start = 0
         for _ in 0..<50 {
             guard let url = SprintMetricsRequests.changelogURL(site: site, key: key, startAt: start) else { throw JiraError.invalidSite }
-            guard let page = SprintMetricsParser.changelogPage(try await get(url, authorization: header)) else { throw JiraError.invalidResponse }
+            guard let page = SprintMetricsParser.changelogPage(try await get(url, authorization: header)) else {
+                throw JiraError.invalidResponse
+            }
             pages.append(page.histories)
             if page.isLast || page.histories.isEmpty { break }
             start += page.histories.count
         }
-        return ChangelogParser.events(fromHistories: mergeChangelogPages(initial: [], pages: pages), sprintField: sprintField, pointsField: pointsField)
+        return ChangelogParser.events(
+            fromHistories: mergeChangelogPages(initial: [], pages: pages), sprintField: sprintField, pointsField: pointsField)
     }
 }

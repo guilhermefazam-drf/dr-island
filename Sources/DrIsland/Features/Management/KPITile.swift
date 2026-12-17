@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One of Bento's big numbers: the source and its name, the number with its unit, one line of detail and a small
 /// gauge. At Compacto only the tile and the number remain, on one line.
@@ -131,10 +131,12 @@ struct KPITile: View {
         if !model.controls.isEmpty {
             HStack(spacing: 4) {
                 ForEach(model.controls) { control in
-                    CircleButton(symbol: control.symbol, size: CGFloat(metrics.tile), filled: control.filled,
-                                 help: control.help, action: control.action)
-                        .disabled(!control.enabled)
-                        .opacity(control.enabled ? 1 : 0.35)
+                    CircleButton(
+                        symbol: control.symbol, size: CGFloat(metrics.tile), filled: control.filled,
+                        help: control.help, action: control.action
+                    )
+                    .disabled(!control.enabled)
+                    .opacity(control.enabled ? 1 : 0.35)
                 }
             }
         }

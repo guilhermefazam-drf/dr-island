@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct FocusTimerTests {
@@ -21,13 +22,13 @@ import Testing
         #expect(timer.tick(now: t0.addingTimeInterval(60), config) == nil)
         #expect(timer.tick(now: t0.addingTimeInterval(25 * 60), config) == .focus)
         #expect(timer.phase == .shortBreak)
-        #expect(!timer.isRunning)   // waits for the user unless autoStart
+        #expect(!timer.isRunning)  // waits for the user unless autoStart
     }
 
     @Test func restartRunsTheCurrentPhaseFromTheTopKeepingTheRounds() {
         var timer = FocusTimer()
         timer.start(now: t0, config)
-        timer.tick(now: t0.addingTimeInterval(25 * 60), config)   // round done, now a short break
+        timer.tick(now: t0.addingTimeInterval(25 * 60), config)  // round done, now a short break
         timer.start(now: t0.addingTimeInterval(25 * 60), config)
         timer.pause(now: t0.addingTimeInterval(27 * 60), config)
         let later = t0.addingTimeInterval(40 * 60)
@@ -44,7 +45,7 @@ import Testing
         timer.start(now: t0, config)
         #expect(!timer.isStopped)
         timer.pause(now: t0.addingTimeInterval(60), config)
-        #expect(!timer.isStopped)   // paused keeps its time: «parar» still has something to do
+        #expect(!timer.isStopped)  // paused keeps its time: «parar» still has something to do
         timer.reset()
         #expect(timer.isStopped)
     }
@@ -63,11 +64,11 @@ import Testing
         var timer = FocusTimer()
         var now = t0
         func run() { timer.start(now: now, config); now = now.addingTimeInterval(3600); timer.tick(now: now, config) }
-        run()                                  // focus 1 -> short break
+        run()  // focus 1 -> short break
         #expect(timer.phase == .shortBreak)
-        run()                                  // break -> focus
+        run()  // break -> focus
         #expect(timer.phase == .focus)
-        run()                                  // focus 2 -> long break
+        run()  // focus 2 -> long break
         #expect(timer.phase == .longBreak)
         run()
         #expect(timer.phase == .focus)

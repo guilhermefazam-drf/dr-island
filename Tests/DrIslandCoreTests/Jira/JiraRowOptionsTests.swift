@@ -1,5 +1,6 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct JiraRowOptionsTests {
@@ -41,7 +42,8 @@ import Foundation
     }
 
     @Test func parsesStoryPoints() throws {
-        let json = #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10016":5}},{"key":"A-2","fields":{"summary":"y","customfield_10016":0.5}},{"key":"A-3","fields":{"summary":"z","customfield_10016":null}}]}"#
+        let json =
+            #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10016":5}},{"key":"A-2","fields":{"summary":"y","customfield_10016":0.5}},{"key":"A-3","fields":{"summary":"z","customfield_10016":null}}]}"#
         let site = URL(string: "https://acme.atlassian.net")!
         let tasks = try JiraParser.parseTasks(Data(json.utf8), site: site, pointsField: "customfield_10016")
         #expect(tasks.map(\.storyPoints) == [5, 0.5, nil])
@@ -49,7 +51,8 @@ import Foundation
     }
 
     @Test func searchAsksForThePointsField() {
-        let url = JiraClient.searchURL(site: URL(string: "https://acme.atlassian.net")!, jql: "x", maxResults: 5, extraFields: ["customfield_10016"])
+        let url = JiraClient.searchURL(
+            site: URL(string: "https://acme.atlassian.net")!, jql: "x", maxResults: 5, extraFields: ["customfield_10016"])
         #expect(url?.absoluteString.contains("customfield_10016") == true)
     }
 }

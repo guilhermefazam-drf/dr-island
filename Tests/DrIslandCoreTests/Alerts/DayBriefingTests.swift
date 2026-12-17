@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct DayBriefingTests {
@@ -28,7 +29,10 @@ import Testing
     }
 
     @Test func summaryCountsBySourceBiggestFirst() {
-        let log = [entry(.jiraNew, at: date(21, 9)), entry(.ciFailed, at: date(21, 9), id: "a"), entry(.approved, at: date(21, 10), id: "b"), entry(.jiraStatus, at: date(21, 10), id: "c"), entry(.ciFailed, at: date(21, 11), id: "d")]
+        let log = [
+            entry(.jiraNew, at: date(21, 9)), entry(.ciFailed, at: date(21, 9), id: "a"), entry(.approved, at: date(21, 10), id: "b"),
+            entry(.jiraStatus, at: date(21, 10), id: "c"), entry(.ciFailed, at: date(21, 11), id: "d"),
+        ]
         #expect(DayBriefing.summary(log) == "3 PRs · 2 Jira")
         #expect(DayBriefing.summary([]) == "")
     }
@@ -47,8 +51,11 @@ import Testing
 
     @Test func waitsUntilEverySourceHasReadToday() {
         // One source still holds a reading from yesterday (or from before five): today's picture is not complete yet.
-        #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 9), date(20, 23)], now: date(21, 9), calendar: calendar))
-        #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 9), date(21, 4, 59)], now: date(21, 9), calendar: calendar))
+        #expect(
+            !DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [date(21, 9), date(20, 23)], now: date(21, 9), calendar: calendar))
+        #expect(
+            !DayBriefing.isDailyDue(
+                lastShown: date(20, 9), refreshes: [date(21, 9), date(21, 4, 59)], now: date(21, 9), calendar: calendar))
         #expect(!DayBriefing.isDailyDue(lastShown: date(20, 9), refreshes: [], now: date(21, 9), calendar: calendar))
     }
 
@@ -66,7 +73,10 @@ import Testing
     }
 
     @Test func hourlyCountsPerHourOfThatDayOnly() {
-        let log = [entry(.approved, at: date(21, 9, 5)), entry(.ciFailed, at: date(21, 9, 50), id: "a"), entry(.merged, at: date(21, 14)), entry(.merged, at: date(20, 9), id: "b")]
+        let log = [
+            entry(.approved, at: date(21, 9, 5)), entry(.ciFailed, at: date(21, 9, 50), id: "a"), entry(.merged, at: date(21, 14)),
+            entry(.merged, at: date(20, 9), id: "b"),
+        ]
         let counts = DayBriefing.hourly(log, day: date(21, 12), calendar: calendar)
         #expect(counts.count == 24)
         #expect(counts[9] == 2 && counts[14] == 1 && counts.reduce(0, +) == 3)

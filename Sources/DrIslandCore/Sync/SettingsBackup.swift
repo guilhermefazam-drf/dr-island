@@ -28,7 +28,7 @@ public struct SettingsBackup: Equatable, Sendable {
     public func encoded() -> Data {
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys]
-        e.dateEncodingStrategy = .secondsSince1970   // readable in the gist, and exact
+        e.dateEncodingStrategy = .secondsSince1970  // readable in the gist, and exact
         let wire = Wire(version: 1, updatedAt: updatedAt, device: device, values: values.mapValues(Lossy.init))
         return (try? e.encode(wire)) ?? Data()
     }

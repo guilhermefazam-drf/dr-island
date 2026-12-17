@@ -1,6 +1,6 @@
-import SwiftUI
 import Charts
 import DrIslandCore
+import SwiftUI
 
 /// In the «Brilho» style (`ChartGlow`): each sprint as a faint wide bar for what was planned with a slim one inside for
 /// what was finished, so the gap reads at a glance; only the latest sprint (or the hovered one) is fully lit and glows; the average is a hairline labelled past the bars and the latest sprint carries its value. Hovering a
@@ -21,18 +21,25 @@ struct VelocityChart: View {
                 let dimmed = selected != nil && selected?.id != sprint.id
                 let lit = sprint.id == focus
                 // Explicit start and end: two marks on one x would otherwise stack instead of overlapping.
-                BarMark(x: .value("Sprint", sprint.shortName), yStart: .value("Base", 0), yEnd: .value("Planeado", sprint.planned), width: .fixed(20))
-                    .foregroundStyle(Color(palette.text).opacity(dimmed ? 0.06 : 0.11))
-                    .cornerRadius(5)
-                BarMark(x: .value("Sprint", sprint.shortName), yStart: .value("Base", 0), yEnd: .value("Concluído", sprint.completed), width: .fixed(10))
-                    .foregroundStyle(accent.opacity(lit ? 1 : dimmed ? 0.3 : ChartGlow.dimmed + 0.15))
-                    .cornerRadius(4)
-                    .glow(accent, palette, radius: lit ? 5 : 0)
-                    .annotation(position: .top, spacing: 3) {
-                        if sprint.id == latest?.id, selected == nil, sprint.completed >= sprint.planned {
-                            Text(VelocityChart.format(sprint.completed)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Color(palette.text))
-                        }
+                BarMark(
+                    x: .value("Sprint", sprint.shortName), yStart: .value("Base", 0), yEnd: .value("Planeado", sprint.planned),
+                    width: .fixed(20)
+                )
+                .foregroundStyle(Color(palette.text).opacity(dimmed ? 0.06 : 0.11))
+                .cornerRadius(5)
+                BarMark(
+                    x: .value("Sprint", sprint.shortName), yStart: .value("Base", 0), yEnd: .value("Concluído", sprint.completed),
+                    width: .fixed(10)
+                )
+                .foregroundStyle(accent.opacity(lit ? 1 : dimmed ? 0.3 : ChartGlow.dimmed + 0.15))
+                .cornerRadius(4)
+                .glow(accent, palette, radius: lit ? 5 : 0)
+                .annotation(position: .top, spacing: 3) {
+                    if sprint.id == latest?.id, selected == nil, sprint.completed >= sprint.planned {
+                        Text(VelocityChart.format(sprint.completed)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(
+                            Color(palette.text))
                     }
+                }
             }
             RuleMark(y: .value("Média", result.averageCompleted))
                 .foregroundStyle(Color(palette.textSecondary).opacity(0.75))
@@ -40,25 +47,33 @@ struct VelocityChart: View {
                 .annotation(position: .trailing, alignment: .center, spacing: 4) {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("média").font(.system(size: 9)).foregroundStyle(Color(palette.textSecondary))
-                        Text(VelocityChart.format(result.averageCompleted.rounded())).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Color(palette.text))
+                        Text(VelocityChart.format(result.averageCompleted.rounded())).font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(Color(palette.text))
                     }
                 }
             if let sprint = selected {
                 let index = result.sprints.firstIndex { $0.id == sprint.id } ?? 0
                 RuleMark(x: .value("Sprint", sprint.shortName))
                     .foregroundStyle(.clear)
-                    .annotation(position: index < result.sprints.count / 2 ? .trailing : .leading, alignment: .center, spacing: 16,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        ChartTooltip(title: sprint.name, lines: [
-                            .init(label: "Planeado", value: Self.format(sprint.planned), color: Color(palette.text).opacity(0.3)),
-                            .init(label: "Concluído", value: Self.format(sprint.completed), color: accent),
-                            .init(label: "Cumprido", value: sprint.planned > 0 ? "\(Int((sprint.completed / sprint.planned * 100).rounded()))%" : "—", color: Color(palette.textTertiary)),
-                        ])
+                    .annotation(
+                        position: index < result.sprints.count / 2 ? .trailing : .leading, alignment: .center, spacing: 16,
+                        overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+                    ) {
+                        ChartTooltip(
+                            title: sprint.name,
+                            lines: [
+                                .init(label: "Planeado", value: Self.format(sprint.planned), color: Color(palette.text).opacity(0.3)),
+                                .init(label: "Concluído", value: Self.format(sprint.completed), color: accent),
+                                .init(
+                                    label: "Cumprido",
+                                    value: sprint.planned > 0 ? "\(Int((sprint.completed / sprint.planned * 100).rounded()))%" : "—",
+                                    color: Color(palette.textTertiary)),
+                            ])
                     }
             }
         }
         .chartYScale(domain: 0...scale.top)
-        .chartPlotStyle { plot in plot.padding(.trailing, 32) }   // the average's label sits past the bars
+        .chartPlotStyle { plot in plot.padding(.trailing, 32) }  // the average's label sits past the bars
         .chartLegend(.hidden)
         .chartXAxis {
             AxisMarks { value in

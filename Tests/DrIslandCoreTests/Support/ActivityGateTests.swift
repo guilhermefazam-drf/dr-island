@@ -1,14 +1,19 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @MainActor
 @Suite struct ActivityGateTests {
     /// Runs `sleep` in a task and reports whether it ended within `within` seconds.
-    private func ends(_ gate: ActivityGate, sleeping seconds: TimeInterval, within: TimeInterval,
-                      meanwhile: @MainActor () async -> Void = {}) async -> Bool {
+    private func ends(
+        _ gate: ActivityGate, sleeping seconds: TimeInterval, within: TimeInterval,
+        meanwhile: @MainActor () async -> Void = {}
+    ) async -> Bool {
         var done = false
-        let task = Task { await gate.sleep(for: seconds); done = true }
+        let task = Task {
+            await gate.sleep(for: seconds); done = true
+        }
         await meanwhile()
         let deadline = Date().addingTimeInterval(within)
         while !done && Date() < deadline { try? await Task.sleep(for: .milliseconds(10)) }

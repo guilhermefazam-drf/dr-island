@@ -11,8 +11,10 @@ public enum PeekRoute: Equatable, Sendable {
     /// Not worth showing (the launch splash when it cannot be seen).
     case drop
 
-    public static func route(_ changes: [PRChange], expanded: Bool, previewing: Bool,
-                             fullscreen: Bool, peekOverFullscreen: Bool) -> PeekRoute {
+    public static func route(
+        _ changes: [PRChange], expanded: Bool, previewing: Bool,
+        fullscreen: Bool, peekOverFullscreen: Bool
+    ) -> PeekRoute {
         guard !changes.isEmpty else { return .drop }
         let onlySplash = changes.allSatisfy { $0.kind == .splash }
         let heldForFullscreen = fullscreen && !peekOverFullscreen

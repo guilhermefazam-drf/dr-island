@@ -1,18 +1,24 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct JiraTaskSortTests {
-    private func t(_ key: String, priority: String? = nil, status: String = "To Do", _ category: JiraTask.Category = .todo,
-                   labels: [String] = [], updated: TimeInterval? = nil, rank: String? = nil) -> JiraTask {
-        JiraTask(key: key, summary: key, status: status, category: category, priority: priority,
-                 url: URL(string: "https://x.test/browse/\(key)")!, labels: labels,
-                 updated: updated.map { Date(timeIntervalSince1970: $0) }, rank: rank)
+    private func t(
+        _ key: String, priority: String? = nil, status: String = "To Do", _ category: JiraTask.Category = .todo,
+        labels: [String] = [], updated: TimeInterval? = nil, rank: String? = nil
+    ) -> JiraTask {
+        JiraTask(
+            key: key, summary: key, status: status, category: category, priority: priority,
+            url: URL(string: "https://x.test/browse/\(key)")!, labels: labels,
+            updated: updated.map { Date(timeIntervalSince1970: $0) }, rank: rank)
     }
 
     @Test func priorityGoesFromHighestToLowestThenNewest() {
-        let tasks = [t("A", priority: "Low"), t("B", priority: "Highest"), t("C", priority: "Medium", updated: 1),
-                     t("D", priority: "Medium", updated: 5), t("E", priority: nil), t("F", priority: "Lowest"), t("G", priority: "High")]
+        let tasks = [
+            t("A", priority: "Low"), t("B", priority: "Highest"), t("C", priority: "Medium", updated: 1),
+            t("D", priority: "Medium", updated: 5), t("E", priority: nil), t("F", priority: "Lowest"), t("G", priority: "High"),
+        ]
         #expect(JiraOrder.sorted(tasks).map(\.key) == ["B", "G", "D", "C", "E", "A", "F"])
     }
 
@@ -36,8 +42,10 @@ import Testing
     }
 
     @Test func statusPutsWorkInHandThenToDoThenWaitingOnOthers() {
-        let tasks = [t("A", status: "Code Review", .inProgress), t("B", priority: "Low"), t("C", status: "Em curso", .inProgress),
-                     t("D", priority: "High"), t("E", status: "Em teste", .inProgress)]
+        let tasks = [
+            t("A", status: "Code Review", .inProgress), t("B", priority: "Low"), t("C", status: "Em curso", .inProgress),
+            t("D", priority: "High"), t("E", status: "Em teste", .inProgress),
+        ]
         #expect(JiraOrder.sorted(tasks, by: .status).map(\.key) == ["C", "D", "B", "A", "E"])
     }
 
@@ -53,7 +61,8 @@ import Testing
     }
 
     @Test func rankFieldIsFoundBySchemaOrName() {
-        let bySchema = Data(#"[{"id":"customfield_10019","name":"Rank","custom":true,"schema":{"custom":"com.pyxis.greenhopper.jira:gh-lexo-rank"}}]"#.utf8)
+        let bySchema = Data(
+            #"[{"id":"customfield_10019","name":"Rank","custom":true,"schema":{"custom":"com.pyxis.greenhopper.jira:gh-lexo-rank"}}]"#.utf8)
         let byName = Data(#"[{"id":"customfield_1","name":"Rank","custom":true,"schema":{}}]"#.utf8)
         #expect(SprintParser.rankFieldID(bySchema) == "customfield_10019")
         #expect(SprintParser.rankFieldID(byName) == "customfield_1")
@@ -61,8 +70,10 @@ import Testing
     }
 
     @Test func tasksCarryTheirUpdateAndRank() throws {
-        let json = #"{"issues":[{"key":"A-1","fields":{"summary":"s","updated":"2026-10-12T09:00:00.000+0100","customfield_10019":"0|i0001:"}}]}"#
-        let task = try #require(try JiraParser.parseTasks(Data(json.utf8), site: URL(string: "https://x.test")!, rankField: "customfield_10019").first)
+        let json =
+            #"{"issues":[{"key":"A-1","fields":{"summary":"s","updated":"2026-10-12T09:00:00.000+0100","customfield_10019":"0|i0001:"}}]}"#
+        let task = try #require(
+            try JiraParser.parseTasks(Data(json.utf8), site: URL(string: "https://x.test")!, rankField: "customfield_10019").first)
         #expect(task.rank == "0|i0001:")
         #expect(task.updated != nil)
     }

@@ -20,11 +20,17 @@ public enum LinkedPullRequests {
         public static func < (a: State, b: State) -> Bool { a.rawValue < b.rawValue }
 
         public init(_ pr: PullRequest) {
-            if pr.ci == .failing { self = .ciFailed }
-            else if pr.teamReview == .changesRequested { self = .changesRequested }
-            else if pr.teamReview == .approved { self = .approved }
-            else if pr.ci == .pending { self = .ciRunning }
-            else { self = .waiting }
+            if pr.ci == .failing {
+                self = .ciFailed
+            } else if pr.teamReview == .changesRequested {
+                self = .changesRequested
+            } else if pr.teamReview == .approved {
+                self = .approved
+            } else if pr.ci == .pending {
+                self = .ciRunning
+            } else {
+                self = .waiting
+            }
         }
 
         public var label: String {

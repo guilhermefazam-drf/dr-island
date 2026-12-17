@@ -31,7 +31,9 @@ public struct UsageClient: Sendable {
 
     /// A fixed token source (tests): asked again whenever the cached token is dropped.
     public init(tokenProvider: @escaping TokenProvider, session: URLSession = .shared, endpoint: URL = UsageClient.defaultEndpoint) {
-        self.init(tokens: ClaudeTokenCache { ClaudeToken(value: try await tokenProvider(), expiresAt: nil) }, session: session, endpoint: endpoint)
+        self.init(
+            tokens: ClaudeTokenCache { ClaudeToken(value: try await tokenProvider(), expiresAt: nil) }, session: session, endpoint: endpoint
+        )
     }
 
     /// A refused token that came from the cache may just be stale (Claude Code refreshed it in the keychain):
@@ -80,7 +82,11 @@ public struct UsageClient: Sendable {
         case 401, 403:
             throw UsageError.unauthorized
         case 429:
-            throw UsageError.rateLimited(retryAfter: Self.retryDelay(from: http.allHeaderFields.reduce(into: [String: String]()) { if let k = $1.key as? String, let v = $1.value as? String { $0[k.lowercased()] = v } }))
+            throw UsageError.rateLimited(
+                retryAfter: Self.retryDelay(
+                    from: http.allHeaderFields.reduce(into: [String: String]()) {
+                        if let k = $1.key as? String, let v = $1.value as? String { $0[k.lowercased()] = v }
+                    }))
         default:
             throw UsageError.http(http.statusCode)
         }
@@ -91,12 +97,18 @@ public struct UsageClient: Sendable {
     static func retryDelay(from headers: [String: String], now: Date = Date()) -> TimeInterval? {
         var candidates: [TimeInterval] = []
         if let value = headers["retry-after"] {
-            if let seconds = TimeInterval(value) { candidates.append(seconds) }
-            else if let date = Self.httpDate.date(from: value) { candidates.append(date.timeIntervalSince(now)) }
+            if let seconds = TimeInterval(value) {
+                candidates.append(seconds)
+            } else if let date = Self.httpDate.date(from: value) {
+                candidates.append(date.timeIntervalSince(now))
+            }
         }
         for (name, value) in headers where name.hasPrefix("anthropic-ratelimit") && name.hasSuffix("reset") {
-            if let epoch = TimeInterval(value) { candidates.append((epoch > 1e12 ? epoch / 1000 : epoch) - now.timeIntervalSince1970) }
-            else if let date = UsageParser.parseDate(value) { candidates.append(date.timeIntervalSince(now)) }
+            if let epoch = TimeInterval(value) {
+                candidates.append((epoch > 1e12 ? epoch / 1000 : epoch) - now.timeIntervalSince1970)
+            } else if let date = UsageParser.parseDate(value) {
+                candidates.append(date.timeIntervalSince(now))
+            }
         }
         return candidates.filter { $0 > 0 && $0 < 24 * 3600 }.max()
     }

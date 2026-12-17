@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The burndown's pills: how much is done, what the forecast leaves at the end, scope that came in after the start and,
 /// in points, the warning about tasks without points (clicking it switches to tasks).

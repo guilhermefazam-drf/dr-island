@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A small capsule with a state ("CI ok", "In Review", "draft"): a soft fill and the text in the same colour.
 struct Pill: View {

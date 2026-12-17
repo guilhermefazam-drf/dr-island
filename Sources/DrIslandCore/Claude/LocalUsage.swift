@@ -10,7 +10,10 @@ public struct LogEntry: Equatable, Sendable {
     public let input: Int, output: Int, cacheWrite: Int, cacheRead: Int
     public let model: String
 
-    public init(timestamp: Date, tokens: Int, key: String, input: Int = 0, output: Int = 0, cacheWrite: Int = 0, cacheRead: Int = 0, model: String = "") {
+    public init(
+        timestamp: Date, tokens: Int, key: String, input: Int = 0, output: Int = 0, cacheWrite: Int = 0, cacheRead: Int = 0,
+        model: String = ""
+    ) {
         self.timestamp = timestamp; self.tokens = tokens; self.key = key
         self.input = input; self.output = output; self.cacheWrite = cacheWrite; self.cacheRead = cacheRead; self.model = model
     }
@@ -23,21 +26,23 @@ public enum LogLineParser {
     /// Counts input + output + cache-creation tokens (cache reads are far cheaper against the limit).
     public static func parse(line: Data) -> LogEntry? {
         guard let usageRange = line.range(of: usageMarker),
-              let usageObject = balancedObject(in: line, from: usageRange.upperBound - 1),
-              let usage = (try? JSONSerialization.jsonObject(with: usageObject)) as? [String: Any],
-              let text = String(data: line, encoding: .utf8),
-              let stamp = string(after: #""timestamp":""#, in: text),
-              let timestamp = parseTimestamp(stamp) else { return nil }
+            let usageObject = balancedObject(in: line, from: usageRange.upperBound - 1),
+            let usage = (try? JSONSerialization.jsonObject(with: usageObject)) as? [String: Any],
+            let text = String(data: line, encoding: .utf8),
+            let stamp = string(after: #""timestamp":""#, in: text),
+            let timestamp = parseTimestamp(stamp)
+        else { return nil }
         func number(_ key: String) -> Int { (usage[key] as? NSNumber)?.intValue ?? 0 }
         let tokens = number("input_tokens") + number("output_tokens") + number("cache_creation_input_tokens")
         guard tokens > 0 else { return nil }
         let messageID = string(after: #""id":"msg_"#, in: text).map { "msg_" + $0 } ?? ""
         let requestID = string(after: #""requestId":""#, in: text) ?? ""
         let key = messageID.isEmpty && requestID.isEmpty ? "\(timestamp.timeIntervalSince1970)-\(tokens)" : messageID + "|" + requestID
-        return LogEntry(timestamp: timestamp, tokens: tokens, key: key,
-                        input: number("input_tokens"), output: number("output_tokens"),
-                        cacheWrite: number("cache_creation_input_tokens"), cacheRead: number("cache_read_input_tokens"),
-                        model: string(after: #""model":""#, in: text) ?? "")
+        return LogEntry(
+            timestamp: timestamp, tokens: tokens, key: key,
+            input: number("input_tokens"), output: number("output_tokens"),
+            cacheWrite: number("cache_creation_input_tokens"), cacheRead: number("cache_read_input_tokens"),
+            model: string(after: #""model":""#, in: text) ?? "")
     }
 
     public static func parse(file data: Data, since cutoff: Date) -> [LogEntry] {
@@ -58,7 +63,8 @@ public enum LogLineParser {
 
     private static func string(after marker: String, in text: String) -> String? {
         guard let start = text.range(of: marker)?.upperBound,
-              let end = text[start...].firstIndex(of: "\"") else { return nil }
+            let end = text[start...].firstIndex(of: "\"")
+        else { return nil }
         return String(text[start..<end])
     }
 
@@ -89,7 +95,8 @@ public enum LogLineParser {
         guard u.count >= 20, u[4] == 0x2D, u[7] == 0x2D, u[10] == 0x54, u[13] == 0x3A, u[16] == 0x3A else { return nil }
         func int(_ range: Range<Int>) -> Int? { Int(String(decoding: u[range], as: UTF8.self)) }
         guard let y = int(0..<4), let mo = int(5..<7), let d = int(8..<10),
-              let h = int(11..<13), let mi = int(14..<16), let s = int(17..<19) else { return nil }
+            let h = int(11..<13), let mi = int(14..<16), let s = int(17..<19)
+        else { return nil }
         var fraction = 0.0
         var cursor = 19
         if cursor < u.count, u[cursor] == 0x2E {
@@ -139,31 +146,40 @@ public enum LocalUsageEstimator {
         var blocks: [UsageBlock] = []
         for entry in unique {
             if var current = blocks.last,
-               entry.timestamp < current.end, entry.timestamp.timeIntervalSince(current.lastActivity) < window {
+                entry.timestamp < current.end, entry.timestamp.timeIntervalSince(current.lastActivity) < window
+            {
                 current.tokens += entry.tokens
                 current.lastActivity = entry.timestamp
                 blocks[blocks.count - 1] = current
             } else {
                 let hour = floor(entry.timestamp.timeIntervalSince1970 / 3600) * 3600
                 let start = Date(timeIntervalSince1970: hour)
-                blocks.append(UsageBlock(start: start, end: start.addingTimeInterval(window), tokens: entry.tokens, lastActivity: entry.timestamp))
+                blocks.append(
+                    UsageBlock(start: start, end: start.addingTimeInterval(window), tokens: entry.tokens, lastActivity: entry.timestamp))
             }
         }
         return blocks
     }
 
     /// Limit priority: manual setting, then a calibration against a real API reading, then the biggest past block.
-    public static func estimate(blocks: [UsageBlock], now: Date, manualLimit: Double? = nil, calibratedLimit: Double? = nil) -> LocalEstimate {
+    public static func estimate(
+        blocks: [UsageBlock], now: Date, manualLimit: Double? = nil, calibratedLimit: Double? = nil
+    ) -> LocalEstimate {
         let active = blocks.last { $0.start <= now && now < $0.end }
         let tokens = active?.tokens ?? 0
         let historyLimit = blocks.filter { $0 != active }.map(\.tokens).max().map(Double.init)
 
         let limit: Double?
         let source: LocalEstimate.LimitSource
-        if let manualLimit, manualLimit > 0 { limit = manualLimit; source = .manual }
-        else if let calibratedLimit, calibratedLimit > 0 { limit = calibratedLimit; source = .calibrated }
-        else if let historyLimit, historyLimit > 0 { limit = historyLimit; source = .history }
-        else { limit = nil; source = .unknown }
+        if let manualLimit, manualLimit > 0 {
+            limit = manualLimit; source = .manual
+        } else if let calibratedLimit, calibratedLimit > 0 {
+            limit = calibratedLimit; source = .calibrated
+        } else if let historyLimit, historyLimit > 0 {
+            limit = historyLimit; source = .history
+        } else {
+            limit = nil; source = .unknown
+        }
 
         return LocalEstimate(
             sessionTokens: tokens,

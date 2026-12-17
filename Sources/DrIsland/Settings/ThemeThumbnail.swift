@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A small preview of a theme for the picker in «Aparência»: the island's base with a card and an accent dot.
 struct ThemeThumbnail: View {

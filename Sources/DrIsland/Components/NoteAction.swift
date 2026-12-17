@@ -28,8 +28,8 @@ enum NoteAction: Equatable {
 extension SettingsPage {
     /// Opens the settings window on `page`, whether or not it is already open.
     @MainActor static func open(_ page: SettingsPage) {
-        UserDefaults.standard.set(page.rawValue, forKey: pendingKey)   // read when the window is created
+        UserDefaults.standard.set(page.rawValue, forKey: pendingKey)  // read when the window is created
         NotificationCenter.default.post(name: .openSettingsWindow, object: nil)
-        NotificationCenter.default.post(name: .showSettingsPage, object: page.rawValue)   // and when it already exists
+        NotificationCenter.default.post(name: .showSettingsPage, object: page.rawValue)  // and when it already exists
     }
 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct ClaudePage: View {
     @AppStorage(SettingsKey.claudeRefreshSeconds) private var refresh = 120.0
@@ -25,9 +25,18 @@ struct ClaudePage: View {
                 TestRow(title: "Testar ligação", running: testing, result: testResult) { Task { await test() } }
             }
             Section {
-                ToggleRow("Ao atualizar o uso", detail: "Um brilho percorre a borda sempre que chega uma leitura nova do Claude.", isOn: $updateAnimation)
-                ToggleRow("Ao começar uma sessão nova", detail: "Um cometa percorre a borda e ela acende-se quando começa uma sessão nova do Claude.", isOn: $newSessionAnimation)
-                ToggleRow("Aviso no mini island", detail: "Mostra «Nova sessão» no mini island quando a sessão começa. Não fica no histórico nem conta como aviso por ver.", isOn: $newSessionNotice)
+                ToggleRow(
+                    "Ao atualizar o uso", detail: "Um brilho percorre a borda sempre que chega uma leitura nova do Claude.",
+                    isOn: $updateAnimation)
+                ToggleRow(
+                    "Ao começar uma sessão nova",
+                    detail: "Um cometa percorre a borda e ela acende-se quando começa uma sessão nova do Claude.",
+                    isOn: $newSessionAnimation)
+                ToggleRow(
+                    "Aviso no mini island",
+                    detail:
+                        "Mostra «Nova sessão» no mini island quando a sessão começa. Não fica no histórico nem conta como aviso por ver.",
+                    isOn: $newSessionNotice)
                 Button("Testar animação de nova sessão") { NotificationCenter.default.post(name: .newSessionTest, object: nil) }
             } header: {
                 Text("Animações da borda")
@@ -43,10 +52,14 @@ struct ClaudePage: View {
             } header: {
                 Text("Horário de trabalho")
             } footer: {
-                Text("A barra «Semana» reparte-se pelos 5 dias úteis; o limite de hoje vai sendo libertado ao longo de 8 horas de trabalho a partir desta hora, descontando 1 hora de almoço a meio (das 09:00: 09–13 e 14–18). Antes do início conta só o que já passou; depois do fim, o dia inteiro.")
+                Text(
+                    "A barra «Semana» reparte-se pelos 5 dias úteis; o limite de hoje vai sendo libertado ao longo de 8 horas de trabalho a partir desta hora, descontando 1 hora de almoço a meio (das 09:00: 09–13 e 14–18). Antes do início conta só o que já passou; depois do fim, o dia inteiro."
+                )
             }
             Section {
-                ToggleRow("Estimar com os logs locais do Claude Code", detail: "Usado enquanto a API limita os pedidos ou está sem ligação. Vem marcado com ≈.", isOn: $localFallback)
+                ToggleRow(
+                    "Estimar com os logs locais do Claude Code",
+                    detail: "Usado enquanto a API limita os pedidos ou está sem ligação. Vem marcado com ≈.", isOn: $localFallback)
                 if localFallback {
                     LabeledContent("Limite da sessão (tokens)") {
                         TextField("", value: $manualLimit, format: .number, prompt: Text("0 = automático"))
@@ -59,17 +72,28 @@ struct ClaudePage: View {
                         if let calibrationResult { Text(calibrationResult).font(.caption).foregroundStyle(.secondary) }
                         Spacer(minLength: 0)
                     }
-                    Text("Automático: aprende com a última leitura real da API e, sem ela, usa a maior sessão dos últimos 14 dias. Para afinar, escreve a percentagem que vês no /usage do Claude Code e clica em Calibrar.")
-                        .font(.caption).foregroundStyle(.secondary)
+                    Text(
+                        "Automático: aprende com a última leitura real da API e, sem ela, usa a maior sessão dos últimos 14 dias. Para afinar, escreve a percentagem que vês no /usage do Claude Code e clica em Calibrar."
+                    )
+                    .font(.caption).foregroundStyle(.secondary)
                 }
-            } header: { Text("Quando a API limita") }
+            } header: {
+                Text("Quando a API limita")
+            }
         }
         .formStyle(.grouped)
     }
 
     private func minutes(_ binding: Binding<Int>) -> Binding<Date> {
-        Binding(get: { Calendar.current.date(bySettingHour: binding.wrappedValue / 60, minute: binding.wrappedValue % 60, second: 0, of: Date()) ?? Date() },
-                set: { let c = Calendar.current.dateComponents([.hour, .minute], from: $0); binding.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0) })
+        Binding(
+            get: {
+                Calendar.current.date(bySettingHour: binding.wrappedValue / 60, minute: binding.wrappedValue % 60, second: 0, of: Date())
+                    ?? Date()
+            },
+            set: {
+                let c = Calendar.current.dateComponents([.hour, .minute], from: $0);
+                binding.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            })
     }
 
     /// Sets the 100% reference from the real percentage the user reads in Claude Code's /usage.

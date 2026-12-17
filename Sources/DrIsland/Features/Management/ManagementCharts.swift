@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The four cards of the «Gestão» page: two by two when the island is wide, one under the other when it is narrow.
 struct ManagementCharts: View {

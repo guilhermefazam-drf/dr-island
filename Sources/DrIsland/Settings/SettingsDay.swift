@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 // MARK: - Dia
 
@@ -30,18 +30,22 @@ struct DayPage: View {
                 Text("Mostra o que a ilha registou: avisos de PRs e Jira, dos últimos 30 dias (até 300).")
             }
             Section("Eventos por hora") {
-                HourlyColumnChart(counts: counts, range: range, nowHour: isToday ? calendar.component(.hour, from: Date()) : nil, height: 150, labelStride: 2)
-                    // Settings follow the system appearance, not the island's theme.
-                    .environment(\.islandPalette, (colorScheme == .dark ? IslandTheme.grafite : IslandTheme.claro).palette)
-                    .padding(.vertical, 6)
-                    .overlay { if entries.isEmpty { Text("Sem eventos neste dia").foregroundStyle(.secondary).padding(.bottom, 16) } }
+                HourlyColumnChart(
+                    counts: counts, range: range, nowHour: isToday ? calendar.component(.hour, from: Date()) : nil, height: 150,
+                    labelStride: 2
+                )
+                // Settings follow the system appearance, not the island's theme.
+                .environment(\.islandPalette, (colorScheme == .dark ? IslandTheme.grafite : IslandTheme.claro).palette)
+                .padding(.vertical, 6)
+                .overlay { if entries.isEmpty { Text("Sem eventos neste dia").foregroundStyle(.secondary).padding(.bottom, 16) } }
             }
             if !entries.isEmpty {
                 Section("Em números") {
                     LabeledContent("Eventos", value: "\(entries.count)")
                     LabeledContent("Por fonte", value: DayBriefing.summary(entries))
                     if let peak = DayBriefing.peakHour(counts) {
-                        LabeledContent("Hora mais ativa", value: "\(Self.twoDigits(peak))h–\(Self.twoDigits((peak + 1) % 24))h · \(counts[peak])")
+                        LabeledContent(
+                            "Hora mais ativa", value: "\(Self.twoDigits(peak))h–\(Self.twoDigits((peak + 1) % 24))h · \(counts[peak])")
                     }
                     if let first = entries.first, let last = entries.last {
                         LabeledContent("Primeiro evento", value: first.date.formatted(date: .omitted, time: .shortened))

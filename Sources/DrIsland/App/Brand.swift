@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The Doutor Finanças blue and the macOS window-button colours used across the island.
 enum Brand {

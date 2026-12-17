@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct AlertsBlock: View {
     @Environment(\.islandPalette) private var palette

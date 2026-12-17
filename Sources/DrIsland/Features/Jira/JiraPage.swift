@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct JiraPage: View {
     @AppStorage(SettingsKey.jiraEnabled) private var enabled = false
@@ -46,31 +46,45 @@ struct JiraPage: View {
                     }
                 }
                 if let tokenMessage { Text(tokenMessage).font(.caption).foregroundStyle(.secondary) }
-                Link("Criar um API token na Atlassian", destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!)
-                    .font(.caption)
+                Link(
+                    "Criar um API token na Atlassian",
+                    destination: URL(string: "https://id.atlassian.com/manage-profile/security/api-tokens")!
+                )
+                .font(.caption)
                 TestRow(title: "Testar ligação", running: testing, result: testResult) { Task { await test() } }
             }
             .disabled(!enabled)
             Section("Sprint") {
-                ToggleRow("Mostrar a sprint", detail: "Um card com as sprints ativas: nome, barra de tempo e as tuas tasks até ao fim. Com várias streams, uma secção por sprint.", isOn: $showSprint)
+                ToggleRow(
+                    "Mostrar a sprint",
+                    detail:
+                        "Um card com as sprints ativas: nome, barra de tempo e as tuas tasks até ao fim. Com várias streams, uma secção por sprint.",
+                    isOn: $showSprint)
                 ForEach(boards) { board in
-                    Toggle(board.name, isOn: Binding(
-                        get: { BoardParser.parseIDs(sprintBoards).contains(board.id) },
-                        set: { on in
-                            var ids = BoardParser.parseIDs(sprintBoards)
-                            if on { ids.insert(board.id) } else { ids.remove(board.id) }
-                            sprintBoards = BoardParser.format(ids)
-                        }))
+                    Toggle(
+                        board.name,
+                        isOn: Binding(
+                            get: { BoardParser.parseIDs(sprintBoards).contains(board.id) },
+                            set: { on in
+                                var ids = BoardParser.parseIDs(sprintBoards)
+                                if on { ids.insert(board.id) } else { ids.remove(board.id) }
+                                sprintBoards = BoardParser.format(ids)
+                            }))
                 }
                 HStack(spacing: 10) {
-                    Button(boards.isEmpty ? "Escolher streams (boards)" : "Atualizar a lista de streams") { Task { await loadBoards() } }.disabled(loadingBoards)
+                    Button(boards.isEmpty ? "Escolher streams (boards)" : "Atualizar a lista de streams") { Task { await loadBoards() } }
+                        .disabled(loadingBoards)
                     if loadingBoards { ProgressView().controlSize(.small) }
                 }
                 Text(boardsMessage ?? defaultBoardsHint).font(.caption).foregroundStyle(.secondary)
             }
             .disabled(!enabled)
             Section("Gestão") {
-                ToggleRow("Mostrar a página «Gestão»", detail: "A segunda página da ilha, com os gráficos de manager. Passa-se a ela pelo botão de gráficos no topo da ilha, com um deslize horizontal de dois dedos, pelos pontinhos no fundo ou pelo botão do card da sprint. Desligada, a ilha fica só com o resumo, e o botão de gráficos volta a ligá-la.", isOn: $showManagement)
+                ToggleRow(
+                    "Mostrar a página «Gestão»",
+                    detail:
+                        "A segunda página da ilha, com os gráficos de manager. Passa-se a ela pelo botão de gráficos no topo da ilha, com um deslize horizontal de dois dedos, pelos pontinhos no fundo ou pelo botão do card da sprint. Desligada, a ilha fica só com o resumo, e o botão de gráficos volta a ligá-la.",
+                    isOn: $showManagement)
             }
             .disabled(!enabled)
             Section("Tasks") {
@@ -90,14 +104,20 @@ struct JiraPage: View {
             } header: {
                 Text("Linhas dos cards Jira e Sprint")
             } footer: {
-                Text("«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda.")
+                Text(
+                    "«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda."
+                )
             }
             .disabled(!enabled)
             Section {
                 Picker("Ordenar tasks por", selection: Binding(get: { JiraTaskSort(stored: sortRaw) }, set: { sortRaw = $0.rawValue })) {
                     ForEach(JiraTaskSort.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
-                ToggleRow("Sprint Goal sempre primeiro", detail: "As tasks com a label Sprint_Goal ficam acima das outras. Desligado, seguem a ordem escolhida como as restantes.", isOn: $sprintGoalFirst)
+                ToggleRow(
+                    "Sprint Goal sempre primeiro",
+                    detail:
+                        "As tasks com a label Sprint_Goal ficam acima das outras. Desligado, seguem a ordem escolhida como as restantes.",
+                    isOn: $sprintGoalFirst)
             } header: {
                 Text("Ordenação dos cards Jira e Sprint")
             } footer: {
@@ -105,12 +125,18 @@ struct JiraPage: View {
             }
             .disabled(!enabled)
             Section("Aprovações") {
-                ToggleRow("Mostrar tasks em que sou approver", detail: "Uma secção no card Jira, com as tasks que esperam a tua aprovação.", isOn: $approverEnabled)
+                ToggleRow(
+                    "Mostrar tasks em que sou approver", detail: "Uma secção no card Jira, com as tasks que esperam a tua aprovação.",
+                    isOn: $approverEnabled)
                 TextField("JQL", text: $approverJQL, axis: .vertical).lineLimit(2...4)
             }
             .disabled(!enabled)
             Section("Backlog") {
-                ToggleRow("Mostrar o backlog da equipa", detail: "Um card próprio, como a vista Backlog do Jira: uma lista por cada sprint futura e, no fim, as tasks sem sprint. Lê até 100 tasks.", isOn: $backlogEnabled)
+                ToggleRow(
+                    "Mostrar o backlog da equipa",
+                    detail:
+                        "Um card próprio, como a vista Backlog do Jira: uma lista por cada sprint futura e, no fim, as tasks sem sprint. Lê até 100 tasks.",
+                    isOn: $backlogEnabled)
                 TextField("Projeto", text: $backlogProject, prompt: Text("vazio = o das tuas tasks (ex.: TEP)"))
                 TextField("JQL", text: $backlogJQL, prompt: Text("vazio = backlog do projeto"), axis: .vertical).lineLimit(2...4)
             }
@@ -120,12 +146,14 @@ struct JiraPage: View {
     }
 
     private var sortFooter: String {
-        let detail = switch JiraTaskSort(stored: sortRaw) {
-        case .priority: "Da prioridade mais alta para a mais baixa; em empate, a última atualizada primeiro."
-        case .board: "A ordem em que a equipa arrumou as tasks no board do Jira (o rank); as que não têm rank ficam no fim."
-        case .status: "Em curso primeiro, depois por fazer e por fim as que esperam por outros (review, teste, aprovação); em empate, pela prioridade."
-        case .updated: "A última alterada primeiro."
-        }
+        let detail =
+            switch JiraTaskSort(stored: sortRaw) {
+            case .priority: "Da prioridade mais alta para a mais baixa; em empate, a última atualizada primeiro."
+            case .board: "A ordem em que a equipa arrumou as tasks no board do Jira (o rank); as que não têm rank ficam no fim."
+            case .status:
+                "Em curso primeiro, depois por fazer e por fim as que esperam por outros (review, teste, aprovação); em empate, pela prioridade."
+            case .updated: "A última alterada primeiro."
+            }
         return detail + " As bloqueadas continuam numa lista própria, ordenada da mesma forma. O Backlog não muda."
     }
 
@@ -151,7 +179,8 @@ struct JiraPage: View {
     }
 
     private var defaultBoardsHint: String {
-        sprintBoards.isEmpty ? "Sem nenhuma escolhida, mostra as sprints ativas das streams onde tens (ou tiveste) tasks."
+        sprintBoards.isEmpty
+            ? "Sem nenhuma escolhida, mostra as sprints ativas das streams onde tens (ou tiveste) tasks."
             : "A mostrar as sprints ativas de \(BoardParser.parseIDs(sprintBoards).count) stream(s)."
     }
 

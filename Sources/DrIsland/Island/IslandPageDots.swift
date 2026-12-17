@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The two dots under the island: which page it is on, and a way to change it without a touchpad.
 struct IslandPageDots: View {
@@ -10,7 +10,9 @@ struct IslandPageDots: View {
     var body: some View {
         HStack(spacing: 6) {
             ForEach(IslandPage.allCases, id: \.self) { candidate in
-                Button { select(candidate) } label: {
+                Button {
+                    select(candidate)
+                } label: {
                     Circle()
                         .fill(Color(palette.text).opacity(candidate == page ? 0.8 : 0.25))
                         .frame(width: 5, height: 5)

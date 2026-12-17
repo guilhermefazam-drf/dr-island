@@ -8,8 +8,10 @@ struct LogPage: View {
     var body: some View {
         Form {
             Section {
-                Text("Erros das fontes (Claude, GitHub, Jira), exceções, crashes e momentos em que a interface deixou de responder. Fica em \(ErrorLog.fileURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).")
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "Erros das fontes (Claude, GitHub, Jira), exceções, crashes e momentos em que a interface deixou de responder. Fica em \(ErrorLog.fileURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))."
+                )
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Atualizar", action: reload)
                     Button("Copiar") {
@@ -17,7 +19,9 @@ struct LogPage: View {
                         NSPasteboard.general.setString(text, forType: .string)
                     }.disabled(text.isEmpty)
                     Button("Mostrar no Finder") { NSWorkspace.shared.activateFileViewerSelecting([ErrorLog.fileURL]) }
-                    Button("Limpar", role: .destructive) { ErrorLog.clear(); reload() }.disabled(text.isEmpty)
+                    Button("Limpar", role: .destructive) {
+                        ErrorLog.clear(); reload()
+                    }.disabled(text.isEmpty)
                     Spacer()
                     Button("Reiniciar a app") { ErrorLog.relaunch() }
                 }

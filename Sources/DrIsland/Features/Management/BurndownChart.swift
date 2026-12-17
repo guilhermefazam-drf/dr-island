@@ -1,6 +1,6 @@
-import SwiftUI
 import Charts
 import DrIslandCore
+import SwiftUI
 
 /// In the «Brilho» style (`ChartGlow`): remaining work as a glowing line with a wash under it, its latest value a
 /// breathing dot, the ideal as a thin dashed guide, the scope as a quiet step line,
@@ -28,12 +28,16 @@ struct BurndownChart: View {
         let future = last.map { $0.date < lastDay } ?? false
         Chart {
             if future, let last {
-                RectangleMark(xStart: .value("Dia", last.date), xEnd: .value("Dia", lastDay), yStart: .value("Base", 0), yEnd: .value("Topo", scale.top))
-                    .foregroundStyle(Color(palette.text).opacity(0.035))
+                RectangleMark(
+                    xStart: .value("Dia", last.date), xEnd: .value("Dia", lastDay), yStart: .value("Base", 0),
+                    yEnd: .value("Topo", scale.top)
+                )
+                .foregroundStyle(Color(palette.text).opacity(0.035))
             }
             ForEach(points, id: \.date) { point in
                 AreaMark(x: .value("Dia", point.date), y: .value("Por fazer", point.remaining))
-                    .foregroundStyle(LinearGradient(colors: [accent.opacity(0.32), accent.opacity(0)], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(
+                        LinearGradient(colors: [accent.opacity(0.32), accent.opacity(0)], startPoint: .top, endPoint: .bottom))
                 LineMark(x: .value("Dia", point.date), y: .value("Âmbito", point.scope), series: .value("Série", "Âmbito"))
                     .foregroundStyle(Color(palette.textTertiary).opacity(0.8))
                     .lineStyle(StrokeStyle(lineWidth: 1))
@@ -60,7 +64,10 @@ struct BurndownChart: View {
                     LineMark(x: .value("Dia", lastDay), y: .value("Previsão", forecast), series: .value("Série", "Previsão"))
                         .foregroundStyle(accent.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [4, 3]))
                     PointMark(x: .value("Dia", lastDay), y: .value("Previsão", forecast))
-                        .symbol { Circle().strokeBorder(accent.opacity(0.8), lineWidth: 1.5).background(Circle().fill(plot)).frame(width: 7, height: 7) }
+                        .symbol {
+                            Circle().strokeBorder(accent.opacity(0.8), lineWidth: 1.5).background(Circle().fill(plot)).frame(
+                                width: 7, height: 7)
+                        }
                         .annotation(position: .trailing, spacing: 3) {
                             Text("~" + Self.format(forecast.rounded())).font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
                         }
@@ -80,20 +87,25 @@ struct BurndownChart: View {
                 PointMark(x: .value("Dia", last.date), y: .value("Por fazer", last.remaining))
                     .symbol { PulseDot(color: accent, ring: plot) }
                     .annotation(position: .topTrailing, spacing: 2) {
-                        Text("\(Self.format(last.remaining))").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(Color(palette.text))
+                        Text("\(Self.format(last.remaining))").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(
+                            Color(palette.text))
                     }
             }
             if let point = selected {
                 RuleMark(x: .value("Dia", point.date))
                     .foregroundStyle(Color(palette.text).opacity(0.2))
                     .lineStyle(StrokeStyle(lineWidth: 1))
-                    .annotation(position: point.date < midpoint(first, lastDay) ? .trailing : .leading, alignment: .center, spacing: 8,
-                                overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                        ChartTooltip(title: point.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), lines: [
-                            .init(label: "Por fazer", value: Self.format(point.remaining), color: accent),
-                            .init(label: "Ideal", value: Self.format(point.ideal), color: Color(palette.textTertiary)),
-                            .init(label: "Âmbito", value: Self.format(point.scope), color: Color(palette.textTertiary)),
-                        ])
+                    .annotation(
+                        position: point.date < midpoint(first, lastDay) ? .trailing : .leading, alignment: .center, spacing: 8,
+                        overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))
+                    ) {
+                        ChartTooltip(
+                            title: point.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
+                            lines: [
+                                .init(label: "Por fazer", value: Self.format(point.remaining), color: accent),
+                                .init(label: "Ideal", value: Self.format(point.ideal), color: Color(palette.textTertiary)),
+                                .init(label: "Âmbito", value: Self.format(point.scope), color: Color(palette.textTertiary)),
+                            ])
                     }
                 PointMark(x: .value("Dia", point.date), y: .value("Por fazer", point.remaining))
                     .symbol { dot(accent, ring: plot) }
@@ -104,7 +116,8 @@ struct BurndownChart: View {
         .chartPlotStyle { plot in plot.padding(.trailing, 22).padding(.top, 10) }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
-                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
+                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: 9)).foregroundStyle(
+                    Color(palette.textTertiary))
             }
         }
         .chartYAxis {

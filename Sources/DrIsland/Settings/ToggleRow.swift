@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 /// A switch with its explanation under the title, so every option reads the same way.
 struct ToggleRow: View {

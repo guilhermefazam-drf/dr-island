@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Small tabs inside a card header ("Meus 3 | A rever 4"). A tab with unseen changes shows a dot in the change's colour.
 struct SegmentedTabs: View {
@@ -19,7 +19,9 @@ struct SegmentedTabs: View {
         HStack(spacing: 2) {
             ForEach(tabs) { tab in
                 let selected = tab.id == selection
-                Button { selection = tab.id } label: {
+                Button {
+                    selection = tab.id
+                } label: {
                     HStack(spacing: 4) {
                         Text("\(tab.title) \(tab.count)").monospacedDigit()
                         if let badge = tab.badge, !selected { Circle().fill(badge).frame(width: 6, height: 6) }

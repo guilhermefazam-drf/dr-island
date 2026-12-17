@@ -39,7 +39,8 @@ enum ErrorLog {
     private static func append(_ line: String) {
         guard let data = line.data(using: .utf8) else { return }
         if let size = (try? FileManager.default.attributesOfItem(atPath: fileURL.path)[.size]) as? Int, size > maxBytes,
-           let old = try? String(contentsOf: fileURL, encoding: .utf8) {
+            let old = try? String(contentsOf: fileURL, encoding: .utf8)
+        {
             // Keep the newer half instead of growing forever.
             let kept = old.split(separator: "\n", omittingEmptySubsequences: true).suffix(1500).joined(separator: "\n") + "\n"
             try? kept.write(to: fileURL, atomically: true, encoding: .utf8)
@@ -57,10 +58,15 @@ enum ErrorLog {
 
     /// Logs uncaught Objective-C exceptions, fatal signals and main-thread freezes. Call once at launch.
     static func install() {
-        record("App", "Arranque (versão \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"), pid \(ProcessInfo.processInfo.processIdentifier))")
+        record(
+            "App",
+            "Arranque (versão \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"), pid \(ProcessInfo.processInfo.processIdentifier))"
+        )
         NSSetUncaughtExceptionHandler { exception in
-            ErrorLog.record("Exceção", "\(exception.name.rawValue): \(exception.reason ?? "") | \(exception.callStackSymbols.prefix(12).joined(separator: " ← "))")
-            ErrorLog.queue.sync {}   // let the line reach the disk before the process dies
+            ErrorLog.record(
+                "Exceção",
+                "\(exception.name.rawValue): \(exception.reason ?? "") | \(exception.callStackSymbols.prefix(12).joined(separator: " ← "))")
+            ErrorLog.queue.sync {}  // let the line reach the disk before the process dies
         }
         for sig in [SIGSEGV, SIGABRT, SIGILL, SIGBUS, SIGTRAP] {
             signal(sig) { number in
@@ -133,7 +139,8 @@ enum ErrorLog {
         record("Interface", "Amostra da thread principal em \(name)")
         // Only the last few samples are worth keeping.
         let dir = file.deletingLastPathComponent()
-        let old = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix("freeze-") }.sorted().dropLast(5)
+        let old = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { $0.hasPrefix("freeze-") }.sorted()
+            .dropLast(5)
         for f in old { try? FileManager.default.removeItem(at: dir.appendingPathComponent(f)) }
     }
 
@@ -143,7 +150,8 @@ enum ErrorLog {
     @MainActor static func relaunch() {
         record("App", "Reinício pedido pelo utilizador")
         let bundle = Bundle.main.bundlePath
-        let command = bundle.hasSuffix(".app")
+        let command =
+            bundle.hasSuffix(".app")
             ? "sleep 0.6; /usr/bin/open -n \"\(bundle)\""
             : "sleep 0.6; \"\(Bundle.main.executablePath ?? CommandLine.arguments[0])\" >/dev/null 2>&1 &"
         let process = Process()
@@ -151,6 +159,6 @@ enum ErrorLog {
         process.arguments = ["-c", command]
         try? process.run()
         queue.sync {}
-        exit(0)   // not terminate(): a frozen main run loop or a pending modal must not be able to block the restart
+        exit(0)  // not terminate(): a frozen main run loop or a pending modal must not be able to block the restart
     }
 }

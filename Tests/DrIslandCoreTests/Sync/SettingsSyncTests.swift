@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct SettingsSyncTests {
@@ -24,20 +25,25 @@ import Testing
     }
 
     @Test func noRemoteUploads() {
-        #expect(SettingsSync.plan(local: backup(["islandTheme": .string("claro")], at: t0), remote: nil, firstSync: true, allowed: allowed) == .upload)
+        #expect(
+            SettingsSync.plan(local: backup(["islandTheme": .string("claro")], at: t0), remote: nil, firstSync: true, allowed: allowed)
+                == .upload)
     }
 
     @Test func firstSyncAdoptsTheGistEvenIfLocalLooksNewer() {
         let local = backup(["islandTheme": .string("grafite")], at: t1)
         let remote = backup(["islandTheme": .string("aurora")], at: t0)
-        #expect(SettingsSync.plan(local: local, remote: remote, firstSync: true, allowed: allowed) == .apply(["islandTheme": .string("aurora")]))
+        #expect(
+            SettingsSync.plan(local: local, remote: remote, firstSync: true, allowed: allowed) == .apply(["islandTheme": .string("aurora")])
+        )
     }
 
     @Test func newestWins() {
         let older = backup(["islandTheme": .string("grafite")], at: t0)
         let newer = backup(["islandTheme": .string("claro")], at: t1)
         #expect(SettingsSync.plan(local: newer, remote: older, firstSync: false, allowed: allowed) == .upload)
-        #expect(SettingsSync.plan(local: older, remote: newer, firstSync: false, allowed: allowed) == .apply(["islandTheme": .string("claro")]))
+        #expect(
+            SettingsSync.plan(local: older, remote: newer, firstSync: false, allowed: allowed) == .apply(["islandTheme": .string("claro")]))
     }
 
     @Test func sameValuesDoNothing() {
@@ -49,10 +55,10 @@ import Testing
     @Test func onlyAllowedKeysOfTheSameKindAreApplied() {
         let local = ["jiraMaxTasks": SettingValue.int(20), "showWeekly": .bool(true)]
         let remote: [String: SettingValue] = [
-            "jiraMaxTasks": .string("lots"),       // wrong kind
-            "showWeekly": .bool(false),            // fine
+            "jiraMaxTasks": .string("lots"),  // wrong kind
+            "showWeekly": .bool(false),  // fine
             "githubGhPath": .string("/tmp/evil"),  // not allowed
-            "animSpeed": .double(2),               // allowed, not set here yet
+            "animSpeed": .double(2),  // allowed, not set here yet
         ]
         #expect(SettingsSync.applicable(remote, over: local, allowed: allowed) == ["showWeekly": .bool(false), "animSpeed": .double(2)])
     }
@@ -70,9 +76,11 @@ import Testing
         let file = try #require(files[GistSyncClient.settingsFileName] as? [String: Any])
         let content = try #require(file["content"] as? String)
         #expect(SettingsBackup.decode(Data(content.utf8)) == b)
-        #expect(files[GistSyncClient.fileName] == nil)   // the history file is left alone
+        #expect(files[GistSyncClient.fileName] == nil)  // the history file is left alone
 
-        let gist = try JSONSerialization.data(withJSONObject: ["files": [GistSyncClient.settingsFileName: ["content": content, "truncated": false]]])
+        let gist = try JSONSerialization.data(withJSONObject: [
+            "files": [GistSyncClient.settingsFileName: ["content": content, "truncated": false]]
+        ])
         #expect(try GistSyncClient.parseSettings(gist) == b)
         let without = try JSONSerialization.data(withJSONObject: ["files": [GistSyncClient.fileName: ["content": "{}"]]])
         #expect(try GistSyncClient.parseSettings(without) == nil)

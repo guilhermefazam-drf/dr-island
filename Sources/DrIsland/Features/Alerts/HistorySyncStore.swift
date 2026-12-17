@@ -1,6 +1,6 @@
 import AppKit
-import Observation
 import DrIslandCore
+import Observation
 
 /// Backs up the alert history to the user's GitHub gist or OneDrive, and brings in what other Macs recorded.
 /// The history always stays in UserDefaults too: a failed sync only means there is no fresh backup.
@@ -34,18 +34,21 @@ final class HistorySyncStore {
 
     func start() {
         let center = NotificationCenter.default
-        observers.append(center.addObserver(forName: .alertHistoryChanged, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleSync() }
-        })
+        observers.append(
+            center.addObserver(forName: .alertHistoryChanged, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleSync() }
+            })
         lastSettings = SyncedSettings.values()
-        observers.append(center.addObserver(forName: .settingsEditFinished, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleSettingsCheck(after: .zero, debounce: false) }
-        })
-        observers.append(center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scheduleSettingsCheck() }
-        })
+        observers.append(
+            center.addObserver(forName: .settingsEditFinished, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleSettingsCheck(after: .zero, debounce: false) }
+            })
+        observers.append(
+            center.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.scheduleSettingsCheck() }
+            })
         loop = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(8))   // let the first readings settle
+            try? await Task.sleep(for: .seconds(8))  // let the first readings settle
             while !Task.isCancelled {
                 await self?.sync()
                 await ActivityGate.shared.sleep(for: Self.interval)
@@ -103,7 +106,9 @@ final class HistorySyncStore {
             switch mode {
             case .gist:
                 let defaults = UserDefaults.standard
-                guard let client = GistSyncClient(ghPath: defaults.string(forKey: SettingsKey.githubGhPath)) else { throw GitHubError.notInstalled }
+                guard let client = GistSyncClient(ghPath: defaults.string(forKey: SettingsKey.githubGhPath)) else {
+                    throw GitHubError.notInstalled
+                }
                 let knownID = defaults.string(forKey: SettingsKey.historyGistID)
                 let knownLogin = defaults.string(forKey: SettingsKey.historyGistLogin)
                 let result = try await Task.detached { try client.sync(local, knownID: knownID, knownLogin: knownLogin) }.value

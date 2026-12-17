@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One list of the Git card ("Os meus PRs", "A rever"); nothing when it has no rows.
 struct PullRequestSection: View {

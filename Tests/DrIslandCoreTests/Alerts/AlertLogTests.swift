@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct AlertLogTests {
@@ -34,14 +35,17 @@ import Testing
         let kept = AlertLog.appending([change(.approved)], to: [old], now: now)
         #expect(kept.count == 1)
         var log: [AlertEntry] = []
-        for i in 0..<(AlertLog.maxEntries + 20) { log = AlertLog.appending([change(.approved, "p\(i)")], to: log, now: now.addingTimeInterval(Double(i))) }
+        for i in 0..<(AlertLog.maxEntries + 20) {
+            log = AlertLog.appending([change(.approved, "p\(i)")], to: log, now: now.addingTimeInterval(Double(i)))
+        }
         #expect(log.count == AlertLog.maxEntries)
         #expect(log.first?.prID == "p\(AlertLog.maxEntries + 19)")
     }
 
     @Test func entriesOfRemovedKindsAreSkipped() {
         let valid = AlertLog.encode([AlertEntry(change(.merged), date: now)])
-        let old = #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"kind":"usageHigh","prID":"usage-sessão","ref":"Sessão","message":"x"}"#
+        let old =
+            #"{"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","date":0,"kind":"usageHigh","prID":"usage-sessão","ref":"Sessão","message":"x"}"#
         let mixed = "[" + old + "," + valid.dropFirst().dropLast() + "]"
         #expect(AlertLog.decode(mixed).map(\.kind) == [.merged])
     }
@@ -55,9 +59,11 @@ import Testing
     @Test func groupsByDayNewestFirst() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC")!
-        let entries = [AlertEntry(date: now, kind: .approved, prID: "a", ref: "r", message: "1"),
-                       AlertEntry(date: now.addingTimeInterval(-3600), kind: .approved, prID: "b", ref: "r", message: "2"),
-                       AlertEntry(date: now.addingTimeInterval(-3 * 86_400), kind: .approved, prID: "c", ref: "r", message: "3")]
+        let entries = [
+            AlertEntry(date: now, kind: .approved, prID: "a", ref: "r", message: "1"),
+            AlertEntry(date: now.addingTimeInterval(-3600), kind: .approved, prID: "b", ref: "r", message: "2"),
+            AlertEntry(date: now.addingTimeInterval(-3 * 86_400), kind: .approved, prID: "c", ref: "r", message: "3"),
+        ]
         let groups = AlertLog.groupedByDay(entries, calendar: calendar)
         #expect(groups.count == 2)
         #expect(groups[0].entries.map(\.message) == ["1", "2"])

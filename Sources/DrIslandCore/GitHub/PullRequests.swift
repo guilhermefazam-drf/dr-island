@@ -48,10 +48,14 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     /// The latest commit's id (nil when unknown): a new one on a PR the user already reviewed raises "novos commits".
     public let headCommit: String?
 
-    public init(number: Int, title: String, url: URL, repository: String, isDraft: Bool,
-                ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true, reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil, unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
-                approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans,
-                headCommit: String? = nil) {
+    public init(
+        number: Int, title: String, url: URL, repository: String, isDraft: Bool,
+        ci: CIState, review: ReviewState, hasConflicts: Bool, role: Role, commentCount: Int? = nil, conflictsKnown: Bool = true,
+        reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil,
+        unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
+        approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans,
+        headCommit: String? = nil
+    ) {
         self.approvers = approvers
         self.headCommit = headCommit
         self.approvalTally = approvalTally
@@ -101,7 +105,10 @@ public struct PullRequestSnapshot: Equatable, Sendable {
     /// Open PRs the user reviewed that are no longer listed (no pending request, no approval or rejection of theirs).
     /// They are not gone, so dropping out of the list must not be announced as "fechado".
     public var unlistedOpenIDs: Set<String>
-    public init(authored: [PullRequest] = [], reviewRequested: [PullRequest] = [], mentions: [PullRequest] = [], mergedIDs: Set<String> = [], unlistedOpenIDs: Set<String> = []) {
+    public init(
+        authored: [PullRequest] = [], reviewRequested: [PullRequest] = [], mentions: [PullRequest] = [], mergedIDs: Set<String> = [],
+        unlistedOpenIDs: Set<String> = []
+    ) {
         self.unlistedOpenIDs = unlistedOpenIDs
         self.authored = authored; self.reviewRequested = reviewRequested; self.mentions = mentions; self.mergedIDs = mergedIDs
     }
@@ -124,10 +131,13 @@ public struct PullRequestSnapshot: Equatable, Sendable {
         func fixed(_ list: [PullRequest]) -> [PullRequest] {
             list.map { pr in
                 guard !pr.conflictsKnown, let was = previous[pr.id], was != pr.hasConflicts else { return pr }
-                return PullRequest(number: pr.number, title: pr.title, url: pr.url, repository: pr.repository, isDraft: pr.isDraft,
-                                   ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false, reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine, ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
-                                   approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals,
-                                   headCommit: pr.headCommit)
+                return PullRequest(
+                    number: pr.number, title: pr.title, url: pr.url, repository: pr.repository, isDraft: pr.isDraft,
+                    ci: pr.ci, review: pr.review, hasConflicts: was, role: pr.role, commentCount: pr.commentCount, conflictsKnown: false,
+                    reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine,
+                    ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
+                    approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals,
+                    headCommit: pr.headCommit)
             }
         }
         var copy = self
@@ -160,7 +170,8 @@ public enum GitHubParser {
     /// Parses the `gh api graphql` response built by `GitHubClient` (aliases `authored` and `review`).
     public static func parse(_ data: Data) throws -> PullRequestSnapshot {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let payload = root["data"] as? [String: Any] else { throw ParseError.invalidJSON }
+            let payload = root["data"] as? [String: Any]
+        else { throw ParseError.invalidJSON }
         let me = ((payload["viewer"] as? [String: Any])?["login"] as? String)
         let authored = pullRequests(in: payload["authored"], role: .authored, viewer: me)
         var review = pullRequests(in: payload["review"], role: .reviewRequested, reviewer: me, viewer: me)
@@ -184,7 +195,9 @@ public enum GitHubParser {
         return Set(nodes.compactMap { $0["state"] as? String == "OPEN" ? $0["url"] as? String : nil })
     }
 
-    private static func pullRequests(in search: Any?, role: PullRequest.Role, reviewer: String? = nil, pending: Bool = true, viewer: String? = nil) -> [PullRequest] {
+    private static func pullRequests(
+        in search: Any?, role: PullRequest.Role, reviewer: String? = nil, pending: Bool = true, viewer: String? = nil
+    ) -> [PullRequest] {
         guard let nodes = (search as? [String: Any])?["nodes"] as? [[String: Any]] else { return [] }
         return nodes.compactMap { node in
             // Search can also return non-PR nodes, which come back as empty objects.
@@ -194,8 +207,9 @@ public enum GitHubParser {
             // Not asked and no verdict of their own (the overall decision would be someone else's): not a review request.
             if !pending, reviewer.flatMap({ myReview(node, login: $0) }) == nil { return nil }
             guard let number = node["number"] as? Int,
-                  let title = node["title"] as? String,
-                  let urlString = node["url"] as? String, let url = URL(string: urlString) else { return nil }
+                let title = node["title"] as? String,
+                let urlString = node["url"] as? String, let url = URL(string: urlString)
+            else { return nil }
             let authorNode = node["author"] as? [String: Any]
             let login = authorNode?["login"] as? String
             let name = (authorNode?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? login
@@ -239,7 +253,9 @@ public enum GitHubParser {
     /// What `totalCommentsCount` adds up: conversation comments, inline comments and non-empty review bodies. This counts
     /// the user's share of them (within the windows the query asks for).
     static func ownComments(in node: [String: Any], login: String) -> Int {
-        func nodes(_ key: String, in parent: [String: Any]) -> [[String: Any]] { (parent[key] as? [String: Any])?["nodes"] as? [[String: Any]] ?? [] }
+        func nodes(_ key: String, in parent: [String: Any]) -> [[String: Any]] {
+            (parent[key] as? [String: Any])?["nodes"] as? [[String: Any]] ?? []
+        }
         func isMe(_ n: [String: Any]) -> Bool { ((n["author"] as? [String: Any])?["login"] as? String)?.lowercased() == login.lowercased() }
         let conversation = nodes("comments", in: node).filter(isMe).count
         let bodies = nodes("reviews", in: node).filter { isMe($0) && !(($0["body"] as? String) ?? "").isEmpty }.count
@@ -255,9 +271,10 @@ public enum GitHubParser {
         return reviews.compactMap { review in
             let author = review["author"] as? [String: Any]
             guard (review["state"] as? String) == "APPROVED",
-                  let handle = author?["login"] as? String, !handle.isEmpty,
-                  handle.lowercased() != login?.lowercased(), !ApprovalRule.isCodeRabbit(handle),
-                  seen.insert(handle.lowercased()).inserted else { return nil }
+                let handle = author?["login"] as? String, !handle.isEmpty,
+                handle.lowercased() != login?.lowercased(), !ApprovalRule.isCodeRabbit(handle),
+                seen.insert(handle.lowercased()).inserted
+            else { return nil }
             return (author?["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? handle
         }
     }
@@ -294,11 +311,14 @@ public enum GitHubParser {
             let first = ((thread["comments"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first
             return ApprovalRule.isCodeRabbit(((first?["author"] as? [String: Any])?["login"] as? String) ?? "")
         }.count
-        return ApprovalTally(humans: approvers.filter { !ApprovalRule.isCodeRabbit($0) && !$0.isEmpty }.count,
-                             codeRabbit: approvers.contains(where: ApprovalRule.isCodeRabbit),
-                             decision: review(node["reviewDecision"] as? String),
-                             codeRabbitRejected: reviews.contains { ApprovalRule.isCodeRabbit(login($0)) && ($0["state"] as? String) == "CHANGES_REQUESTED" },
-                             codeRabbitOpenThreads: rabbitThreads)
+        return ApprovalTally(
+            humans: approvers.filter { !ApprovalRule.isCodeRabbit($0) && !$0.isEmpty }.count,
+            codeRabbit: approvers.contains(where: ApprovalRule.isCodeRabbit),
+            decision: review(node["reviewDecision"] as? String),
+            codeRabbitRejected: reviews.contains {
+                ApprovalRule.isCodeRabbit(login($0)) && ($0["state"] as? String) == "CHANGES_REQUESTED"
+            },
+            codeRabbitOpenThreads: rabbitThreads)
     }
 
     /// The PR's state under the default bar (CodeRabbit and `ApprovalRule.defaultHumans` people); the store applies the

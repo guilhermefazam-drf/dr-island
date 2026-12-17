@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The small rounded square in a block's source colour with its symbol (card headers, Bento numbers and strip).
 struct SourceTile: View {

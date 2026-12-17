@@ -6,12 +6,14 @@ public enum BugFlow {
 
     public static func compute(_ bugs: [BugRecord], openNow: Int, now: Date, calendar: Calendar, weeks: Int = defaultWeeks) -> BugResult {
         var calendar = calendar
-        calendar.firstWeekday = 2   // weeks start on Monday
+        calendar.firstWeekday = 2  // weeks start on Monday
         let thisWeek = calendar.dateInterval(of: .weekOfYear, for: now)?.start ?? calendar.startOfDay(for: now)
         let starts = (0..<max(weeks, 1)).reversed().compactMap { calendar.date(byAdding: .weekOfYear, value: -$0, to: thisWeek) }
 
         func weekIndex(_ date: Date) -> Int? {
-            starts.lastIndex { $0 <= date }.flatMap { date < (calendar.date(byAdding: .weekOfYear, value: 1, to: starts[$0]) ?? .distantFuture) ? $0 : nil }
+            starts.lastIndex { $0 <= date }.flatMap {
+                date < (calendar.date(byAdding: .weekOfYear, value: 1, to: starts[$0]) ?? .distantFuture) ? $0 : nil
+            }
         }
         var created = Array(repeating: 0, count: starts.count), resolved = created
         var durations: [Double] = []

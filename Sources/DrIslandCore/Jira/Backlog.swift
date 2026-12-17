@@ -63,14 +63,16 @@ public enum BacklogParser {
     /// For each issue in a future sprint, that sprint (the earliest one when it lists several).
     public static func futureSprints(_ data: Data, field: String) -> [String: PlannedSprint] {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let issues = root["issues"] as? [[String: Any]] else { return [:] }
+            let issues = root["issues"] as? [[String: Any]]
+        else { return [:] }
         var result: [String: PlannedSprint] = [:]
         for issue in issues {
             guard let key = issue["key"] as? String else { continue }
             let raw = ((issue["fields"] as? [String: Any])?[field] as? [[String: Any]]) ?? []
             let future = raw.compactMap { sprint -> PlannedSprint? in
                 guard (sprint["state"] as? String)?.lowercased() == "future",
-                      let id = sprint["id"] as? Int, let name = sprint["name"] as? String else { return nil }
+                    let id = sprint["id"] as? Int, let name = sprint["name"] as? String
+                else { return nil }
                 return PlannedSprint(id: id, name: name, start: (sprint["startDate"] as? String).flatMap(SprintParser.parseDate))
             }
             if let first = future.min(by: { ($0.start ?? .distantFuture, $0.id) < ($1.start ?? .distantFuture, $1.id) }) {
@@ -82,21 +84,26 @@ public enum BacklogParser {
 
     static func nextPageToken(_ data: Data) -> String? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              root["isLast"] as? Bool != true else { return nil }
+            root["isLast"] as? Bool != true
+        else { return nil }
         return root["nextPageToken"] as? String
     }
 }
 
 extension JiraClient {
     /// The team backlog (`jql`), up to `limit` tasks over pages of 50, grouped by future sprint. `truncated` = more exist.
-    public func fetchBacklog(_ config: JiraConfig, jql: String, sprintField: String?, limit: Int = 100) async throws -> (groups: [BacklogGroup], truncated: Bool) {
+    public func fetchBacklog(
+        _ config: JiraConfig, jql: String, sprintField: String?, limit: Int = 100
+    ) async throws -> (groups: [BacklogGroup], truncated: Bool) {
         let (site, header) = try prepare(config)
         var tasks: [JiraTask] = []
         var sprints: [String: PlannedSprint] = [:]
         var token: String?
         repeat {
-            guard var components = Self.searchURL(site: site, jql: jql, maxResults: 50, extraFields: sprintField.map { [$0] } ?? [])
-                .flatMap({ URLComponents(url: $0, resolvingAgainstBaseURL: false) }) else { throw JiraError.invalidSite }
+            guard
+                var components = Self.searchURL(site: site, jql: jql, maxResults: 50, extraFields: sprintField.map { [$0] } ?? [])
+                    .flatMap({ URLComponents(url: $0, resolvingAgainstBaseURL: false) })
+            else { throw JiraError.invalidSite }
             if let token { components.queryItems?.append(URLQueryItem(name: "nextPageToken", value: token)) }
             guard let url = components.url else { throw JiraError.invalidSite }
             let data = try await get(url, authorization: header)

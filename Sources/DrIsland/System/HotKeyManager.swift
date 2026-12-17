@@ -1,6 +1,6 @@
 import Carbon.HIToolbox
-import Foundation
 import DrIslandCore
+import Foundation
 
 extension Notification.Name {
     static let islandHotKey = Notification.Name("islandHotKey")
@@ -20,21 +20,25 @@ final class HotKeyManager {
     private var handler: EventHandlerRef?
 
     func start() {
-        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var id = EventHotKeyID()
-            let status = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
-                                           nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
-            let name: Notification.Name = status == noErr && id.id == HotKeyManager.densityID ? .islandDensityHotKey : .islandHotKey
-            DispatchQueue.main.async { NotificationCenter.default.post(name: name, object: nil) }
-            return noErr
-        }, 1, [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))], nil, &handler)
+        InstallEventHandler(
+            GetApplicationEventTarget(),
+            { _, event, _ in
+                var id = EventHotKeyID()
+                let status = GetEventParameter(
+                    event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                    nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+                let name: Notification.Name = status == noErr && id.id == HotKeyManager.densityID ? .islandDensityHotKey : .islandHotKey
+                DispatchQueue.main.async { NotificationCenter.default.post(name: name, object: nil) }
+                return noErr
+            }, 1, [EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))], nil, &handler)
         apply()
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.apply() }
         }
         NotificationCenter.default.addObserver(forName: .islandDensityHotKey, object: nil, queue: .main) { _ in
             let defaults = UserDefaults.standard
-            let next: IslandDensity = IslandDensity(stored: defaults.string(forKey: SettingsKey.islandDensity)) == .compact ? .regular : .compact
+            let next: IslandDensity =
+                IslandDensity(stored: defaults.string(forKey: SettingsKey.islandDensity)) == .compact ? .regular : .compact
             defaults.set(next.rawValue, forKey: SettingsKey.islandDensity)
         }
     }
@@ -55,8 +59,9 @@ final class HotKeyManager {
         if let ref = refs.removeValue(forKey: id) { UnregisterEventHotKey(ref) }
         guard option != .off else { return }
         var ref: EventHotKeyRef?
-        RegisterEventHotKey(option.keyCode, option.modifiers, EventHotKeyID(signature: Self.signature, id: id),
-                            GetApplicationEventTarget(), 0, &ref)
+        RegisterEventHotKey(
+            option.keyCode, option.modifiers, EventHotKeyID(signature: Self.signature, id: id),
+            GetApplicationEventTarget(), 0, &ref)
         if let ref { refs[id] = ref }
     }
 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct EventsPage: View {
     @AppStorage(SettingsKey.alertComments) private var comments = true
@@ -12,18 +12,28 @@ struct EventsPage: View {
     var body: some View {
         Form {
             Section {
-                ToggleRow("Novos comentários e menções", detail: "Nos teus PRs, nos que estás a rever e em PRs de outros onde és mencionado. Os do CodeRabbit nos teus PRs avisam sempre, à parte.", isOn: $comments)
+                ToggleRow(
+                    "Novos comentários e menções",
+                    detail:
+                        "Nos teus PRs, nos que estás a rever e em PRs de outros onde és mencionado. Os do CodeRabbit nos teus PRs avisam sempre, à parte.",
+                    isOn: $comments)
                 ToggleRow("PR teu com merge", isOn: $merged)
                 ToggleRow("PRs que saem da lista", detail: "Fechados sem merge, ou um review pedido que desaparece.", isOn: $onClose)
-                ToggleRow("CI a correr", detail: "Sempre que o CI de um PR teu arranca (a cada push). «CI falhou» e «CI passou» avisam sempre.", isOn: $ciStarted)
+                ToggleRow(
+                    "CI a correr", detail: "Sempre que o CI de um PR teu arranca (a cada push). «CI falhou» e «CI passou» avisam sempre.",
+                    isOn: $ciStarted)
             } header: {
                 Text("Pull requests")
             } footer: {
-                Text("Avisam sempre: review pedido (também quando é pedido de novo), CI falhou ou passou, aprovações (de pessoas e do CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos e, nos PRs que já reviste, novos commits e a aprovação da equipa.")
+                Text(
+                    "Avisam sempre: review pedido (também quando é pedido de novo), CI falhou ou passou, aprovações (de pessoas e do CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos e, nos PRs que já reviste, novos commits e a aprovação da equipa."
+                )
             }
             Section {
                 ToggleRow("Tasks novas, mudanças de estado, comentários e mudanças de aprovadores", isOn: $jira)
-            } header: { Text("Jira") }
+            } header: {
+                Text("Jira")
+            }
             Section {
                 let mutes = PRMutes.active(PRMutes.decode(mutesJSON))
                 if mutes.isEmpty {
@@ -41,7 +51,9 @@ struct EventsPage: View {
                         Button("Reativar") { mutesJSON = PRMutes.encode(PRMutes.removing(key: mute.key, from: mutes)) }
                     }
                 }
-            } header: { Text("PRs e repositórios silenciados") }
+            } header: {
+                Text("PRs e repositórios silenciados")
+            }
         }
         .formStyle(.grouped)
     }

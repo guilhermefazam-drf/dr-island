@@ -73,7 +73,8 @@ public enum JiraRowTemplate: String, CaseIterable, Sendable {
 /// Story points as the row shows them: «3 pts», «1 pt», «0,5 pts».
 public enum StoryPointsLabel {
     public static func text(_ points: Double) -> String {
-        let number = points.rounded() == points ? String(Int(points)) : String(format: "%g", points).replacingOccurrences(of: ".", with: ",")
+        let number =
+            points.rounded() == points ? String(Int(points)) : String(format: "%g", points).replacingOccurrences(of: ".", with: ",")
         return number + (points == 1 ? " pt" : " pts")
     }
 }

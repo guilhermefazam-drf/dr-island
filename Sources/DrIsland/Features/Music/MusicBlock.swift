@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// What is playing (Spotify, Apple Music or the system's Now Playing), on one line.
 struct MusicBlock: View {
@@ -18,7 +18,9 @@ struct MusicBlock: View {
     }
 
     /// The tallest the block gets (for the panel's maximum size).
-    nonisolated static func maxContentHeight(_ m: IslandMetrics) -> CGFloat { (m.rowHasMeta ? 40 : CGFloat(m.rowHeight)) + (m.rowHasMeta ? 18 : 0) }
+    nonisolated static func maxContentHeight(_ m: IslandMetrics) -> CGFloat {
+        (m.rowHasMeta ? 40 : CGFloat(m.rowHeight)) + (m.rowHasMeta ? 18 : 0)
+    }
 
     private var coverSize: CGFloat { metrics.rowHasMeta ? 40 : CGFloat(metrics.rowHeight) }
     private var mainButton: CGFloat { metrics.rowHasMeta ? 30 : 22 }
@@ -31,19 +33,29 @@ struct MusicBlock: View {
                     VStack(alignment: .leading, spacing: 2) {
                         MarqueeText(text: playing.title, font: .system(size: CGFloat(metrics.titleSize), weight: .semibold))
                         if store.needsAccessibility || store.needsAutomation {
-                            Button { store.requestPermission() } label: {
-                                Text(store.needsAutomation ? "Permite o Dr Island em Automação — toca para pedir" : "Permite o Dr Island em Acessibilidade — toca para pedir")
-                                    .font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.amber)).lineLimit(1)
+                            Button {
+                                store.requestPermission()
+                            } label: {
+                                Text(
+                                    store.needsAutomation
+                                        ? "Permite o Dr Island em Automação — toca para pedir"
+                                        : "Permite o Dr Island em Acessibilidade — toca para pedir"
+                                )
+                                .font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.amber)).lineLimit(1)
                             }
                             .buttonStyle(.plain)
                         } else if metrics.rowHasMeta {
-                            MarqueeText(text: subtitle(playing), font: .system(size: CGFloat(metrics.metaSize)), color: Color(palette.textSecondary))
+                            MarqueeText(
+                                text: subtitle(playing), font: .system(size: CGFloat(metrics.metaSize)), color: Color(palette.textSecondary)
+                            )
                         }
                     }
                     Spacer(minLength: 6)
                     CircleButton(symbol: "backward.fill", size: mainButton * 0.85, help: "Anterior") { store.previous() }
-                    CircleButton(symbol: playing.isPlaying ? "pause.fill" : "play.fill", size: mainButton, filled: true,
-                                 help: playing.isPlaying ? "Pausar" : "Tocar") { store.playPause() }
+                    CircleButton(
+                        symbol: playing.isPlaying ? "pause.fill" : "play.fill", size: mainButton, filled: true,
+                        help: playing.isPlaying ? "Pausar" : "Tocar"
+                    ) { store.playPause() }
                     CircleButton(symbol: "forward.fill", size: mainButton * 0.85, help: "Seguinte") { store.next() }
                 }
                 if metrics.rowHasMeta, playing.duration != nil { progress(playing) }
@@ -62,7 +74,9 @@ struct MusicBlock: View {
                 .font(.system(size: CGFloat(metrics.tile) * 0.55, weight: .semibold))
                 .foregroundStyle(Color(palette.source(.music)))
                 .frame(width: CGFloat(metrics.tile), height: CGFloat(metrics.tile))
-                .background(RoundedRectangle(cornerRadius: CGFloat(metrics.tile) * 0.3, style: .continuous).fill(Color(palette.source(.music)).opacity(0.2)))
+                .background(
+                    RoundedRectangle(cornerRadius: CGFloat(metrics.tile) * 0.3, style: .continuous).fill(
+                        Color(palette.source(.music)).opacity(0.2)))
             Text("Nada a tocar").font(.system(size: CGFloat(metrics.bodySize))).foregroundStyle(Color(palette.textSecondary))
             Spacer(minLength: 0)
         }
@@ -73,7 +87,9 @@ struct MusicBlock: View {
     }
 
     private func cover(_ playing: NowPlaying) -> some View {
-        Button { open(playing) } label: {
+        Button {
+            open(playing)
+        } label: {
             Group {
                 if let art = store.artwork {
                     Image(nsImage: art).resizable().scaledToFill()

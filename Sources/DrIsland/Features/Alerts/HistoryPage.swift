@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct HistoryPage: View {
     let sync: HistorySyncStore
@@ -15,10 +15,12 @@ struct HistoryPage: View {
 
     /// Choosing "só neste Mac" asks first: it means no backup.
     private var modeBinding: Binding<HistorySyncMode> {
-        Binding(get: { mode }, set: { new in
-            guard new != mode, new != .oneDrive || oneDriveFound else { return }
-            if new == .local { confirmLocal = true } else { modeRaw = new.rawValue; sync.syncNow() }
-        })
+        Binding(
+            get: { mode },
+            set: { new in
+                guard new != mode, new != .oneDrive || oneDriveFound else { return }
+                if new == .local { confirmLocal = true } else { modeRaw = new.rawValue; sync.syncNow() }
+            })
     }
 
     private var entries: [AlertEntry] {
@@ -34,7 +36,9 @@ struct HistoryPage: View {
                 }
                 .pickerStyle(.segmented)
             } footer: {
-                Text("Guarda os avisos dos últimos 30 dias (até 300), mesmo os que chegaram com o som e as notificações desligados ou durante o «Não incomodar».")
+                Text(
+                    "Guarda os avisos dos últimos 30 dias (até 300), mesmo os que chegaram com o som e as notificações desligados ou durante o «Não incomodar»."
+                )
             }
             backupSection
             let groups = AlertLog.groupedByDay(entries)
@@ -61,12 +65,19 @@ struct HistoryPage: View {
                 NotificationCenter.default.post(name: .alertHistoryChanged, object: nil)
             }
         } message: {
-            Text(mode == .local ? "Não há cópia de segurança: não dá para recuperar." : "Também é apagado da cópia de segurança (\(mode.title)) e dos outros Macs.")
+            Text(
+                mode == .local
+                    ? "Não há cópia de segurança: não dá para recuperar."
+                    : "Também é apagado da cópia de segurança (\(mode.title)) e dos outros Macs.")
         }
         .confirmationDialog("Guardar o histórico só neste Mac?", isPresented: $confirmLocal) {
-            Button("Guardar só neste Mac", role: .destructive) { modeRaw = HistorySyncMode.local.rawValue; sync.syncNow() }
+            Button("Guardar só neste Mac", role: .destructive) {
+                modeRaw = HistorySyncMode.local.rawValue; sync.syncNow()
+            }
         } message: {
-            Text("Os avisos ficam guardados só neste Mac, sem cópia de segurança: se mudares de Mac ou reinstalares a app, perdes o histórico. A cópia que já existe no gist ou no OneDrive não é apagada.")
+            Text(
+                "Os avisos ficam guardados só neste Mac, sem cópia de segurança: se mudares de Mac ou reinstalares a app, perdes o histórico. A cópia que já existe no gist ou no OneDrive não é apagada."
+            )
         }
         .onAppear { oneDriveFound = !OneDriveBackup.roots().isEmpty }
     }
@@ -89,10 +100,13 @@ struct HistoryPage: View {
                 }
             }
             if mode == .gist {
-                ToggleRow("Guardar também as definições",
-                          detail: "Tema, layout, avisos, atalhos, Claude, GitHub e Jira (sem o token, que fica só na Keychain). Não vão o caminho do gh, os ecrãs nem o ajuste do notch. Ganha a alteração mais recente; um Mac que nunca sincronizou adota as do gist.",
-                          isOn: $settingsSync)
-                    .onChange(of: settingsSync) { _, on in if on { sync.syncNow() } }
+                ToggleRow(
+                    "Guardar também as definições",
+                    detail:
+                        "Tema, layout, avisos, atalhos, Claude, GitHub e Jira (sem o token, que fica só na Keychain). Não vão o caminho do gh, os ecrãs nem o ajuste do notch. Ganha a alteração mais recente; um Mac que nunca sincronizou adota as do gist.",
+                    isOn: $settingsSync
+                )
+                .onChange(of: settingsSync) { _, on in if on { sync.syncNow() } }
                 if settingsSync { settingsStatusLabel }
             }
         } header: {
@@ -105,9 +119,11 @@ struct HistoryPage: View {
     private var footer: String {
         switch mode {
         case .gist:
-            return "Um gist secreto na tua conta do GitHub, através do gh. Secreto quer dizer não listado: não aparece no teu perfil nem em pesquisas, mas quem tiver o link consegue abri-lo. Os outros Macs com a mesma conta juntam-se ao mesmo histórico."
+            return
+                "Um gist secreto na tua conta do GitHub, através do gh. Secreto quer dizer não listado: não aparece no teu perfil nem em pesquisas, mas quem tiver o link consegue abri-lo. Os outros Macs com a mesma conta juntam-se ao mesmo histórico."
         case .oneDrive:
-            return "Um ficheiro por Mac na pasta «\(OneDriveBackup.folderName)» do teu OneDrive, sincronizada pela app da Microsoft. Os outros Macs com o mesmo OneDrive juntam-se ao mesmo histórico."
+            return
+                "Um ficheiro por Mac na pasta «\(OneDriveBackup.folderName)» do teu OneDrive, sincronizada pela app da Microsoft. Os outros Macs com o mesmo OneDrive juntam-se ao mesmo histórico."
         case .local:
             return "Sem cópia de segurança: o histórico fica só neste Mac."
         }
@@ -116,8 +132,13 @@ struct HistoryPage: View {
     @ViewBuilder private var statusLabel: some View {
         switch sync.status {
         case .idle, .off: Text("Ainda não sincronizado").foregroundStyle(.secondary)
-        case .syncing: HStack(spacing: 6) { ProgressView().controlSize(.small); Text("A sincronizar…") }.foregroundStyle(.secondary)
-        case .ok(let date): Label("Sincronizado às \(date.formatted(date: .omitted, time: .shortened))", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+        case .syncing:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.small); Text("A sincronizar…")
+            }.foregroundStyle(.secondary)
+        case .ok(let date):
+            Label("Sincronizado às \(date.formatted(date: .omitted, time: .shortened))", systemImage: "checkmark.circle").foregroundStyle(
+                .secondary)
         case .failed(let message):
             Label(message + " O histórico continua guardado neste Mac.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
         }

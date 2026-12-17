@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Where the sprint's work is (a segmented bar by status group), how long it stays in each and what is stuck.
 struct FlowCard: View {

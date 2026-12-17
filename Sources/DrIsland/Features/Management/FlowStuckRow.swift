@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A task that is flagged or has sat in one status for a while, as a row of the island's lists: the icon, the key,
 /// the status and a pill with the days.

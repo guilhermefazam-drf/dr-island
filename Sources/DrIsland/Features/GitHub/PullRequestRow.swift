@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One PR: CI, review state, #number, title, then why it needs attention and who owns it.
 /// Clicking opens it; the context menu copies the link or silences it.
@@ -12,7 +12,9 @@ struct PullRequestRow: View {
     @Environment(\.islandPalette) private var palette
 
     var body: some View {
-        Button { NSWorkspace.shared.open(pr.url) } label: {
+        Button {
+            NSWorkspace.shared.open(pr.url)
+        } label: {
             ListRow(key: "#\(pr.number)", title: pr.title, tint: tint) {
                 checksIcon.frame(width: 14)
                 ReviewIcon(pr: pr).frame(width: 18)
@@ -27,7 +29,10 @@ struct PullRequestRow: View {
                 .frame(width: ApprovalBadge.width, alignment: .leading)
             } trailing: {
                 // At the right end, so a conflict does not push this row's key and title out of line with the others.
-                if pr.hasConflicts { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.amber)).islandTip("Conflitos com a branch base") }
+                if pr.hasConflicts {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.amber)).islandTip(
+                        "Conflitos com a branch base")
+                }
                 if let change {
                     Pill(change.label, change.tone.color(in: palette))
                 } else if let reason = attentionReason {
@@ -65,7 +70,9 @@ struct PullRequestRow: View {
     private var tint: Color? {
         if rabbitFlagged { return Color(palette.red).opacity(0.16) }
         if let change { return change.tone.color(in: palette).opacity(0.16) }
-        if pr.role == .reviewRequested, let reason = attentionReason, reason.tone != .info { return reason.tone.color(in: palette).opacity(0.12) }
+        if pr.role == .reviewRequested, let reason = attentionReason, reason.tone != .info {
+            return reason.tone.color(in: palette).opacity(0.12)
+        }
         return nil
     }
 

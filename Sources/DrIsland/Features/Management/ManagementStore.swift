@@ -1,6 +1,6 @@
+import DrIslandCore
 import Foundation
 import Observation
-import DrIslandCore
 
 /// State of the «Gestão» window: boards, sprints and the burndown of the selected sprint. Jira is read-only.
 @MainActor
@@ -128,7 +128,7 @@ final class ManagementStore {
         generation += 1
         let mine = generation
         loadTask?.cancel()
-        side.cancelAll()   // the old board's velocity and bugs are of no use any more
+        side.cancelAll()  // the old board's velocity and bugs are of no use any more
         loadTask = Task { [weak self] in await self?.loadBoard(board, config: config, generation: mine) }
     }
 
@@ -156,7 +156,8 @@ final class ManagementStore {
             sprints = list
             // The selected sprint first, alone on the network: what is already on disk for the velocity shows now,
             // the closed sprints still missing are read only once the sprint is on screen.
-            side.loadVelocity(config: config, sprints: list, sprintField: sprintField, points: points, statuses: statuses, fetchMissing: false)
+            side.loadVelocity(
+                config: config, sprints: list, sprintField: sprintField, points: points, statuses: statuses, fetchMissing: false)
             if let pick = list.first(where: { $0.id == preferred }) ?? list.first(where: { $0.state == "active" }) ?? list.first {
                 await loadSprint(pick, config: config, generation: mine)
             } else {
@@ -200,7 +201,8 @@ final class ManagementStore {
             return
         }
         do {
-            let fresh = try await client.fetchSprintSnapshot(config, sprint: sprint, sprintField: sprintField, points: points, statuses: statuses)
+            let fresh = try await client.fetchSprintSnapshot(
+                config, sprint: sprint, sprintField: sprintField, points: points, statuses: statuses)
             guard mine == generation else { return }
             snapshot = fresh
             status = .ok
@@ -218,7 +220,8 @@ final class ManagementStore {
         ErrorLog.record("Jira", "Gestão: \(error)")
         switch error as? JiraError {
         case .unauthorized where readingBoard:
-            status = .error("Sem permissão para ler este board. Escolha outro ou deixe a lista vazia em Definições → Jira (modo automático).")
+            status = .error(
+                "Sem permissão para ler este board. Escolha outro ou deixe a lista vazia em Definições → Jira (modo automático).")
         case .unauthorized: status = .error("Jira recusou as credenciais. Verifique o email e o token.")
         case .invalidSite: status = .error("O endereço do Jira é inválido.")
         case .rateLimited: status = .error("O Jira limitou os pedidos. Tente daqui a pouco.")

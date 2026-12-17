@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Events per hour as rounded columns on a hairline baseline, in the «Brilho» style (`ChartGlow`): every hour is dimmed
 /// except the current one and the busiest, which are fully lit and glow; an hour with nothing keeps a faint stub so the
@@ -39,9 +39,11 @@ struct HourlyColumnChart: View {
                     let h = values[i] > 0 ? max(3, plotH * CGFloat(Double(values[i]) / top)) : 2
                     let lit = values[i] > 0 && (isNow || i == peakIndex)
                     UnevenRoundedRectangle(topLeadingRadius: min(4, column / 2), topTrailingRadius: min(4, column / 2))
-                        .fill(values[i] > 0
-                              ? Color(palette.accent).opacity(lit ? 1 : ChartGlow.dimmed)
-                              : Color(palette.text).opacity(isNow ? 0.3 : 0.1))
+                        .fill(
+                            values[i] > 0
+                                ? Color(palette.accent).opacity(lit ? 1 : ChartGlow.dimmed)
+                                : Color(palette.text).opacity(isNow ? 0.3 : 0.1)
+                        )
                         .frame(width: column, height: h)
                         .glow(Color(palette.accent), palette, radius: lit ? 5 : 0)
                         .position(x: x, y: baseline - h / 2)
@@ -51,7 +53,8 @@ struct HourlyColumnChart: View {
                         .position(x: x, y: baseline / 2)
                         .islandTip("\(Self.hourLabel(hours[i])): \(values[i]) \(values[i] == 1 ? "evento" : "eventos")")
                     if i == peakIndex {
-                        Text("\(values[i])").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(palette.text)).monospacedDigit()
+                        Text("\(values[i])").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(palette.text))
+                            .monospacedDigit()
                             .position(x: x, y: baseline - h - Self.valueHeight / 2 - 1)
                     }
                 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Bugs created against bugs resolved, week by week, with how many are open and how long they take.
 struct BugsCard: View {
@@ -9,8 +9,10 @@ struct BugsCard: View {
 
     var body: some View {
         ManagementCardFrame(title: "Bugs · \(BugFlow.defaultWeeks) semanas", icon: "ladybug") {
-            ChartKey(items: [.init(label: "Criados", color: BugsChart.createdColor(palette)),
-                             .init(label: "Resolvidos", color: BugsChart.resolvedColor(palette))])
+            ChartKey(items: [
+                .init(label: "Criados", color: BugsChart.createdColor(palette)),
+                .init(label: "Resolvidos", color: BugsChart.resolvedColor(palette)),
+            ])
         } content: {
             if let bugs = side.bugs {
                 BugsChart(weeks: bugs.weeks).frame(height: IslandLayout.managementChart(metrics))

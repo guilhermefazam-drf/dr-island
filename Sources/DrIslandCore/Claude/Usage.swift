@@ -36,7 +36,8 @@ public enum UsageParser {
 
     private static func window(_ value: Any?) -> UsageWindow? {
         guard let dict = value as? [String: Any],
-              let utilization = (dict["utilization"] as? NSNumber)?.doubleValue else { return nil }
+            let utilization = (dict["utilization"] as? NSNumber)?.doubleValue
+        else { return nil }
         let resetsAt = (dict["resets_at"] as? String).flatMap(parseDate)
         return UsageWindow(utilization: utilization, resetsAt: resetsAt)
     }

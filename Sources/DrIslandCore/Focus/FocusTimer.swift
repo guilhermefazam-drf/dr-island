@@ -23,7 +23,10 @@ public struct FocusTimer: Codable, Equatable, Sendable {
         /// Start the next phase by itself instead of waiting for the user.
         public var autoStart: Bool
 
-        public init(focusMinutes: Int = 25, shortBreakMinutes: Int = 5, longBreakMinutes: Int = 15, roundsBeforeLongBreak: Int = 4, autoStart: Bool = false) {
+        public init(
+            focusMinutes: Int = 25, shortBreakMinutes: Int = 5, longBreakMinutes: Int = 15, roundsBeforeLongBreak: Int = 4,
+            autoStart: Bool = false
+        ) {
             self.focusMinutes = max(1, focusMinutes)
             self.shortBreakMinutes = max(1, shortBreakMinutes)
             self.longBreakMinutes = max(1, longBreakMinutes)

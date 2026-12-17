@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One Jira task (each part but the title can be hidden, see `JiraRowOptions`): an icon (blocked, else sprint goal, else the type), key, summary, then priority, what changed, story points, its PR, status and owner. No details line
 /// under the title: the type, priority and owner already have their icons.
@@ -16,26 +16,36 @@ struct JiraTaskRow: View {
     @Environment(\.linkedPullRequests) private var linkedPullRequests
 
     var body: some View {
-        Button { NSWorkspace.shared.open(task.url) } label: {
+        Button {
+            NSWorkspace.shared.open(task.url)
+        } label: {
             ListRow(key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint) {
                 // Always the same width, so a type with no icon does not shift the key and title.
-                if options.shows(.icon) { Group {
-                    if task.isBlocked {
-                        // Blocked wins over the type: it is what matters about the task right now.
-                        Image(systemName: "nosign").font(.system(size: CGFloat(metrics.metaSize), weight: .bold)).foregroundStyle(Color(palette.red))
-                            .islandTip(["Bloqueada", task.status, task.issueType].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
-                    } else if task.isSprintGoal {
-                        // Then the sprint goal, in place of its old tag; the type stays in the tip.
-                        Image(systemName: "star.fill").font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.amber))
+                if options.shows(.icon) {
+                    Group {
+                        if task.isBlocked {
+                            // Blocked wins over the type: it is what matters about the task right now.
+                            Image(systemName: "nosign").font(.system(size: CGFloat(metrics.metaSize), weight: .bold)).foregroundStyle(
+                                Color(palette.red)
+                            )
+                            .islandTip(
+                                ["Bloqueada", task.status, task.issueType].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+                            )
+                        } else if task.isSprintGoal {
+                            // Then the sprint goal, in place of its old tag; the type stays in the tip.
+                            Image(systemName: "star.fill").font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(
+                                Color(palette.amber)
+                            )
                             .islandTip("Sprint goal" + (task.issueType.map { " · \($0)" } ?? ""))
-                    } else if let symbol = Self.kindSymbol(task.kind, palette) {
-                        Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)
-                            .islandTip(task.issueType ?? "")
-                    } else {
-                        Color.clear
+                        } else if let symbol = Self.kindSymbol(task.kind, palette) {
+                            Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)
+                                .islandTip(task.issueType ?? "")
+                        } else {
+                            Color.clear
+                        }
                     }
+                    .frame(width: 14)
                 }
-                .frame(width: 14) }
             } trailing: {
                 if options.shows(.priority), let symbol = Self.prioritySymbol(task.priority, palette) {
                     Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)

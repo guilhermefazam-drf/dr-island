@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Open "U" hugging the outside of the notch, from the top-left edge, round the bottom, to the top-right edge.
 struct NotchRing: Shape {

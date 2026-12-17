@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// One island: its own panel, expansion state and hover logic, bound to a single screen.
 @MainActor
@@ -36,7 +36,10 @@ final class IslandInstance {
     private var briefingPinned = false
     private var briefingWork: DispatchWorkItem?
 
-    init(store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore, focusStore: FocusStore, managementStore: ManagementStore, openSettings: @escaping () -> Void) {
+    init(
+        store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
+        focusStore: FocusStore, managementStore: ManagementStore, openSettings: @escaping () -> Void
+    ) {
         self.store = store
         self.prStore = prStore
         self.jiraStore = jiraStore
@@ -54,7 +57,9 @@ final class IslandInstance {
     /// Panel size: always the maximum, so content height changes never resize the window.
     private var panelSize: CGSize { IslandLayout.panelSize(metrics) }
     /// What is actually visible while expanded (for hover hit-testing).
-    private var visibleExpandedSize: CGSize { CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height)) }
+    private var visibleExpandedSize: CGSize {
+        CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height))
+    }
 
     /// Creates or repositions the panel; does nothing when neither the screen frame nor the metrics changed.
     func update(screen: NSScreen, metrics newMetrics: NotchMetrics) {
@@ -68,7 +73,10 @@ final class IslandInstance {
         displayID = screen.displayID
         let frame = NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
 
-        let view = IslandView(metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore, openSettings: openSettings, screenHeight: screen.frame.height)
+        let view = IslandView(
+            metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
+            musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
+            openSettings: openSettings, screenHeight: screen.frame.height)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
@@ -87,7 +95,9 @@ final class IslandInstance {
     private func startFullscreenWatch() {
         refreshFullscreen()
         guard spaceObserver == nil else { return }
-        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
             MainActor.assumeIsolated { self?.watchFullscreenTransition() }
         }
     }
@@ -131,7 +141,7 @@ final class IslandInstance {
     func writeSnapshot(to path: String) {
         if ProcessInfo.processInfo.environment["DR_ISLAND_COLLAPSED"] == nil {
             setExpanded(true, reason: "snapshot")
-            pinned = true   // the real pointer must not close it before the snapshot
+            pinned = true  // the real pointer must not close it before the snapshot
             // `DR_ISLAND_EDIT=1` renders the «Editar» mode's tiles instead of the cards.
             if ProcessInfo.processInfo.environment["DR_ISLAND_EDIT"] == "1" { state.editingLayout = true }
         }
@@ -188,7 +198,9 @@ final class IslandInstance {
             MainActor.assumeIsolated {
                 guard let self, self.briefingPinned else { return }
                 self.briefingPinned = false
-                if !self.expandedRect.contains(NSEvent.mouseLocation) { self.pinned = false; self.setExpanded(false, reason: "briefing-fim") }
+                if !self.expandedRect.contains(NSEvent.mouseLocation) {
+                    self.pinned = false; self.setExpanded(false, reason: "briefing-fim")
+                }
             }
         }
         briefingWork = work
@@ -236,8 +248,10 @@ final class IslandInstance {
         guard panel != nil else { return }
         // Over a full-screen app (a video, a presentation, a shared screen) alerts wait unless the user wants them there;
         // with the island open they show inside it, since the mini island would only come down once it closed.
-        switch PeekRoute.route(changes, expanded: state.expanded, previewing: previewing,
-                               fullscreen: state.fullscreen, peekOverFullscreen: Settings.alertPeekFullscreen) {
+        switch PeekRoute.route(
+            changes, expanded: state.expanded, previewing: previewing,
+            fullscreen: state.fullscreen, peekOverFullscreen: Settings.alertPeekFullscreen)
+        {
         case .drop:
             return
         case .hold:
@@ -275,12 +289,15 @@ final class IslandInstance {
     // MARK: Hover
 
     private var hotRect: CGRect {
-        let frame = NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: CGSize(width: metrics.width + 12, height: metrics.height + 6), centerOffset: metrics.centerOffset)
-        return frame.offsetBy(dx: 0, dy: 6)   // extends above the screen edge so the very top row counts
+        let frame = NotchGeometry.topCenteredFrame(
+            screenFrame: screenFrame, size: CGSize(width: metrics.width + 12, height: metrics.height + 6),
+            centerOffset: metrics.centerOffset)
+        return frame.offsetBy(dx: 0, dy: 6)  // extends above the screen edge so the very top row counts
     }
 
     private var expandedRect: CGRect {
-        NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: visibleExpandedSize, centerOffset: metrics.centerOffset).insetBy(dx: -4, dy: -4)
+        NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: visibleExpandedSize, centerOffset: metrics.centerOffset).insetBy(
+            dx: -4, dy: -4)
     }
 
     func mouseMoved(at point: CGPoint) {
@@ -288,7 +305,11 @@ final class IslandInstance {
         // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
         panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
         if state.expanded {
-            if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) { cancelCollapse() } else { scheduleCollapse() }
+            if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
+                cancelCollapse()
+            } else {
+                scheduleCollapse()
+            }
         } else if hotRect.contains(point) {
             setExpanded(true, reason: "hover")
         }
@@ -297,10 +318,15 @@ final class IslandInstance {
     /// One line per open/close in errors.log, so a island that stays open leaves the reason behind.
     private func logTransition(_ expanded: Bool, reason: String) {
         let point = NSEvent.mouseLocation
-        var text = "\(expanded ? "abre" : "fecha") motivo=\(reason) rato=(\(Int(point.x)),\(Int(point.y))) pinned=\(pinned) briefingPinned=\(briefingPinned)"
+        var text =
+            "\(expanded ? "abre" : "fecha") motivo=\(reason) rato=(\(Int(point.x)),\(Int(point.y))) pinned=\(pinned) briefingPinned=\(briefingPinned)"
         text += " dentro=\(expandedRect.contains(point)) quente=\(hotRect.contains(point)) fechoAgendado=\(collapseWork != nil)"
         text += " visivel=\(Int(visibleExpandedSize.width))x\(Int(visibleExpandedSize.height))"
-        if expanded { expandedAt = Date() } else if let at = expandedAt { text += " aberta=\(String(format: "%.1f", Date().timeIntervalSince(at)))s"; expandedAt = nil }
+        if expanded {
+            expandedAt = Date()
+        } else if let at = expandedAt {
+            text += " aberta=\(String(format: "%.1f", Date().timeIntervalSince(at)))s"; expandedAt = nil
+        }
         ErrorLog.record("Ilha", text)
     }
 
@@ -311,7 +337,9 @@ final class IslandInstance {
                 guard let self else { return }
                 self.collapseWork = nil
                 let point = NSEvent.mouseLocation
-                if !self.state.editingLayout, !self.expandedRect.contains(point), !self.hotRect.contains(point) { self.setExpanded(false, reason: "rato-fora") }
+                if !self.state.editingLayout, !self.expandedRect.contains(point), !self.hotRect.contains(point) {
+                    self.setExpanded(false, reason: "rato-fora")
+                }
             }
         }
         collapseWork = work

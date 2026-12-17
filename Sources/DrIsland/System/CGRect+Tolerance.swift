@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 extension CGRect {
     func isClose(to other: CGRect, tolerance: CGFloat = 1) -> Bool {

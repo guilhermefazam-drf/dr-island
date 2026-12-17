@@ -1,5 +1,5 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 enum Settings {
     /// The app was called "Token Island" until 0.2: copy its preferences once, so shortcuts, PR cache and options survive the new bundle id.
@@ -133,8 +133,9 @@ enum Settings {
         get {
             let d = UserDefaults.standard
             let cleared = d.double(forKey: SettingsKey.historyClearedAt)
-            return HistoryBackup(entries: AlertLog.decode(d.string(forKey: SettingsKey.alertHistory)),
-                                 clearedAt: cleared > 0 ? Date(timeIntervalSince1970: cleared) : nil)
+            return HistoryBackup(
+                entries: AlertLog.decode(d.string(forKey: SettingsKey.alertHistory)),
+                clearedAt: cleared > 0 ? Date(timeIntervalSince1970: cleared) : nil)
         }
         set {
             let d = UserDefaults.standard
@@ -145,10 +146,11 @@ enum Settings {
     static var githubEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.githubEnabled) }
     static var githubOptions: GitHubClient.Options {
         let d = UserDefaults.standard
-        return .init(ghPath: d.string(forKey: SettingsKey.githubGhPath),
-                     includeReviewRequests: d.bool(forKey: SettingsKey.githubIncludeReviewRequests),
-                     scope: d.string(forKey: SettingsKey.githubScope) ?? "",
-                     includeMentions: d.bool(forKey: SettingsKey.alertComments))
+        return .init(
+            ghPath: d.string(forKey: SettingsKey.githubGhPath),
+            includeReviewRequests: d.bool(forKey: SettingsKey.githubIncludeReviewRequests),
+            scope: d.string(forKey: SettingsKey.githubScope) ?? "",
+            includeMentions: d.bool(forKey: SettingsKey.alertComments))
     }
     static var claudeLocalFallback: Bool { UserDefaults.standard.bool(forKey: SettingsKey.claudeLocalFallback) }
     static var claudeManualLimit: Double? {
@@ -195,19 +197,24 @@ enum Settings {
         let d = UserDefaults.standard
         let jql = (d.string(forKey: SettingsKey.jiraJQL) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let approverJQL = (d.string(forKey: SettingsKey.jiraApproverJQL) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return JiraConfig(site: d.string(forKey: SettingsKey.jiraSite) ?? "",
-                          email: (d.string(forKey: SettingsKey.jiraEmail) ?? "").trimmingCharacters(in: .whitespaces),
-                          token: token,
-                          jql: jql.isEmpty ? JiraConfig.defaultJQL : jql,
-                          approverJQL: (approverJQL.isEmpty || approverJQL == JiraConfig.legacyApproverJQL) ? JiraConfig.defaultApproverJQL : approverJQL,
-                          maxResults: d.integer(forKey: SettingsKey.jiraMaxTasks))
+        return JiraConfig(
+            site: d.string(forKey: SettingsKey.jiraSite) ?? "",
+            email: (d.string(forKey: SettingsKey.jiraEmail) ?? "").trimmingCharacters(in: .whitespaces),
+            token: token,
+            jql: jql.isEmpty ? JiraConfig.defaultJQL : jql,
+            approverJQL: (approverJQL.isEmpty || approverJQL == JiraConfig.legacyApproverJQL) ? JiraConfig.defaultApproverJQL : approverJQL,
+            maxResults: d.integer(forKey: SettingsKey.jiraMaxTasks))
     }
     /// True while sound and macOS notifications must stay off (manual mute, quiet hours or a Focus).
     static var isQuiet: Bool {
         let d = UserDefaults.standard
         if d.bool(forKey: SettingsKey.quietMuted) { return true }
         if d.bool(forKey: SettingsKey.quietEnabled),
-           QuietHours.isQuiet(now: Date(), startMinute: d.integer(forKey: SettingsKey.quietStart), endMinute: d.integer(forKey: SettingsKey.quietEnd)) { return true }
+            QuietHours.isQuiet(
+                now: Date(), startMinute: d.integer(forKey: SettingsKey.quietStart), endMinute: d.integer(forKey: SettingsKey.quietEnd))
+        {
+            return true
+        }
         if d.bool(forKey: SettingsKey.quietFocus) {
             let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/DoNotDisturb/DB/Assertions.json")
             if let data = try? Data(contentsOf: url), QuietHours.focusIsActive(assertionsJSON: data) { return true }
@@ -238,9 +245,11 @@ enum Settings {
     static var priceTable: PriceTable { PriceTable.decode(UserDefaults.standard.string(forKey: SettingsKey.modelPrices)) }
     static var focusConfig: FocusTimer.Config {
         let d = UserDefaults.standard
-        return FocusTimer.Config(focusMinutes: d.integer(forKey: SettingsKey.focusMinutes), shortBreakMinutes: d.integer(forKey: SettingsKey.focusShortBreak),
-                                 longBreakMinutes: d.integer(forKey: SettingsKey.focusLongBreak), roundsBeforeLongBreak: d.integer(forKey: SettingsKey.focusRounds),
-                                 autoStart: d.bool(forKey: SettingsKey.focusAutoStart))
+        return FocusTimer.Config(
+            focusMinutes: d.integer(forKey: SettingsKey.focusMinutes), shortBreakMinutes: d.integer(forKey: SettingsKey.focusShortBreak),
+            longBreakMinutes: d.integer(forKey: SettingsKey.focusLongBreak),
+            roundsBeforeLongBreak: d.integer(forKey: SettingsKey.focusRounds),
+            autoStart: d.bool(forKey: SettingsKey.focusAutoStart))
     }
     static var costEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.costEnabled) }
     static var showMusic: Bool { UserDefaults.standard.bool(forKey: SettingsKey.showMusic) }

@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Keeps one `IslandInstance` per screen in sync with the connected displays and the settings.
 @MainActor
@@ -19,7 +19,10 @@ final class IslandController {
     private var lastRefresh: [String: Date] = [:]
     private static let briefingSources = ["github", "jira"]
 
-    init(store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore, focusStore: FocusStore, managementStore: ManagementStore, openSettings: @escaping () -> Void) {
+    init(
+        store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
+        focusStore: FocusStore, managementStore: ManagementStore, openSettings: @escaping () -> Void
+    ) {
         self.store = store
         self.prStore = prStore
         self.jiraStore = jiraStore
@@ -33,9 +36,12 @@ final class IslandController {
     func start() {
         sync()
         if let path = ProcessInfo.processInfo.environment["DR_ISLAND_SNAPSHOT"] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + IslandOverrides.snapshotDelay) { [weak self] in self?.instances.values.first?.writeSnapshot(to: path) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + IslandOverrides.snapshotDelay) { [weak self] in
+                self?.instances.values.first?.writeSnapshot(to: path)
+            }
         }
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {
+            [weak self] _ in
             MainActor.assumeIsolated {
                 self?.sync()
                 // The system keeps settling the display layout (and moving windows) for a moment after the notification.
@@ -47,7 +53,9 @@ final class IslandController {
         }
         NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.instances.values.forEach { $0.collapseIfHoverDisabled(); $0.releaseBriefingIfDismissed() }
+                self?.instances.values.forEach {
+                    $0.collapseIfHoverDisabled(); $0.releaseBriefingIfDismissed()
+                }
                 self?.sync()
             }
         }
@@ -88,10 +96,17 @@ final class IslandController {
             }
         }
         if let global = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved], handler: handler) { monitors.append(global) }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved], handler: { event in handler(event); return event }) { monitors.append(local) }
+        if let local = NSEvent.addLocalMonitorForEvents(
+            matching: [.mouseMoved],
+            handler: { event in
+                handler(event); return event
+            })
+        {
+            monitors.append(local)
+        }
         // A horizontal two-finger swipe over an open island turns its page; the event is swallowed so nothing else scrolls.
         let scroll = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
-            nonisolated(unsafe) let scrolled = event   // delivered on the main thread; only handed to the main actor for a moment
+            nonisolated(unsafe) let scrolled = event  // delivered on the main thread; only handed to the main actor for a moment
             let consumed = MainActor.assumeIsolated { self?.routeScroll(scrolled) ?? false }
             return consumed ? nil : event
         }
@@ -119,7 +134,8 @@ final class IslandController {
         guard Self.briefingSources.allSatisfy({ lastRefresh[$0] != nil }) else { return }
         let point = NSEvent.mouseLocation
         guard let target = instances.values.first(where: { $0.containsMouse(point) }) ?? instances.values.first,
-              let summary = Briefing.runDailyIfDue(refreshes: Self.briefingSources.compactMap { lastRefresh[$0] }) else { return }
+            let summary = Briefing.runDailyIfDue(refreshes: Self.briefingSources.compactMap { lastRefresh[$0] })
+        else { return }
         // The mini island announces it; the full block waits for the next time the island is opened.
         target.peek([PRChange(prID: "briefing", ref: "Resumo", title: summary, kind: .briefing)])
     }
@@ -174,7 +190,11 @@ final class IslandController {
         for screen in islandScreens() {
             guard let id = screen.displayID else { continue }
             seen.insert(id)
-            let instance = instances[id] ?? IslandInstance(store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore, openSettings: openSettings)
+            let instance =
+                instances[id]
+                ?? IslandInstance(
+                    store: store, prStore: prStore, jiraStore: jiraStore, musicStore: musicStore, costStore: costStore,
+                    focusStore: focusStore, managementStore: managementStore, openSettings: openSettings)
             instances[id] = instance
             instance.update(screen: screen, metrics: currentMetrics(for: screen))
         }

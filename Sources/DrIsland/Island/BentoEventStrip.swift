@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// Bento's strip of recent events under the lists: the latest alerts side by side, each with where it came from and
 /// when. At Compacto it is one line: how many, and the latest.
@@ -64,7 +64,11 @@ struct BentoEventStrip: View {
         .islandTip(entry.displayMessage)
         return Group {
             if let url = entry.destination {
-                Button { NSWorkspace.shared.open(url) } label: { content }.buttonStyle(.plain).pointingHandCursor()
+                Button {
+                    NSWorkspace.shared.open(url)
+                } label: {
+                    content
+                }.buttonStyle(.plain).pointingHandCursor()
             } else {
                 content
             }
@@ -76,7 +80,7 @@ struct BentoEventStrip: View {
             SourceTile(icon: "bell", source: .alerts)
             if let latest = entries.first {
                 (Text("Último aviso").fontWeight(.semibold).foregroundColor(Color(palette.text))
-                 + Text(" · \(latest.displayMessage) · \(AlertsBlock.relative(latest.date, now: now))"))
+                    + Text(" · \(latest.displayMessage) · \(AlertsBlock.relative(latest.date, now: now))"))
                     .font(.system(size: CGFloat(metrics.bodySize)))
                     .foregroundStyle(Color(palette.textSecondary))
                     .lineLimit(1).truncationMode(.tail)

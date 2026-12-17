@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// What is playing, small, at the start of Bento's dock: the cover, the title and «a tocar» (Normal) and play/pause.
 struct NowPlayingChip: View {
@@ -23,7 +23,9 @@ struct NowPlayingChip: View {
                 .lineLimit(1)
                 .frame(maxWidth: 120, alignment: .leading)
             }
-            Button { store.playPause() } label: {
+            Button {
+                store.playPause()
+            } label: {
                 Image(systemName: playing.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: size * 0.3, weight: .bold))
                     .foregroundStyle(Color(palette.isLight ? ThemeColor(0xFFFFFF) : ThemeColor(0x000000)))

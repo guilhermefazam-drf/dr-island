@@ -44,8 +44,10 @@ public struct SprintIssue: Codable, Equatable, Sendable {
     /// Chronological order.
     public var events: [SprintIssueEvent]
 
-    public init(key: String, type: String?, points: Double?, status: String, statusID: String? = nil, isFlagged: Bool,
-                created: Date, resolved: Date?, events: [SprintIssueEvent]) {
+    public init(
+        key: String, type: String?, points: Double?, status: String, statusID: String? = nil, isFlagged: Bool,
+        created: Date, resolved: Date?, events: [SprintIssueEvent]
+    ) {
         self.key = key; self.type = type; self.points = points; self.status = status; self.statusID = statusID
         self.isFlagged = isFlagged; self.created = created; self.resolved = resolved; self.events = events
     }
@@ -60,8 +62,10 @@ public struct SprintSnapshot: Codable, Equatable, Sendable {
     /// Status id → its name, for the flow chart (empty when not read).
     public var statusNames: [String: String]
 
-    public init(sprint: SprintRecord, issues: [SprintIssue], statusCategories: [String: String], fetchedAt: Date,
-                statusNames: [String: String] = [:]) {
+    public init(
+        sprint: SprintRecord, issues: [SprintIssue], statusCategories: [String: String], fetchedAt: Date,
+        statusNames: [String: String] = [:]
+    ) {
         self.sprint = sprint; self.issues = issues
         self.statusCategories = statusCategories; self.fetchedAt = fetchedAt; self.statusNames = statusNames
     }

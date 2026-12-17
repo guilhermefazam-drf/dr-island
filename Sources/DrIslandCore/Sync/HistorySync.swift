@@ -85,9 +85,10 @@ public enum HistorySync {
     /// `remote == nil` means there is no backup yet: it is created with what this Mac has.
     public static func plan(local: HistoryBackup, remote: HistoryBackup?, now: Date = Date()) -> Plan {
         let merged = merge(local, remote ?? HistoryBackup(), now: now)
-        return Plan(merged: merged,
-                    updateLocal: !same(merged, local),
-                    updateRemote: remote.map { !same(merged, $0) } ?? true)
+        return Plan(
+            merged: merged,
+            updateLocal: !same(merged, local),
+            updateRemote: remote.map { !same(merged, $0) } ?? true)
     }
 
     /// Same entries and same clear date; order and dropped-but-expired entries do not count as a change.
@@ -111,7 +112,8 @@ public enum OneDriveBackup {
     /// OneDrive roots, the work/school ones ("OneDrive-Empresa") before the personal one.
     public static func roots(in cloudStorage: URL = defaultCloudStorage, fileManager: FileManager = .default) -> [URL] {
         let names = (try? fileManager.contentsOfDirectory(atPath: cloudStorage.path)) ?? []
-        return names
+        return
+            names
             .filter { $0.hasPrefix("OneDrive") }
             .sorted { rank($0) == rank($1) ? $0 < $1 : rank($0) < rank($1) }
             .map { cloudStorage.appendingPathComponent($0, isDirectory: true) }
@@ -247,7 +249,8 @@ public struct GistSyncClient: Sendable {
 
     static func parseGist(_ data: Data) throws -> HistoryBackup {
         guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let file = (json["files"] as? [String: Any])?[fileName] as? [String: Any] else { throw GistSyncError.notFound }
+            let file = (json["files"] as? [String: Any])?[fileName] as? [String: Any]
+        else { throw GistSyncError.notFound }
         if file["truncated"] as? Bool == true { throw GistSyncError.truncated }
         guard let content = file["content"] as? String, let backup = HistoryBackup.decode(Data(content.utf8)) else {
             throw GistSyncError.invalidResponse

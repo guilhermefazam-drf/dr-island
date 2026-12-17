@@ -73,9 +73,15 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
         IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: order)
     }
 
-    public static let vertical = IslandLayoutConfig(columns: [[.briefing, .claude, .pullRequests, .sprint, .backlog, .jira, .focus, .history, .music, .timeline, .alerts]])
-    public static let twoColumns = IslandLayoutConfig(columns: [[.briefing, .claude, .focus, .music, .history, .alerts], [.pullRequests, .sprint, .backlog, .jira, .timeline]])
-    public static let threeColumns = IslandLayoutConfig(columns: [[.briefing, .claude, .focus, .history], [.pullRequests, .sprint, .backlog, .jira], [.music, .timeline, .alerts]])
+    public static let vertical = IslandLayoutConfig(columns: [
+        [.briefing, .claude, .pullRequests, .sprint, .backlog, .jira, .focus, .history, .music, .timeline, .alerts]
+    ])
+    public static let twoColumns = IslandLayoutConfig(columns: [
+        [.briefing, .claude, .focus, .music, .history, .alerts], [.pullRequests, .sprint, .backlog, .jira, .timeline],
+    ])
+    public static let threeColumns = IslandLayoutConfig(columns: [
+        [.briefing, .claude, .focus, .history], [.pullRequests, .sprint, .backlog, .jira], [.music, .timeline, .alerts],
+    ])
 
     public var columnCount: Int { columns.count }
 

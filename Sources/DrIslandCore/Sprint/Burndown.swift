@@ -24,9 +24,11 @@ public struct BurndownResult: Equatable, Sendable {
     public var memberCount: Int = 0
     public var missingPointsCount: Int = 0
 
-    public init(points: [BurndownPoint], plannedScope: Double, doneShare: Double, flaggedOpen: Int,
-                daysLeft: Int, isOverdue: Bool, missingPointsShare: Double, showsMissingPointsWarning: Bool,
-                memberCount: Int = 0, missingPointsCount: Int = 0) {
+    public init(
+        points: [BurndownPoint], plannedScope: Double, doneShare: Double, flaggedOpen: Int,
+        daysLeft: Int, isOverdue: Bool, missingPointsShare: Double, showsMissingPointsWarning: Bool,
+        memberCount: Int = 0, missingPointsCount: Int = 0
+    ) {
         self.points = points; self.plannedScope = plannedScope; self.doneShare = doneShare
         self.flaggedOpen = flaggedOpen; self.daysLeft = daysLeft; self.isOverdue = isOverdue
         self.missingPointsShare = missingPointsShare; self.showsMissingPointsWarning = showsMissingPointsWarning
@@ -38,16 +40,20 @@ public enum Burndown {
     /// Share of member tasks without points above which the UI should warn.
     public static let missingPointsWarning = 0.2
 
-    public static func compute(_ snapshot: SprintSnapshot, unit: MetricUnit, now: Date,
-                               calendar: Calendar) -> BurndownResult {
+    public static func compute(
+        _ snapshot: SprintSnapshot, unit: MetricUnit, now: Date,
+        calendar: Calendar
+    ) -> BurndownResult {
         let sprint = snapshot.sprint
         let issues = snapshot.issues
         let isOverdue = sprint.state != "closed" && sprint.end.map { now > $0 } ?? false
 
         let startDay = calendar.startOfDay(for: sprint.start ?? now)
         let endDay = calendar.startOfDay(for: sprint.end ?? now)
-        let lastDay = isOverdue ? max(endDay, calendar.startOfDay(for: now))
-                                : min(endDay, calendar.startOfDay(for: now))
+        let lastDay =
+            isOverdue
+            ? max(endDay, calendar.startOfDay(for: now))
+            : min(endDay, calendar.startOfDay(for: now))
 
         func weight(_ issue: SprintIssue, at instant: Date) -> Double {
             unit == .tasks ? 1 : (SprintIssueState.points(of: issue, at: instant) ?? 0)
@@ -86,9 +92,13 @@ public enum Burndown {
             let instant = nextDay.addingTimeInterval(-0.001)
             let m = measure(at: instant)
             let ideal: Double
-            if day > endDay || workdaysSoFar >= workdays { ideal = 0 }
-            else if workdaysSoFar == 0 { ideal = plannedScope }
-            else { ideal = plannedScope * Double(workdays - workdaysSoFar) / Double(workdays - 1) }
+            if day > endDay || workdaysSoFar >= workdays {
+                ideal = 0
+            } else if workdaysSoFar == 0 {
+                ideal = plannedScope
+            } else {
+                ideal = plannedScope * Double(workdays - workdaysSoFar) / Double(workdays - 1)
+            }
             series.append(BurndownPoint(date: day, remaining: m.remaining, scope: m.scope, ideal: ideal))
             lastInstant = instant
             day = nextDay

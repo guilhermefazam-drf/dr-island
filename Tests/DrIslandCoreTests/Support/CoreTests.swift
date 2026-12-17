@@ -1,13 +1,14 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct UsageParsingTests {
     private var sample = """
-    {"five_hour":{"utilization":46.0,"resets_at":"2026-10-17T14:50:00.188549+00:00","limit_dollars":null},
-     "seven_day":{"utilization":57.0,"resets_at":"2026-10-20T00:00:00.188573+00:00"},
-     "seven_day_opus":null,"extra_usage":{"is_enabled":false}}
-    """
+        {"five_hour":{"utilization":46.0,"resets_at":"2026-10-17T14:50:00.188549+00:00","limit_dollars":null},
+         "seven_day":{"utilization":57.0,"resets_at":"2026-10-20T00:00:00.188573+00:00"},
+         "seven_day_opus":null,"extra_usage":{"is_enabled":false}}
+        """
 
     @Test func parsesSessionAndWeekly() throws {
         let usage = try UsageParser.parse(Data(sample.utf8))
@@ -73,12 +74,14 @@ import Foundation
     }
 
     @Test func topCenteredFrameHonoursOffset() {
-        let frame = NotchGeometry.topCenteredFrame(screenFrame: CGRect(x: 0, y: 0, width: 1000, height: 800), size: CGSize(width: 200, height: 50), centerOffset: 2)
+        let frame = NotchGeometry.topCenteredFrame(
+            screenFrame: CGRect(x: 0, y: 0, width: 1000, height: 800), size: CGSize(width: 200, height: 50), centerOffset: 2)
         #expect(frame.midX == 502)
     }
 
     @Test func topCenteredFrame() {
-        let frame = NotchGeometry.topCenteredFrame(screenFrame: CGRect(x: 100, y: 0, width: 1000, height: 800), size: CGSize(width: 400, height: 150))
+        let frame = NotchGeometry.topCenteredFrame(
+            screenFrame: CGRect(x: 100, y: 0, width: 1000, height: 800), size: CGSize(width: 400, height: 150))
         #expect(frame == CGRect(x: 400, y: 650, width: 400, height: 150))
     }
 }

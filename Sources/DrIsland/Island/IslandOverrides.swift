@@ -1,5 +1,5 @@
-import Foundation
 import DrIslandCore
+import Foundation
 
 /// Development aids read from the environment for one launch, on top of the saved settings (mainly for snapshots):
 /// `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` (1–3) and `DR_ISLAND_SNAPSHOT_DELAY` (seconds, default 3).

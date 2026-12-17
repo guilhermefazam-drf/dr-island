@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The streams of the manager as tabs; they slide sideways when there are more than fit.
 struct StreamChips: View {

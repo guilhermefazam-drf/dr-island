@@ -9,9 +9,9 @@ enum MediaKey {
 
     var code: Int32 {
         switch self {
-        case .playPause: return 16   // NX_KEYTYPE_PLAY
-        case .next: return 17        // NX_KEYTYPE_NEXT
-        case .previous: return 18    // NX_KEYTYPE_PREVIOUS
+        case .playPause: return 16  // NX_KEYTYPE_PLAY
+        case .next: return 17  // NX_KEYTYPE_NEXT
+        case .previous: return 18  // NX_KEYTYPE_PREVIOUS
         }
     }
 }

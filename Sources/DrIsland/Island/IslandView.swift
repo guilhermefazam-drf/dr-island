@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct IslandView: View {
     let metrics: NotchMetrics
@@ -45,7 +45,7 @@ struct IslandView: View {
     @State private var peekContent: Double = 0
     /// Only below 1 with Reduce Motion, where the mini island fades instead of growing out of the notch.
     @State private var peekOpacity: Double = 1
-    @State private var peekItems: [PRChange] = []   // kept while the mini island folds back, so it does not go blank
+    @State private var peekItems: [PRChange] = []  // kept while the mini island folds back, so it does not go blank
     @State private var confettiTick = 0
     /// One review approved one of my PRs: a green comet laps the mini island and the approvers' avatars slide out beside it.
     @State private var approvalTick = 0
@@ -143,14 +143,18 @@ struct IslandView: View {
         .onChange(of: anyRefreshing) { _, refreshing in
             guard refreshing else { return }
             syncing = true
-            Task { try? await Task.sleep(for: .seconds(1)); syncing = false }
+            Task {
+                try? await Task.sleep(for: .seconds(1)); syncing = false
+            }
         }
         .onChange(of: state.peek) { old, items in
             if items.isEmpty {
                 newSessionOnMini = false
                 if peekItems.contains(where: { $0.kind == .splash }) { state.splashPending = false }
                 if reduceMotion {
-                    withAnimation(.easeIn(duration: 0.2)) { peekContent = 0; peekOpacity = 0 } completion: {
+                    withAnimation(.easeIn(duration: 0.2)) {
+                        peekContent = 0; peekOpacity = 0
+                    } completion: {
                         if state.peek.isEmpty { peekProgress = 0 }
                     }
                     return
@@ -162,13 +166,20 @@ struct IslandView: View {
                 if reduceMotion {
                     // Already full size, so it only fades in.
                     withTransaction(Transaction(animation: nil)) { peekProgress = 1 }
-                    withAnimation(.easeOut(duration: 0.2)) { peekContent = 1; peekOpacity = 1 }
+                    withAnimation(.easeOut(duration: 0.2)) {
+                        peekContent = 1; peekOpacity = 1
+                    }
                     return
                 }
                 peekOpacity = 1
                 // A PR approved (or merged) gets a little party over the mini island, once: only an alert that was not
                 // already showing starts it, so others joining the list do not set it off again.
-                if alertConfetti, items.contains(where: { item in (item.kind == .approved || item.kind == .merged) && !old.contains { $0.id == item.id } }) { confettiTick += 1 }
+                if alertConfetti,
+                    items.contains(where: { item in (item.kind == .approved || item.kind == .merged) && !old.contains { $0.id == item.id } }
+                    )
+                {
+                    confettiTick += 1
+                }
                 // A single review approving gets its own, smaller celebration, unless the party above is already on.
                 else if alertConfetti {
                     let approvals = items.filter { item in item.kind == .reviewApproved && !old.contains { $0.id == item.id } }
@@ -203,7 +214,10 @@ struct IslandView: View {
                 Task {
                     try? await Task.sleep(for: .seconds(motion.contentDelay))
                     guard state.expanded else { return }
-                    withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.46 / speed, dampingFraction: min(openDamping + 0.1, 0.95))) { showContent = true }
+                    withAnimation(
+                        reduceMotion
+                            ? .easeOut(duration: 0.2) : .spring(response: 0.46 / speed, dampingFraction: min(openDamping + 0.1, 0.95))
+                    ) { showContent = true }
                 }
             } else {
                 withAnimation(.easeIn(duration: 0.12 / speed)) { showContent = false }
@@ -310,18 +324,23 @@ struct IslandView: View {
     private var sprintSections: [SprintSection] {
         jiraStore.sprints.map { sprint in
             let key = sprint.id.map(String.init) ?? sprint.name
-            let mine = jiraStore.sprintTasks.filter { $0.category != .done && $0.sprintIDs.contains(sprint.id ?? -1) }   // finished ones leave the card
+            // finished ones leave the card
+            let mine = jiraStore.sprintTasks.filter { $0.category != .done && $0.sprintIDs.contains(sprint.id ?? -1) }
             let blocked = merged(mine.filter(\.isBlocked), blockedApprovals.filter { $0.sprintIDs.contains(sprint.id ?? -1) })
             let open = mine.filter { !$0.isBlocked }
-            let rows = mine.isEmpty && blocked.isEmpty ? [JiraRow.message("Sem tasks tuas nesta sprint")]
+            let rows =
+                mine.isEmpty && blocked.isEmpty
+                ? [JiraRow.message("Sem tasks tuas nesta sprint")]
                 : jiraTaskRows(sprintOrdered(open), expanded: state.expandedSprintLists.contains("t" + key))
             let approvals = pendingApprovals.filter { $0.sprintIDs.contains(sprint.id ?? -1) }
-            return SprintSection(sprint: sprint,
-                                 blockedRows: jiraTaskRows(sprintOrdered(blocked), expanded: state.expandedSprintLists.contains("b" + key)),
-                                 rows: rows,
-                                 approvalRows: Settings.jiraApproverEnabled ? jiraTaskRows(ordered(approvals), expanded: state.expandedSprintLists.contains("a" + key)) : [],
-                                 mineCount: mine.count, openCount: open.count, blockedCount: blocked.count,
-                                 approvalCount: Settings.jiraApproverEnabled ? approvals.count : 0)
+            return SprintSection(
+                sprint: sprint,
+                blockedRows: jiraTaskRows(sprintOrdered(blocked), expanded: state.expandedSprintLists.contains("b" + key)),
+                rows: rows,
+                approvalRows: Settings.jiraApproverEnabled
+                    ? jiraTaskRows(ordered(approvals), expanded: state.expandedSprintLists.contains("a" + key)) : [],
+                mineCount: mine.count, openCount: open.count, blockedCount: blocked.count,
+                approvalCount: Settings.jiraApproverEnabled ? approvals.count : 0)
         }
     }
 
@@ -336,16 +355,21 @@ struct IslandView: View {
 
     private var backlogGroups: [BacklogBlock.Group] {
         jiraStore.backlog.map { group in
-            BacklogBlock.Group(id: group.id, title: "\(group.title) · \(group.tasks.count)",
-                               rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id)))
+            BacklogBlock.Group(
+                id: group.id, title: "\(group.title) · \(group.tasks.count)",
+                rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id)))
         }
     }
 
     private var backlogMessage: String? {
         guard jiraStore.backlog.isEmpty else { return nil }
-        guard jiraStore.status == .ok else { return jiraRows(for: [], expanded: false).first.flatMap { if case .message(let text, _) = $0 { text } else { nil } } }
+        guard jiraStore.status == .ok else {
+            return jiraRows(for: [], expanded: false).first.flatMap { if case .message(let text, _) = $0 { text } else { nil } }
+        }
         if jiraStore.backlogFailed { return "Jira: JQL do backlog inválido" }
-        if Settings.jiraBacklogJQL(guessedProject: Backlog.guessProject(from: jiraStore.tasks.map(\.key))) == nil { return "Indica o projeto do backlog nas Definições" }
+        if Settings.jiraBacklogJQL(guessedProject: Backlog.guessProject(from: jiraStore.tasks.map(\.key))) == nil {
+            return "Indica o projeto do backlog nas Definições"
+        }
         return "Backlog vazio"
     }
 
@@ -394,8 +418,9 @@ struct IslandView: View {
 
     /// Tabs on the Git card only when there are reviews to show and both lists have something.
     private var gitTabs: [TwoListTab] {
-        TabChoice.tabs(firstCount: prRows(for: .authored).count, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
-                       secondEnabled: includeReviews)
+        TabChoice.tabs(
+            firstCount: prRows(for: .authored).count, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
+            secondEnabled: includeReviews)
     }
 
     /// The list the Git card shows: the chosen tab, or the only list with something.
@@ -441,13 +466,15 @@ struct IslandView: View {
     /// Opening the island turns a card to the tab that has news when the open one has none.
     private func chooseTabsOnOpen() {
         if !gitTabs.isEmpty {
-            state.gitTab = TabChoice.onOpen(current: state.gitTab, firstUnseen: prChanges(.authored).count, secondUnseen: prChanges(.review).count,
-                                            firstItems: prCount(.authored), secondItems: prCount(.review))
+            state.gitTab = TabChoice.onOpen(
+                current: state.gitTab, firstUnseen: prChanges(.authored).count, secondUnseen: prChanges(.review).count,
+                firstItems: prCount(.authored), secondItems: prCount(.review))
         }
         if !jiraTabs.isEmpty {
-            state.jiraTab = TabChoice.onOpen(current: state.jiraTab, firstUnseen: jiraChanges(jiraStore.tasks).count,
-                                             secondUnseen: jiraChanges(outOfSprintApprovals).count,
-                                             firstItems: jiraStore.tasks.count, secondItems: approvalCount)
+            state.jiraTab = TabChoice.onOpen(
+                current: state.jiraTab, firstUnseen: jiraChanges(jiraStore.tasks).count,
+                secondUnseen: jiraChanges(outOfSprintApprovals).count,
+                firstItems: jiraStore.tasks.count, secondItems: approvalCount)
         }
     }
 
@@ -463,11 +490,14 @@ struct IslandView: View {
     private var kpiAvailable: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases) }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
-    private func emptyKPI(_ kpi: BentoLayout.KPI, title: String, icon: String, source: IslandBlock, detail: String,
-                          settings: SettingsPage? = nil) -> KPITile.Model {
-        .init(id: kpi.rawValue, title: title, icon: icon, source: source, value: "—", detail: detail,
-              gauge: .bar(0, Color(islandPalette.neutral)), tip: settings.map { _ in "Abrir as Definições" },
-              action: settings.map { page in { openSettingsPage(page) } })
+    private func emptyKPI(
+        _ kpi: BentoLayout.KPI, title: String, icon: String, source: IslandBlock, detail: String,
+        settings: SettingsPage? = nil
+    ) -> KPITile.Model {
+        .init(
+            id: kpi.rawValue, title: title, icon: icon, source: source, value: "—", detail: detail,
+            gauge: .bar(0, Color(islandPalette.neutral)), tip: settings.map { _ in "Abrir as Definições" },
+            action: settings.map { page in { openSettingsPage(page) } })
     }
 
     /// Why a Jira number has nothing: off, not configured, not read yet or failed.
@@ -495,40 +525,48 @@ struct IslandView: View {
         switch kpi {
         case .claude:
             guard store.hasValue else {
-                return emptyKPI(kpi, title: "Claude", icon: "sparkle", source: .claude,
-                                detail: "sem leitura", settings: .claude)
+                return emptyKPI(
+                    kpi, title: "Claude", icon: "sparkle", source: .claude,
+                    detail: "sem leitura", settings: .claude)
             }
             let fraction = store.sessionFraction
             let colour = Brand.color(forFraction: fraction, amber: amber, red: red, palette: p)
-            let reset = store.sessionResetsAt.map { "reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) } ?? "Sessão · 5 h"
+            let reset =
+                store.sessionResetsAt.map { "reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) } ?? "Sessão · 5 h"
             // The week sits beside the session, in its own threshold colour, when the reading has it.
             let week = store.weeklyFraction.map { weekly in
-                KPITile.Aside(label: "Semana", value: "\(Int((weekly * 100).rounded()))%",
-                              color: Brand.color(forFraction: weekly, amber: amber, red: red, palette: p))
+                KPITile.Aside(
+                    label: "Semana", value: "\(Int((weekly * 100).rounded()))%",
+                    color: Brand.color(forFraction: weekly, amber: amber, red: red, palette: p))
             }
             let weekTip = store.weeklyResetsAt.map { "Semana reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) }
             let tip = [statusMessage, showWeekly ? weekTip : nil].compactMap { $0 }.joined(separator: " · ")
-            return .init(id: kpi.rawValue, title: "Claude", icon: "sparkle", source: .claude,
-                         value: (store.isEstimate ? "≈" : "") + "\(Int((fraction * 100).rounded()))", unit: "%",
-                         detail: store.hasValue ? reset : "sem leitura", gauge: .bar(fraction, colour), valueColor: colour,
-                         aside: showWeekly ? week : nil, tip: tip.isEmpty ? nil : tip)
+            return .init(
+                id: kpi.rawValue, title: "Claude", icon: "sparkle", source: .claude,
+                value: (store.isEstimate ? "≈" : "") + "\(Int((fraction * 100).rounded()))", unit: "%",
+                detail: store.hasValue ? reset : "sem leitura", gauge: .bar(fraction, colour), valueColor: colour,
+                aside: showWeekly ? week : nil, tip: tip.isEmpty ? nil : tip)
         case .pullRequests:
             let hasPRs = !prStore.snapshot.authored.isEmpty || !prStore.snapshot.reviewRequested.isEmpty
             if prStore.status != .ok && !hasPRs {
-                let (detail, page): (String, SettingsPage?) = switch prStore.status {
-                case .disabled: ("GitHub desligado", .github)
-                case .notInstalled: ("gh não encontrado", .github)
-                case .notAuthenticated: ("faz login no gh", .github)
-                case .loading: ("a carregar…", nil)
-                default: ("sem leitura", nil)
-                }
-                return emptyKPI(kpi, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests, detail: detail, settings: page)
+                let (detail, page): (String, SettingsPage?) =
+                    switch prStore.status {
+                    case .disabled: ("GitHub desligado", .github)
+                    case .notInstalled: ("gh não encontrado", .github)
+                    case .notAuthenticated: ("faz login no gh", .github)
+                    case .loading: ("a carregar…", nil)
+                    default: ("sem leitura", nil)
+                    }
+                return emptyKPI(
+                    kpi, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests, detail: detail, settings: page)
             }
             let mine = prStore.snapshot.authored.count
             let review = includeReviews ? prStore.snapshot.reviewRequested.count : 0
-            return .init(id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
-                         value: "\(mine + review)", unit: "abertos", detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
-                         gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
+            return .init(
+                id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
+                value: "\(mine + review)", unit: "abertos",
+                detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
+                gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
         case .sprint:
             guard showSprint else {
                 return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
@@ -539,13 +577,25 @@ struct IslandView: View {
             }
             let sprint: SprintInfo? = section.sprint
             let calendar = Calendar.current
-            let total = sprint.map { max(calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: $0.end)).day ?? 0, 1) } ?? 0
-            let day = sprint.map { min(max((calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: now)).day ?? 0) + 1, 1), total) } ?? 0
-            return .init(id: kpi.rawValue, title: sprint?.name ?? "Sprint", icon: "flag", source: .sprint,
-                         value: "\(day)", unit: "/ \(total) dias",
-                         detail: "\(section.mineCount) tuas · \(section.approvalCount) aprovações",
-                         gauge: .bar(sprint?.progress(now: now) ?? 0, Color(p.accent)),
-                         tip: sprint.map { SprintBar.tooltip($0) })
+            let total =
+                sprint.map {
+                    max(
+                        calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: $0.end)).day
+                            ?? 0, 1)
+                } ?? 0
+            let day =
+                sprint.map {
+                    min(
+                        max(
+                            (calendar.dateComponents([.day], from: calendar.startOfDay(for: $0.start), to: calendar.startOfDay(for: now))
+                                .day ?? 0) + 1, 1), total)
+                } ?? 0
+            return .init(
+                id: kpi.rawValue, title: sprint?.name ?? "Sprint", icon: "flag", source: .sprint,
+                value: "\(day)", unit: "/ \(total) dias",
+                detail: "\(section.mineCount) tuas · \(section.approvalCount) aprovações",
+                gauge: .bar(sprint?.progress(now: now) ?? 0, Color(p.accent)),
+                tip: sprint.map { SprintBar.tooltip($0) })
         case .focus:
             guard showFocus else {
                 return emptyKPI(kpi, title: "Foco", icon: "timer", source: .focus, detail: "foco desligado", settings: .focus)
@@ -555,33 +605,40 @@ struct IslandView: View {
             let total = config.roundsBeforeLongBreak
             let done = timer.phase == .longBreak ? total : timer.completedRounds % total
             let detail = timer.phase == .focus ? "ronda \(timer.completedRounds % total + 1) de \(total)" : timer.phase.title
-            return .init(id: kpi.rawValue, title: "Foco", icon: "timer", source: .focus,
-                         value: String(format: "%d:%02d", remaining / 60, remaining % 60),
-                         detail: detail + (timer.isRunning ? "" : " · em pausa"),
-                         gauge: .dots(total: total, done: done, Color(p.green)),
-                         controls: [
-                            .init(symbol: timer.isRunning ? "pause.fill" : "play.fill", help: timer.isRunning ? "Pausar" : "Começar",
-                                  filled: true) { focusStore.toggle() },
-                            .init(symbol: "arrow.counterclockwise", help: "Reiniciar esta fase", enabled: !timer.isStopped) { focusStore.restart() },
-                            .init(symbol: "stop.fill", help: "Parar", enabled: !timer.isStopped) { focusStore.reset() },
-                         ])
+            return .init(
+                id: kpi.rawValue, title: "Foco", icon: "timer", source: .focus,
+                value: String(format: "%d:%02d", remaining / 60, remaining % 60),
+                detail: detail + (timer.isRunning ? "" : " · em pausa"),
+                gauge: .dots(total: total, done: done, Color(p.green)),
+                controls: [
+                    .init(
+                        symbol: timer.isRunning ? "pause.fill" : "play.fill", help: timer.isRunning ? "Pausar" : "Começar",
+                        filled: true
+                    ) { focusStore.toggle() },
+                    .init(symbol: "arrow.counterclockwise", help: "Reiniciar esta fase", enabled: !timer.isStopped) {
+                        focusStore.restart()
+                    },
+                    .init(symbol: "stop.fill", help: "Parar", enabled: !timer.isStopped) { focusStore.reset() },
+                ])
         case .jira:
             if jiraStore.status != .ok && jiraStore.tasks.isEmpty {
                 let reason = jiraEmptyReason
                 return emptyKPI(kpi, title: "Jira", icon: "checklist", source: .jira, detail: reason.detail, settings: reason.settings)
             }
             let tasks = jiraStore.tasks.count
-            return .init(id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
-                         value: "\(tasks)", unit: "tasks",
-                         detail: tasks == 0 && approvalCount == 0 ? "nada por fazer" : "\(approvalCount) aprovações")
+            return .init(
+                id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
+                value: "\(tasks)", unit: "tasks",
+                detail: tasks == 0 && approvalCount == 0 ? "nada por fazer" : "\(approvalCount) aprovações")
         case .alerts:
             guard showAlertsBlock else {
                 return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "avisos desligados", settings: .content)
             }
             let today = todayCounts.reduce(0, +)
             let latest = recentAlerts.first.map { "último: " + AlertsBlock.relative($0.date, now: now) } ?? "sem avisos"
-            return .init(id: kpi.rawValue, title: "Avisos", icon: "bell", source: .alerts,
-                         value: "\(today)", unit: "hoje", detail: latest, tip: "Ver o histórico", action: openHistory)
+            return .init(
+                id: kpi.rawValue, title: "Avisos", icon: "bell", source: .alerts,
+                value: "\(today)", unit: "hoje", detail: latest, tip: "Ver o histórico", action: openHistory)
         }
     }
 
@@ -601,7 +658,8 @@ struct IslandView: View {
     }
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
-        showsEventStrip ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
+        showsEventStrip
+            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
@@ -679,7 +737,9 @@ struct IslandView: View {
         return cache.todayCounts.value(for: key) { DayBriefing.hourly(alertHistory, day: $0.day) }
     }
     private var briefingEntries: [AlertEntry] {
-        cache.briefing.value(for: .init(json: historyJSON, since: briefingSince)) { DayBriefing.entries(alertHistory, since: Date(timeIntervalSince1970: $0.since)) }
+        cache.briefing.value(for: .init(json: historyJSON, since: briefingSince)) {
+            DayBriefing.entries(alertHistory, since: Date(timeIntervalSince1970: $0.since))
+        }
     }
 
     private func openHistory() { openSettingsPage(.history) }
@@ -699,8 +759,8 @@ struct IslandView: View {
         case .backlog: return showBacklog && jiraStore.status != .disabled
         case .focus: return showFocus
         case .history: return showHistory
-        case .music: return true   // shown disabled when nothing is playing
-        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive   // the briefing lists the same entries
+        case .music: return true  // shown disabled when nothing is playing
+        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive  // the briefing lists the same entries
         case .briefing: return briefingActive
         case .timeline: return showTimeline
         }
@@ -721,8 +781,9 @@ struct IslandView: View {
     }
 
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
-        LayoutEditing.tileState(enabled: isEnabled(block), shown: isVisible(block),
-                                heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount))
+        LayoutEditing.tileState(
+            enabled: isEnabled(block), shown: isVisible(block),
+            heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount))
     }
 
     private func height(of block: IslandBlock) -> CGFloat {
@@ -735,13 +796,18 @@ struct IslandView: View {
             return CGFloat(m.listCard(rows: prRows(for: gitList).count))
         case .sprint:
             let sections = sprintSections
-            let counts = sections.isEmpty ? [sprintEmptyRows.count] : sections.flatMap { [$0.rows.count, $0.approvalRows.count, $0.blockedRows.count] }
+            let counts =
+                sections.isEmpty
+                ? [sprintEmptyRows.count] : sections.flatMap { [$0.rows.count, $0.approvalRows.count, $0.blockedRows.count] }
             return CGFloat(m.listCard(sections: counts))
         case .jira:
             if jiraShowsApprovals { return CGFloat(m.listCard(rows: approvalRows.count)) }
             let blocked = jiraBlockedRows.count
             return CGFloat(blocked == 0 ? m.listCard(rows: jiraRows.count) : m.listCard(sections: [blocked, jiraRows.count]))
-        case .backlog: return card(BacklogBlock.contentHeight(groups: backlogGroups, message: backlogMessage, truncated: jiraStore.backlogTruncated, metrics: m))
+        case .backlog:
+            return card(
+                BacklogBlock.contentHeight(
+                    groups: backlogGroups, message: backlogMessage, truncated: jiraStore.backlogTruncated, metrics: m))
         case .focus: return card(FocusBlock.contentHeight(m))
         case .history: return card(UsageHistoryChart.contentHeight(m))
         case .music: return card(MusicBlock.contentHeight(musicStore.nowPlaying, m))
@@ -780,13 +846,17 @@ struct IslandView: View {
     /// The overview page's height; the «Gestão» page has its own, and the island glides between the two with the swipe.
     private var overviewHeight: CGFloat {
         let top = metrics.height + 6, bottom: CGFloat = 10
-        if state.editingLayout { return top + LayoutEditor.height(layout: layout, metrics: islandMetrics, highlights: !editableKPIs.isEmpty) + bottom }
+        if state.editingLayout {
+            return top + LayoutEditor.height(layout: layout, metrics: islandMetrics, highlights: !editableKPIs.isEmpty) + bottom
+        }
         return top + kpiExtra + columnsHeight + stripExtra + dockExtra + bottom
     }
 
     /// Cards side by side from two columns on; capped like the overview's columns, and they scroll beyond it.
     private var managementColumns: Int { layout.columnCount >= 2 ? 2 : 1 }
-    private var managementGridHeight: CGFloat { min(IslandLayout.managementGrid(columns: managementColumns, metrics: islandMetrics), maxColumnHeight) }
+    private var managementGridHeight: CGFloat {
+        min(IslandLayout.managementGrid(columns: managementColumns, metrics: islandMetrics), maxColumnHeight)
+    }
     private var managementHeight: CGFloat {
         metrics.height + 6 + ManagementPage.topHeight(columns: managementColumns, metrics: islandMetrics) + managementGridHeight + 10
     }
@@ -820,9 +890,10 @@ struct IslandView: View {
 
     /// A small island under the notch that lists only the PRs that just changed.
     private var miniIsland: some View {
-        let shape = IslandShape(widthProgress: peekProgress, heightProgress: peekProgress,
-                                notchWidth: metrics.width, notchHeight: metrics.height,
-                                collapsedRadius: notchCornerRadius, expandedRadius: 18)
+        let shape = IslandShape(
+            widthProgress: peekProgress, heightProgress: peekProgress,
+            notchWidth: metrics.width, notchHeight: metrics.height,
+            collapsedRadius: notchCornerRadius, expandedRadius: 18)
         return Color.clear
             .frame(width: IslandLayout.peekWidth, height: miniHeight)
             .background(alignment: .top) { shape.fill(Color.black) }
@@ -843,18 +914,22 @@ struct IslandView: View {
             }
             .overlay(alignment: .top) {
                 // Same silhouette as the mini island, stroked: the pulse hugs its border.
-                IslandShape(widthProgress: peekProgress, heightProgress: peekProgress,
-                            notchWidth: metrics.width, notchHeight: metrics.height,
-                            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true)
-                    .stroke(alertColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
-                    .shadow(color: alertColor.opacity(0.9), radius: 7)
-                    .opacity(alertOnMini ? alertOpacity : 0)
+                IslandShape(
+                    widthProgress: peekProgress, heightProgress: peekProgress,
+                    notchWidth: metrics.width, notchHeight: metrics.height,
+                    collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true
+                )
+                .stroke(alertColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
+                .shadow(color: alertColor.opacity(0.9), radius: 7)
+                .opacity(alertOnMini ? alertOpacity : 0)
             }
             .overlay(alignment: .top) { if newSessionOnMini { miniSessionAnimation } }
             .overlay(alignment: .top) {
-                ApprovalCelebration(tick: approvalTick, approvers: approvalNames, notchWidth: metrics.width,
-                                    notchHeight: metrics.height, thickness: CGFloat(thickness), rowOffset: approvalRowOffset)
-                    .frame(width: IslandLayout.peekWidth, height: miniHeight, alignment: .top)
+                ApprovalCelebration(
+                    tick: approvalTick, approvers: approvalNames, notchWidth: metrics.width,
+                    notchHeight: metrics.height, thickness: CGFloat(thickness), rowOffset: approvalRowOffset
+                )
+                .frame(width: IslandLayout.peekWidth, height: miniHeight, alignment: .top)
             }
             .opacity(state.expanded ? 0 : peekOpacity)
             .allowsHitTesting(false)
@@ -863,8 +938,9 @@ struct IslandView: View {
     /// The new-session comet and flash, drawn on the mini island's outline instead of the notch ring (which is hidden then).
     @ViewBuilder private var miniSessionAnimation: some View {
         let t = CGFloat(thickness)
-        let outline = IslandShape(widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, notchHeight: metrics.height,
-                                  collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true)
+        let outline = IslandShape(
+            widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, notchHeight: metrics.height,
+            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
             (0.30, 0.20, 0.20, 0), (0.20, 0.10, 0.45, 0.5), (0.10, 0.03, 0.80, 1), (0.03, 0, 1, 2),
         ]
@@ -872,7 +948,10 @@ struct IslandView: View {
             ForEach(segments.indices, id: \.self) { i in
                 let s = segments[i]
                 outline.trim(from: min(max(newSessionLap - s.from, 0), 1), to: min(max(newSessionLap - s.to, 0), 1))
-                    .stroke(i == segments.count - 1 ? Color.white : Color(notchPalette.green), style: StrokeStyle(lineWidth: t + s.width, lineCap: .round))
+                    .stroke(
+                        i == segments.count - 1 ? Color.white : Color(notchPalette.green),
+                        style: StrokeStyle(lineWidth: t + s.width, lineCap: .round)
+                    )
                     .shadow(color: Color(notchPalette.green).opacity(0.9 * s.opacity), radius: 3 + 4 * s.opacity)
                     .opacity(s.opacity)
             }
@@ -934,7 +1013,9 @@ struct IslandView: View {
             .background {
                 // Opaque: the theme's raised surface is translucent and the cards under it would show through.
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-                ZStack { shape.fill(Color(islandPalette.isLight ? .white : .black)); shape.fill(Color(islandPalette.surfaceRaised)) }
+                ZStack {
+                    shape.fill(Color(islandPalette.isLight ? .white : .black)); shape.fill(Color(islandPalette.surfaceRaised))
+                }
             }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(tone.color(in: islandPalette), lineWidth: 1.5))
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
@@ -980,8 +1061,12 @@ struct IslandView: View {
     /// Quick flashes, each starting once the previous one has faded.
     private func flashAlert(times: Int, after delay: Double = 0) {
         guard times > 0 else { return }
-        withAnimation(.easeOut(duration: 0.18).delay(delay)) { alertOpacity = 1 } completion: {
-            withAnimation(.easeIn(duration: 0.55).delay(0.02)) { alertOpacity = 0 } completion: {
+        withAnimation(.easeOut(duration: 0.18).delay(delay)) {
+            alertOpacity = 1
+        } completion: {
+            withAnimation(.easeIn(duration: 0.55).delay(0.02)) {
+                alertOpacity = 0
+            } completion: {
                 flashAlert(times: times - 1, after: 0.1)
             }
         }
@@ -1063,7 +1148,7 @@ struct IslandView: View {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let progress = max(focusStore.timer.progress(now: context.date, focusStore.config), 0.004)
                 ZStack {
-                    shape.stroke(Color.black.opacity(0.55), style: StrokeStyle(lineWidth: t))   // knocks the usage ring back
+                    shape.stroke(Color.black.opacity(0.55), style: StrokeStyle(lineWidth: t))  // knocks the usage ring back
                     shape.stroke(tint.opacity(0.22), style: StrokeStyle(lineWidth: t))
                     shape.trim(from: 0, to: progress)
                         .stroke(tint, style: StrokeStyle(lineWidth: t + 0.5, lineCap: .round))
@@ -1083,7 +1168,10 @@ struct IslandView: View {
         ForEach(segments.indices, id: \.self) { i in
             let s = segments[i]
             shape.trim(from: min(max(newSessionLap - s.from, 0), 1), to: min(max(newSessionLap - s.to, 0), 1))
-                .stroke(i == segments.count - 1 ? Color.white : Color(notchPalette.green), style: StrokeStyle(lineWidth: t + s.width, lineCap: .round))
+                .stroke(
+                    i == segments.count - 1 ? Color.white : Color(notchPalette.green),
+                    style: StrokeStyle(lineWidth: t + s.width, lineCap: .round)
+                )
                 .shadow(color: Color(notchPalette.green).opacity(0.9 * s.opacity), radius: 3 + 4 * s.opacity)
                 .opacity(s.opacity)
         }
@@ -1101,7 +1189,10 @@ struct IslandView: View {
                     .rotationEffect(.degrees(side * 90 * (1 - newSessionSparkle)))
                     .opacity(newSessionSparkle)
                     // Beside the mini island when it announces the session, beside the notch otherwise.
-                    .offset(x: side * ((newSessionOnMini ? IslandLayout.peekWidth : metrics.width) / 2 + CGFloat(thickness) + 16), y: metrics.height / 2 - 6)
+                    .offset(
+                        x: side * ((newSessionOnMini ? IslandLayout.peekWidth : metrics.width) / 2 + CGFloat(thickness) + 16),
+                        y: metrics.height / 2 - 6
+                    )
                     .allowsHitTesting(false)
             }
         }
@@ -1110,10 +1201,14 @@ struct IslandView: View {
     /// A new Claude session has started: a comet laps the border, the border lights up as it closes, sparkles pop.
     private func playNewSessionAnimation() {
         guard showBorder, !state.expanded, !state.fullscreen else { return }
-        withTransaction(Transaction(animation: nil)) { newSessionLap = 0; newSessionFlash = 0; newSessionSparkle = 0 }
+        withTransaction(Transaction(animation: nil)) {
+            newSessionLap = 0; newSessionFlash = 0; newSessionSparkle = 0
+        }
         if reduceMotion {
             // No comet or sparkles: the border only lights up.
-            withAnimation(.easeOut(duration: 0.2)) { newSessionFlash = 1 } completion: {
+            withAnimation(.easeOut(duration: 0.2)) {
+                newSessionFlash = 1
+            } completion: {
                 withAnimation(.easeIn(duration: 0.7)) { newSessionFlash = 0 }
             }
             return
@@ -1123,7 +1218,9 @@ struct IslandView: View {
             withAnimation(.easeInOut(duration: 1.25)) { newSessionLap = 1.3 }
             // The border lights up as the head comes back to where it started.
             try? await Task.sleep(for: .seconds(0.95))
-            withAnimation(.easeOut(duration: 0.2)) { newSessionFlash = 1; newSessionSparkle = 1 }
+            withAnimation(.easeOut(duration: 0.2)) {
+                newSessionFlash = 1; newSessionSparkle = 1
+            }
             withAnimation(.easeIn(duration: 0.7).delay(0.2)) { newSessionFlash = 0 }
             withAnimation(.easeIn(duration: 0.6).delay(0.55)) { newSessionSparkle = 0 }
         }
@@ -1132,10 +1229,14 @@ struct IslandView: View {
     private func playUpdateAnimation() {
         guard showBorder, !state.expanded else { return }
         // Reset without animation first, otherwise the sweep would start from where the last one ended.
-        withTransaction(Transaction(animation: nil)) { sweep = 0; sweepOpacity = reduceMotion ? 0 : 1 }
+        withTransaction(Transaction(animation: nil)) {
+            sweep = 0; sweepOpacity = reduceMotion ? 0 : 1
+        }
         if reduceMotion {
             // No sweep along the border: only the glow pulses.
-            withAnimation(.easeOut(duration: 0.25)) { glow = 1 } completion: {
+            withAnimation(.easeOut(duration: 0.25)) {
+                glow = 1
+            } completion: {
                 withAnimation(.easeIn(duration: 0.8)) { glow = 0 }
             }
             return
@@ -1170,7 +1271,9 @@ struct IslandView: View {
         }
         let s = speed
         let damp = openDamping
-        func spring(_ response: Double, _ damping: Double) -> Animation { .spring(response: response / s, dampingFraction: min(max(damping, 0.3), 0.97)) }
+        func spring(_ response: Double, _ damping: Double) -> Animation {
+            .spring(response: response / s, dampingFraction: min(max(damping, 0.3), 0.97))
+        }
         switch effect {
         case .spring:
             return opening
@@ -1217,27 +1320,32 @@ struct IslandView: View {
 
     private var island: some View {
         let from = contentFrom
-        let shape = IslandShape(widthProgress: widthProgress, heightProgress: heightProgress,
-                                notchWidth: metrics.width, notchHeight: metrics.height,
-                                funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius)
+        let shape = IslandShape(
+            widthProgress: widthProgress, heightProgress: heightProgress,
+            notchWidth: metrics.width, notchHeight: metrics.height,
+            funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius)
         let hinge = effect == .hinge && !reduceMotion ? -78 * (1 - min(max(heightProgress, 0), 1)) : 0
         return Color.clear
             .frame(width: layoutWidth, height: contentHeight)
             .animation(state.isSwiping ? nil : resizeAnimation, value: contentHeight)
             .animation(resizeAnimation, value: layoutWidth)
             .background(alignment: .top) {
-                IslandBackground(theme: islandTheme, palette: islandPalette, collarHeight: metrics.height + 6,
-                                 reduceTransparency: reduceTransparency)
-                    .clipShape(shape)
+                IslandBackground(
+                    theme: islandTheme, palette: islandPalette, collarHeight: metrics.height + 6,
+                    reduceTransparency: reduceTransparency
+                )
+                .clipShape(shape)
             }
-            .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }   // fixed: it stays on both pages
-            .overlay(alignment: .topTrailing) { HStack(alignment: .top, spacing: 2) {
-                liveBadge
-                if !state.editingLayout { managementButton }
-                if state.page == .overview { editButton }
-                refreshButton
-                gearButton
-            } }
+            .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
+            .overlay(alignment: .topTrailing) {
+                HStack(alignment: .top, spacing: 2) {
+                    liveBadge
+                    if !state.editingLayout { managementButton }
+                    if state.page == .overview { editButton }
+                    refreshButton
+                    gearButton
+                }
+            }
             .overlay(alignment: .bottom) {
                 if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }
@@ -1251,20 +1359,22 @@ struct IslandView: View {
                 } second: {
                     managementPage
                 }
-                    .frame(width: layoutWidth, height: contentHeight, alignment: .top)
-                    .scaleEffect(x: showContent ? 1 : from.x, y: showContent ? 1 : from.y, anchor: .top)
-                    .blur(radius: showContent ? 0 : from.blur)
-                    .opacity(showContent ? 1 : 0)
-                    .allowsHitTesting(showContent)
-                    .environment(\.islandContentHidden, !showContent)
+                .frame(width: layoutWidth, height: contentHeight, alignment: .top)
+                .scaleEffect(x: showContent ? 1 : from.x, y: showContent ? 1 : from.y, anchor: .top)
+                .blur(radius: showContent ? 0 : from.blur)
+                .opacity(showContent ? 1 : 0)
+                .allowsHitTesting(showContent)
+                .environment(\.islandContentHidden, !showContent)
             }
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
-                IslandShoulders(widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
-                                funnel: effect == .genie && !reduceMotion)
-                    .fill(Color(islandPalette.collar))
-                    .allowsHitTesting(false)
+                IslandShoulders(
+                    widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
+                    funnel: effect == .genie && !reduceMotion
+                )
+                .fill(Color(islandPalette.collar))
+                .allowsHitTesting(false)
             }
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
@@ -1338,7 +1448,9 @@ struct IslandView: View {
 
     /// Same as «Atualizar agora» (⌘R) in the menu bar; restarting the app stays in that menu.
     private var refreshButton: some View {
-        Button(action: { store.refreshNow(); prStore.refreshNow(); jiraStore.refreshNow() }) {
+        Button(action: {
+            store.refreshNow(); prStore.refreshNow(); jiraStore.refreshNow()
+        }) {
             Image(systemName: "arrow.clockwise").font(.system(size: 12)).foregroundStyle(headerInk.opacity(0.65))
                 .frame(width: 24, height: 24).contentShape(Rectangle())
         }
@@ -1371,7 +1483,8 @@ struct IslandView: View {
         case .pullRequests:
             ListKeyColumn.longest((prStore.snapshot.authored + prStore.snapshot.reviewRequested).map { "#\($0.number)" })
         case .sprint, .jira, .backlog:
-            ListKeyColumn.longest((jiraStore.tasks + jiraStore.approvals + jiraStore.sprintTasks + jiraStore.backlog.flatMap(\.tasks)).map(\.key))
+            ListKeyColumn.longest(
+                (jiraStore.tasks + jiraStore.approvals + jiraStore.sprintTasks + jiraStore.backlog.flatMap(\.tasks)).map(\.key))
         default:
             nil
         }
@@ -1383,13 +1496,21 @@ struct IslandView: View {
         case .pullRequests:
             let list = gitList
             VStack(alignment: .leading, spacing: 0) {
-                CardHeader(title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
-                           count: gitTabs.isEmpty ? prCount(list).nonZero : nil) {
+                CardHeader(
+                    title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
+                    count: gitTabs.isEmpty ? prCount(list).nonZero : nil
+                ) {
                     if !gitTabs.isEmpty {
-                        SegmentedTabs(tabs: [
-                            .init(id: TwoListTab.first.rawValue, title: "Meus", count: prCount(.authored), badge: badge(prChanges(.authored))),
-                            .init(id: TwoListTab.second.rawValue, title: "A rever", count: prCount(.review), badge: badge(prChanges(.review))),
-                        ], selection: Binding(get: { state.gitTab.rawValue }, set: { state.gitTab = TwoListTab(rawValue: $0) ?? .first }))
+                        SegmentedTabs(
+                            tabs: [
+                                .init(
+                                    id: TwoListTab.first.rawValue, title: "Meus", count: prCount(.authored),
+                                    badge: badge(prChanges(.authored))),
+                                .init(
+                                    id: TwoListTab.second.rawValue, title: "A rever", count: prCount(.review),
+                                    badge: badge(prChanges(.review))),
+                            ],
+                            selection: Binding(get: { state.gitTab.rawValue }, set: { state.gitTab = TwoListTab(rawValue: $0) ?? .first }))
                     }
                 }
                 PullRequestSection(list: list, rows: prRows(for: list), changes: rowChanges, showsHeader: false) { setShowAll(list, $0) }
@@ -1400,16 +1521,23 @@ struct IslandView: View {
             let sections = sprintSections
             let single = sections.count == 1
             VStack(alignment: .leading, spacing: 0) {
-                CardHeader(title: single ? sections[0].sprint.name : sections.isEmpty ? "Sprint atual" : "Sprints atuais",
-                           icon: "flag.checkered", source: .sprint) {
+                CardHeader(
+                    title: single ? sections[0].sprint.name : sections.isEmpty ? "Sprint atual" : "Sprints atuais",
+                    icon: "flag.checkered", source: .sprint
+                ) {
                     if showManagement {
-                        Button { state.go(to: .management) } label: { Image(systemName: "chart.xyaxis.line") }
-                            .buttonStyle(.plain).islandTip("Gestão")
+                        Button {
+                            state.go(to: .management)
+                        } label: {
+                            Image(systemName: "chart.xyaxis.line")
+                        }
+                        .buttonStyle(.plain).islandTip("Gestão")
                     }
                     if single { SprintBar(sprint: sections[0].sprint).islandTip(SprintBar.tooltip(sections[0].sprint)) }
                 }
                 if sections.isEmpty {
-                    JiraSection(title: "As minhas até ao fim", rows: sprintEmptyRows, changes: rowChanges, myName: jiraStore.myName) { _ in }
+                    JiraSection(title: "As minhas até ao fim", rows: sprintEmptyRows, changes: rowChanges, myName: jiraStore.myName) { _ in
+                    }
                 }
                 ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
                     let key = section.sprint.id.map(String.init) ?? section.sprint.name
@@ -1418,14 +1546,21 @@ struct IslandView: View {
                     let approvals = section.approvalCount
                     if index > 0 { ListRule() }
                     // The user's tasks, then approvals, then the blocked ones at the end; a rule only between lists that show.
-                    JiraSection(title: single ? "As minhas · \(mine)" : label + SprintInfo.remainingLabel(section.sprint.remaining(now: Date())),
-                                rows: section.rows, changes: rowChanges, myName: jiraStore.myName, rowOptions: jiraRowOptions) { setSprintList("t" + key, $0) }
+                    JiraSection(
+                        title: single ? "As minhas · \(mine)" : label + SprintInfo.remainingLabel(section.sprint.remaining(now: Date())),
+                        rows: section.rows, changes: rowChanges, myName: jiraStore.myName, rowOptions: jiraRowOptions
+                    ) { setSprintList("t" + key, $0) }
                     if !section.approvalRows.isEmpty && !section.rows.isEmpty { ListRule() }
-                    JiraSection(title: label + "Aprovações · \(approvals)", rows: section.approvalRows, changes: rowChanges, myName: jiraStore.myName,
-                                rowOptions: jiraRowOptions) { setSprintList("a" + key, $0) }
+                    JiraSection(
+                        title: label + "Aprovações · \(approvals)", rows: section.approvalRows, changes: rowChanges,
+                        myName: jiraStore.myName,
+                        rowOptions: jiraRowOptions
+                    ) { setSprintList("a" + key, $0) }
                     if !section.blockedRows.isEmpty && !(section.rows.isEmpty && section.approvalRows.isEmpty) { ListRule() }
-                    JiraSection(title: label + "Bloqueadas · \(section.blockedCount)", rows: section.blockedRows, changes: rowChanges,
-                                myName: jiraStore.myName, isAlert: true, rowOptions: jiraRowOptions) { setSprintList("b" + key, $0) }
+                    JiraSection(
+                        title: label + "Bloqueadas · \(section.blockedCount)", rows: section.blockedRows, changes: rowChanges,
+                        myName: jiraStore.myName, isAlert: true, rowOptions: jiraRowOptions
+                    ) { setSprintList("b" + key, $0) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1433,37 +1568,54 @@ struct IslandView: View {
         case .jira:
             let showsApprovals = jiraShowsApprovals
             VStack(alignment: .leading, spacing: 0) {
-                CardHeader(title: "Jira", icon: "checklist", source: .jira,
-                           count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraStore.tasks.count).nonZero : nil) {
+                CardHeader(
+                    title: "Jira", icon: "checklist", source: .jira,
+                    count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraStore.tasks.count).nonZero : nil
+                ) {
                     if !jiraTabs.isEmpty {
-                        SegmentedTabs(tabs: [
-                            .init(id: TwoListTab.first.rawValue, title: "Tasks", count: jiraStore.tasks.count, badge: badge(jiraChanges(jiraStore.tasks))),
-                            .init(id: TwoListTab.second.rawValue, title: "Aprovações", count: approvalCount, badge: badge(jiraChanges(outOfSprintApprovals))),
-                        ], selection: Binding(get: { state.jiraTab.rawValue }, set: { state.jiraTab = TwoListTab(rawValue: $0) ?? .first }))
+                        SegmentedTabs(
+                            tabs: [
+                                .init(
+                                    id: TwoListTab.first.rawValue, title: "Tasks", count: jiraStore.tasks.count,
+                                    badge: badge(jiraChanges(jiraStore.tasks))),
+                                .init(
+                                    id: TwoListTab.second.rawValue, title: "Aprovações", count: approvalCount,
+                                    badge: badge(jiraChanges(outOfSprintApprovals))),
+                            ],
+                            selection: Binding(get: { state.jiraTab.rawValue }, set: { state.jiraTab = TwoListTab(rawValue: $0) ?? .first })
+                        )
                     }
                 }
                 if showsApprovals {
-                    JiraSection(title: "Aprovações", rows: approvalRows, changes: rowChanges, myName: jiraStore.myName, showsHeader: false,
-                                rowOptions: jiraRowOptions) { state.showAllApprovals = $0 }
+                    JiraSection(
+                        title: "Aprovações", rows: approvalRows, changes: rowChanges, myName: jiraStore.myName, showsHeader: false,
+                        rowOptions: jiraRowOptions
+                    ) { state.showAllApprovals = $0 }
                 } else {
                     let blocked = jiraBlockedTasks.count
-                    JiraSection(title: "Bloqueadas · \(blocked)", rows: jiraBlockedRows, changes: rowChanges, myName: jiraStore.myName,
-                                isAlert: true, rowOptions: jiraRowOptions) { state.showAllBlocked = $0 }
+                    JiraSection(
+                        title: "Bloqueadas · \(blocked)", rows: jiraBlockedRows, changes: rowChanges, myName: jiraStore.myName,
+                        isAlert: true, rowOptions: jiraRowOptions
+                    ) { state.showAllBlocked = $0 }
                     if blocked > 0 && !jiraRows.isEmpty { ListRule() }
-                    JiraSection(title: "Restantes · \(jiraStore.tasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
-                                myName: jiraStore.myName, showsHeader: blocked > 0, rowOptions: jiraRowOptions) { state.showAllJira = $0 }
+                    JiraSection(
+                        title: "Restantes · \(jiraStore.tasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
+                        myName: jiraStore.myName, showsHeader: blocked > 0, rowOptions: jiraRowOptions
+                    ) { state.showAllJira = $0 }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .blockCard()
         case .backlog:
-            BacklogBlock(groups: backlogGroups, message: backlogMessage, truncated: jiraStore.backlogTruncated,
-                         changes: rowChanges, myName: jiraStore.myName, showAll: setShowAllBacklog)
+            BacklogBlock(
+                groups: backlogGroups, message: backlogMessage, truncated: jiraStore.backlogTruncated,
+                changes: rowChanges, myName: jiraStore.myName, showAll: setShowAllBacklog)
         case .focus: FocusBlock(store: focusStore)
         case .history: if showHistory { UsageHistoryChart(history: store.history, amber: amber, red: red) }
         case .music: MusicBlock(store: musicStore)
         case .alerts: AlertsBlock(entries: recentAlerts, openAll: openHistory)
-        case .briefing: BriefingBlock(entries: briefingEntries, since: Date(timeIntervalSince1970: briefingSince), dismiss: { Briefing.dismiss() })
+        case .briefing:
+            BriefingBlock(entries: briefingEntries, since: Date(timeIntervalSince1970: briefingSince), dismiss: { Briefing.dismiss() })
         case .timeline: TimelineBlock(counts: todayCounts, showBriefing: { Briefing.activate() }, openDetails: { openSettingsPage(.day) })
         }
     }
@@ -1472,8 +1624,10 @@ struct IslandView: View {
         VStack(spacing: CGFloat(islandMetrics.sectionSpacing)) {
             if state.editingLayout {
                 let available = kpiAvailable
-                LayoutEditor(layout: layout, columnWidth: columnWidth, columnGap: columnGap,
-                             state: tileState, highlights: editableKPIs, highlightEnabled: { available.contains($0) }, save: { if savesLayout { layoutJSON = $0.encoded() } else { sessionLayout = $0 } })
+                LayoutEditor(
+                    layout: layout, columnWidth: columnWidth, columnGap: columnGap,
+                    state: tileState, highlights: editableKPIs, highlightEnabled: { available.contains($0) },
+                    save: { if savesLayout { layoutJSON = $0.encoded() } else { sessionLayout = $0 } })
             } else {
                 overviewContent
             }
@@ -1502,7 +1656,7 @@ struct IslandView: View {
                     // Room to scroll the last card above the fade (only when the column overflows).
                     .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
                 }
-                .defaultScrollAnchor(.top)   // a column that grows while open keeps its top in view
+                .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
                 .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
                 .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
                 .environment(\.islandColumnWidth, columnWidth)
@@ -1552,7 +1706,11 @@ struct IslandView: View {
             if layout.columnCount >= 2 && islandMetrics.rowHasMeta {
                 TimelineView(.everyMinute) { context in
                     (Text(Greeting.text(for: context.date)).fontWeight(.semibold)
-                     + Text(" · " + context.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "pt_PT"))))
+                        + Text(
+                            " · "
+                                + context.date.formatted(
+                                    .dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "pt_PT")))
+                        )
                         .foregroundColor(ink.opacity(0.55)))
                         .font(.system(size: CGFloat(islandMetrics.bodySize)))
                         .foregroundStyle(ink)

@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct IslandTipModifier: ViewModifier {
     /// The view's frame, kept out of SwiftUI state: it changes on every frame while the island animates, and only the
@@ -14,7 +14,11 @@ struct IslandTipModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(islandRootSpace)) } action: { anchor.frame = $0 }
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .named(islandRootSpace))
+            } action: {
+                anchor.frame = $0
+            }
             .onHover { inside in
                 pending?.cancel()
                 guard !text.isEmpty else { return }
@@ -25,7 +29,9 @@ struct IslandTipModifier: ViewModifier {
                     tips?.tip = IslandTipData(text: text, anchor: anchor.frame)
                 }
             }
-            .onDisappear { pending?.cancel(); tips?.tip = nil }
+            .onDisappear {
+                pending?.cancel(); tips?.tip = nil
+            }
             .accessibilityLabel(text)
     }
 }

@@ -24,16 +24,18 @@ private struct IslandPreview: View {
     private let metrics = NotchMetrics(width: 184, height: 32, hasNotch: true)
 
     var body: some View {
-        IslandView(metrics: metrics, expandedSize: IslandLayout.panelSize(metrics), state: state, store: stores.usage,
-                   prStore: stores.prs, jiraStore: stores.jira, musicStore: stores.music, costStore: stores.cost,
-                   focusStore: stores.focus, managementStore: stores.management, openSettings: {}, screenHeight: 1117)
-            .frame(width: IslandLayout.panelSize(metrics).width, height: IslandLayout.panelSize(metrics).height)
-            .background(Color(white: 0.35))
-            .task {
-                // The island opens the way it does on hover: its content only shows after the open animation starts.
-                state.splashPending = false
-                if !collapsed { state.expanded = true }
-            }
+        IslandView(
+            metrics: metrics, expandedSize: IslandLayout.panelSize(metrics), state: state, store: stores.usage,
+            prStore: stores.prs, jiraStore: stores.jira, musicStore: stores.music, costStore: stores.cost,
+            focusStore: stores.focus, managementStore: stores.management, openSettings: {}, screenHeight: 1117
+        )
+        .frame(width: IslandLayout.panelSize(metrics).width, height: IslandLayout.panelSize(metrics).height)
+        .background(Color(white: 0.35))
+        .task {
+            // The island opens the way it does on hover: its content only shows after the open animation starts.
+            state.splashPending = false
+            if !collapsed { state.expanded = true }
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The width of the key column («TEP-52», «#2595») in list rows, so titles line up whatever the key's length.
 /// A card sets the longest key it can show (in characters); keys are monospaced, so that fixes the width.

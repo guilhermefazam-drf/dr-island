@@ -1,29 +1,30 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct GitHubParsingTests {
     private let sample = """
-    {"data":{
-      "authored":{"nodes":[
-        {"number":12,"title":"Fix login","url":"https://github.com/acme/app/pull/12","isDraft":false,
-         "reviewDecision":"CHANGES_REQUESTED","mergeable":"MERGEABLE","repository":{"nameWithOwner":"acme/app"},
-         "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]}},
-        {"number":13,"title":"WIP thing","url":"https://github.com/acme/app/pull/13","isDraft":true,
-         "reviewDecision":null,"mergeable":"CONFLICTING","repository":{"nameWithOwner":"acme/app"},
-         "commits":{"nodes":[{"commit":{"statusCheckRollup":null}}]}},
-        {"number":14,"title":"Broken CI","url":"https://github.com/acme/api/pull/14","isDraft":false,
-         "reviewDecision":"APPROVED","mergeable":"MERGEABLE","repository":{"nameWithOwner":"acme/api"},
-         "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]}},
-        {}
-      ]},
-      "review":{"nodes":[
-        {"number":99,"title":"Review me","url":"https://github.com/acme/web/pull/99","isDraft":false,
-         "reviewDecision":"REVIEW_REQUIRED","mergeable":"UNKNOWN","repository":{"nameWithOwner":"acme/web"},
-         "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"PENDING"}}}]}}
-      ]}
-    }}
-    """
+        {"data":{
+          "authored":{"nodes":[
+            {"number":12,"title":"Fix login","url":"https://github.com/acme/app/pull/12","isDraft":false,
+             "reviewDecision":"CHANGES_REQUESTED","mergeable":"MERGEABLE","repository":{"nameWithOwner":"acme/app"},
+             "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"SUCCESS"}}}]}},
+            {"number":13,"title":"WIP thing","url":"https://github.com/acme/app/pull/13","isDraft":true,
+             "reviewDecision":null,"mergeable":"CONFLICTING","repository":{"nameWithOwner":"acme/app"},
+             "commits":{"nodes":[{"commit":{"statusCheckRollup":null}}]}},
+            {"number":14,"title":"Broken CI","url":"https://github.com/acme/api/pull/14","isDraft":false,
+             "reviewDecision":"APPROVED","mergeable":"MERGEABLE","repository":{"nameWithOwner":"acme/api"},
+             "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"FAILURE"}}}]}},
+            {}
+          ]},
+          "review":{"nodes":[
+            {"number":99,"title":"Review me","url":"https://github.com/acme/web/pull/99","isDraft":false,
+             "reviewDecision":"REVIEW_REQUIRED","mergeable":"UNKNOWN","repository":{"nameWithOwner":"acme/web"},
+             "commits":{"nodes":[{"commit":{"statusCheckRollup":{"state":"PENDING"}}}]}}
+          ]}
+        }}
+        """
 
     @Test func parsesStatesAndSkipsEmptyNodes() throws {
         let snap = try GitHubParser.parse(Data(sample.utf8))
@@ -39,7 +40,8 @@ import Foundation
         func node(_ n: Int, _ state: String) -> String {
             #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"Me"}},{"state":"CHANGES_REQUESTED","author":{"login":"other"}}]}}"#
         }
-        let json = #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(1, "COMMENTED")),\#(node(2, "APPROVED")),\#(node(3, "CHANGES_REQUESTED"))]}}}"#
+        let json =
+            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(1, "COMMENTED")),\#(node(2, "APPROVED")),\#(node(3, "CHANGES_REQUESTED"))]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
         #expect(snap.reviewRequested.map(\.number) == [1, 2, 3])
         #expect(snap.reviewRequested.map(\.review) == [.reviewRequired, .approved, .changesRequested])
@@ -52,7 +54,8 @@ import Foundation
             #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"CHANGES_REQUESTED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"me"}}]}}"#
         }
         // 1 is requested; 2 only commented; 3 approved; 4 was approved by someone else only.
-        let json = #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(2, "COMMENTED")),\#(node(3, "APPROVED")),\#(node(4, "DISMISSED"))]}}}"#
+        let json =
+            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(2, "COMMENTED")),\#(node(3, "APPROVED")),\#(node(4, "DISMISSED"))]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
         #expect(snap.reviewRequested.map(\.number) == [1, 3])
         #expect(snap.reviewRequested.map(\.reviewPending) == [true, false])
@@ -60,7 +63,8 @@ import Foundation
     }
 
     @Test func readsTheLatestCommit() throws {
-        let node = #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","repository":{"nameWithOwner":"a/b"},"commits":{"nodes":[{"commit":{"oid":"abc123","statusCheckRollup":{"state":"SUCCESS"}}}]}}"#
+        let node =
+            #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","repository":{"nameWithOwner":"a/b"},"commits":{"nodes":[{"commit":{"oid":"abc123","statusCheckRollup":{"state":"SUCCESS"}}}]}}"#
         let pr = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(node)]}}}"#.utf8)).authored.first
         #expect(pr?.headCommit == "abc123")
         #expect(pr?.ci == .passing)
@@ -69,15 +73,18 @@ import Foundation
 
     @Test func codeRabbitIsFlaggedWhenItRejectsOrLeavesOpenThreads() throws {
         func node(_ n: Int, rabbit: String, threads: [(resolved: Bool, by: String)]) -> String {
-            let list = threads.map { #"{"isResolved":\#($0.resolved),"comments":{"nodes":[{"author":{"login":"\#($0.by)"}}]}}"# }.joined(separator: ",")
-            return #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(rabbit)","author":{"login":"coderabbitai"}}]},"reviewThreads":{"nodes":[\#(list)]}}"#
+            let list = threads.map { #"{"isResolved":\#($0.resolved),"comments":{"nodes":[{"author":{"login":"\#($0.by)"}}]}}"# }.joined(
+                separator: ",")
+            return
+                #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(rabbit)","author":{"login":"coderabbitai"}}]},"reviewThreads":{"nodes":[\#(list)]}}"#
         }
         let nodes = [
-            node(1, rabbit: "APPROVED", threads: [(true, "coderabbitai"), (false, "ana")]),   // resolved, or someone else's
+            node(1, rabbit: "APPROVED", threads: [(true, "coderabbitai"), (false, "ana")]),  // resolved, or someone else's
             node(2, rabbit: "CHANGES_REQUESTED", threads: []),
             node(3, rabbit: "COMMENTED", threads: [(false, "coderabbitai"), (false, "coderabbitai[bot]"), (true, "coderabbitai")]),
         ].joined(separator: ",")
-        let tallies = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.utf8)).authored.compactMap(\.approvalTally)
+        let tallies = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.utf8)).authored.compactMap(
+            \.approvalTally)
         #expect(tallies.map(\.codeRabbitFlagged) == [false, true, true])
         #expect(tallies.map(\.codeRabbitRejected) == [false, true, false])
         #expect(tallies.map(\.codeRabbitOpenThreads) == [0, 0, 2])
@@ -86,31 +93,43 @@ import Foundation
     @Test func approvedNeedsCodeRabbitAndOnePersonOrTwoWithSecondReview() throws {
         func node(_ n: Int, _ decision: String, _ reviews: [(String, String)]) -> String {
             let list = reviews.map { #"{"state":"\#($0.1)","author":{"login":"\#($0.0)"}}"# }.joined(separator: ",")
-            return #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"\#(decision)","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[\#(list)]}}"#
+            return
+                #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"\#(decision)","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[\#(list)]}}"#
         }
         let nodes = [
-            node(1, "APPROVED", [("ana", "APPROVED")]),                                                     // one person: not enough
-            node(2, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED")]),                                 // no CodeRabbit
-            node(3, "APPROVED", [("ana", "APPROVED"), ("coderabbitai", "APPROVED")]),                        // only one person
-            node(4, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "APPROVED")]),   // the bar
+            node(1, "APPROVED", [("ana", "APPROVED")]),  // one person: not enough
+            node(2, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED")]),  // no CodeRabbit
+            node(3, "APPROVED", [("ana", "APPROVED"), ("coderabbitai", "APPROVED")]),  // only one person
+            node(4, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "APPROVED")]),  // the bar
             node(5, "REVIEW_REQUIRED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("CodeRabbitAI", "APPROVED")]),
-            node(6, "CHANGES_REQUESTED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "CHANGES_REQUESTED")]),   // a requested change wins
+            // a requested change wins
+            node(6, "CHANGES_REQUESTED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "CHANGES_REQUESTED")]),
             node(7, "APPROVED", [("ana", "APPROVED"), ("rui", "APPROVED"), ("coderabbitai", "COMMENTED")]),
         ].joined(separator: ",")
         let snap = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.utf8))
         // By default CodeRabbit and one person are enough.
-        #expect(snap.authored.map(\.review) == [.reviewRequired, .reviewRequired, .approved, .approved, .approved, .changesRequested, .reviewRequired])
+        #expect(
+            snap.authored.map(\.review) == [
+                .reviewRequired, .reviewRequired, .approved, .approved, .approved, .changesRequested, .reviewRequired,
+            ])
         #expect(snap.authored[2].approvalTally == ApprovalTally(humans: 1, codeRabbit: true, decision: .approved))
         // With `2nd_review` on the Jira task (key in the title) two people are needed.
-        let titled = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.replacingOccurrences(of: #""title":"t""#, with: #""title":"TEP-1 t""#).utf8))
+        let titled = try GitHubParser.parse(
+            Data(
+                #"{"data":{"authored":{"nodes":[\#(nodes)]}}}"#.replacingOccurrences(of: #""title":"t""#, with: #""title":"TEP-1 t""#).utf8)
+        )
         let strict = titled.requiringApprovals(secondReviewKeys: ["TEP-1"])
-        #expect(strict.authored.map(\.review) == [.reviewRequired, .reviewRequired, .reviewRequired, .approved, .approved, .changesRequested, .reviewRequired])
+        #expect(
+            strict.authored.map(\.review) == [
+                .reviewRequired, .reviewRequired, .reviewRequired, .approved, .approved, .changesRequested, .reviewRequired,
+            ])
         #expect(strict.authored.allSatisfy { $0.requiredHumanApprovals == 2 })
         #expect(titled.requiringApprovals(secondReviewKeys: ["TEP-2"]).authored[2].review == .approved)
     }
 
     @Test func countsMyOwnCommentsOnAPullRequest() throws {
-        let node = #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","totalCommentsCount":6,"repository":{"nameWithOwner":"a/b"},"comments":{"nodes":[{"author":{"login":"coderabbitai"}},{"author":{"login":"Me"}}]},"reviews":{"nodes":[{"author":{"login":"me"},"body":""},{"author":{"login":"me"},"body":"ok"},{"author":{"login":"ana"},"body":"x"}]},"reviewThreads":{"nodes":[{"comments":{"nodes":[{"author":{"login":"ana"}},{"author":{"login":"me"}}]}}]}}"#
+        let node =
+            #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","totalCommentsCount":6,"repository":{"nameWithOwner":"a/b"},"comments":{"nodes":[{"author":{"login":"coderabbitai"}},{"author":{"login":"Me"}}]},"reviews":{"nodes":[{"author":{"login":"me"},"body":""},{"author":{"login":"me"},"body":"ok"},{"author":{"login":"ana"},"body":"x"}]},"reviewThreads":{"nodes":[{"comments":{"nodes":[{"author":{"login":"ana"}},{"author":{"login":"me"}}]}}]}}"#
         let snap = try GitHubParser.parse(Data(#"{"data":{"viewer":{"login":"me"},"authored":{"nodes":[\#(node)]}}}"#.utf8))
         // conversation 1 + review body 1 + inline 1
         #expect(snap.authored[0].ownCommentCount == 3)
@@ -127,7 +146,8 @@ import Foundation
         func node(_ n: Int, _ author: String) -> String {
             #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"author":\#(author)}"#
         }
-        let json = #"{"data":{"viewer":{"login":"me"},"authored":{"nodes":[\#(node(1, #"{"login":"me","name":"Eu Mesmo"}"#))]},"review":{"nodes":[\#(node(2, #"{"login":"luisinhoc","name":"Luís Costa"}"#)),\#(node(3, #"{"login":"bot"}"#))]}}}"#
+        let json =
+            #"{"data":{"viewer":{"login":"me"},"authored":{"nodes":[\#(node(1, #"{"login":"me","name":"Eu Mesmo"}"#))]},"review":{"nodes":[\#(node(2, #"{"login":"luisinhoc","name":"Luís Costa"}"#)),\#(node(3, #"{"login":"bot"}"#))]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
         #expect(snap.authored[0].isMine && snap.authored[0].author == "Eu Mesmo")
         #expect(snap.reviewRequested.map(\.isMine) == [false, false])
@@ -136,8 +156,8 @@ import Foundation
 
     @Test func attentionLevels() throws {
         let snap = try GitHubParser.parse(Data(sample.utf8))
-        #expect(snap.authored[0].attention == .warning)   // changes requested
-        #expect(snap.authored[1].attention == .warning)   // conflicts
+        #expect(snap.authored[0].attention == .warning)  // changes requested
+        #expect(snap.authored[1].attention == .warning)  // conflicts
         #expect(snap.authored[2].attention == .critical)  // CI failing
         #expect(snap.reviewRequested[0].attention == .none)
         #expect(snap.attention == .critical)
@@ -147,7 +167,8 @@ import Foundation
         func node(_ number: Int, _ state: String) -> String {
             #"{"number":\#(number),"title":"t","url":"https://github.com/a/b/pull/\#(number)","state":"\#(state)","repository":{"nameWithOwner":"a/b"}}"#
         }
-        let json = #"{"data":{"authored":{"nodes":[\#(node(1, "OPEN")),\#(node(2, "MERGED")),\#(node(3, "CLOSED"))]},"review":{"nodes":[\#(node(4, "MERGED")),\#(node(5, "OPEN"))]}}}"#
+        let json =
+            #"{"data":{"authored":{"nodes":[\#(node(1, "OPEN")),\#(node(2, "MERGED")),\#(node(3, "CLOSED"))]},"review":{"nodes":[\#(node(4, "MERGED")),\#(node(5, "OPEN"))]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
         #expect(snap.authored.map(\.number) == [1])
         #expect(snap.reviewRequested.map(\.number) == [5])
@@ -199,9 +220,10 @@ import Foundation
     }
 
     @Test func myOwnVerdictStaysWhenTheBarChanges() {
-        let pr = PullRequest(number: 1, title: "TEP-1", url: URL(string: "https://github.com/a/b/pull/1")!, repository: "a/b", isDraft: false,
-                             ci: .passing, review: .approved, hasConflicts: false, role: .reviewRequested, teamReview: .approved,
-                             approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .approved), ownReview: .approved)
+        let pr = PullRequest(
+            number: 1, title: "TEP-1", url: URL(string: "https://github.com/a/b/pull/1")!, repository: "a/b", isDraft: false,
+            ci: .passing, review: .approved, hasConflicts: false, role: .reviewRequested, teamReview: .approved,
+            approvalTally: ApprovalTally(humans: 1, codeRabbit: true, decision: .approved), ownReview: .approved)
         let strict = pr.requiring(humans: 2)
         #expect(strict.review == .approved && strict.teamReview == .reviewRequired)
     }

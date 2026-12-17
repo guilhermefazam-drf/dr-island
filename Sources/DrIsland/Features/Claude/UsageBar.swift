@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A progress bar with optional tick marks (for the amber and red limits, or the weekly workdays)
 /// and an optional brighter marker (today's weekly allowance).

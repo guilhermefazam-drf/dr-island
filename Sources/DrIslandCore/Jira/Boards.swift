@@ -11,7 +11,8 @@ public enum BoardParser {
     /// One page of `GET /rest/agile/1.0/board`: the boards and whether it was the last page.
     public static func parse(_ data: Data) -> (boards: [JiraBoard], isLast: Bool)? {
         guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let values = root["values"] as? [[String: Any]] else { return nil }
+            let values = root["values"] as? [[String: Any]]
+        else { return nil }
         let boards = values.compactMap { raw -> JiraBoard? in
             guard let id = raw["id"] as? Int, let name = raw["name"] as? String else { return nil }
             return JiraBoard(id: id, name: name)

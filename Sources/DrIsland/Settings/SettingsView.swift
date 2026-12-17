@@ -1,6 +1,6 @@
+import DrIslandCore
 import ServiceManagement
 import SwiftUI
-import DrIslandCore
 
 /// The settings window: a sidebar with the pages grouped by what they are about, and the page on the right.
 struct SettingsView: View {

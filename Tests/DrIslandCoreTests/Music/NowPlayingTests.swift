@@ -1,5 +1,6 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct NowPlayingTests {
@@ -31,18 +32,24 @@ import Foundation
 
     @Test func laterReadingOfTheSameTrackIsTheSame() {
         let start = Date(timeIntervalSince1970: 1000)
-        let first = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
-        let later = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        let first = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let later = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
         #expect(first != later)
         #expect(first.isSameReading(as: later))
     }
 
     @Test func seekPauseOrNewTrackIsNotTheSame() {
         let start = Date(timeIntervalSince1970: 1000)
-        let first = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
-        let seeked = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 90, duration: 200, asOf: start + 4)
-        let paused = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
-        let other = NowPlaying(player: .spotify, title: "T", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        let first = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let seeked = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 90, duration: 200, asOf: start + 4)
+        let paused = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
+        let other = NowPlaying(
+            player: .spotify, title: "T", artist: "A", isPlaying: true, artworkURL: nil, position: 14, duration: 200, asOf: start + 4)
         #expect(!first.isSameReading(as: seeked))
         #expect(!first.isSameReading(as: paused))
         #expect(!first.isSameReading(as: other))
@@ -50,8 +57,10 @@ import Foundation
 
     @Test func pausedTrackDoesNotAdvance() {
         let start = Date(timeIntervalSince1970: 1000)
-        let first = NowPlaying(player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start)
-        let later = NowPlaying(player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start + 30)
+        let first = NowPlaying(
+            player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start)
+        let later = NowPlaying(
+            player: .appleMusic, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 200, asOf: start + 30)
         #expect(first.isSameReading(as: later))
     }
 
@@ -84,10 +93,12 @@ import Foundation
 @Suite struct PlaybackPositionTests {
     @Test func positionAdvancesWhilePlayingOnly() {
         let t0 = Date(timeIntervalSince1970: 1000)
-        let playing = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 100, asOf: t0)
+        let playing = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil, position: 10, duration: 100, asOf: t0)
         #expect(playing.currentPosition(now: t0.addingTimeInterval(5)) == 15)
-        #expect(playing.currentPosition(now: t0.addingTimeInterval(500)) == 100)   // never past the end
-        let paused = NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 100, asOf: t0)
+        #expect(playing.currentPosition(now: t0.addingTimeInterval(500)) == 100)  // never past the end
+        let paused = NowPlaying(
+            player: .spotify, title: "S", artist: "A", isPlaying: false, artworkURL: nil, position: 10, duration: 100, asOf: t0)
         #expect(paused.currentPosition(now: t0.addingTimeInterval(5)) == 10)
         #expect(NowPlaying(player: .spotify, title: "S", artist: "A", isPlaying: true, artworkURL: nil).currentPosition() == nil)
     }
@@ -96,7 +107,7 @@ import Foundation
         let now = Date(timeIntervalSince1970: 2000)
         let json = Data(#"{"title":"T","playing":1,"elapsed":10,"duration":100,"timestamp":1990,"bundle":"com.brave.Browser"}"#.utf8)
         let np = NowPlaying.parseSystem(json, now: now)
-        #expect(np?.position == 20)   // 10 s at the timestamp + 10 s since
+        #expect(np?.position == 20)  // 10 s at the timestamp + 10 s since
         #expect(np?.duration == 100)
         #expect(np?.sourceBundleID == "com.brave.Browser")
         #expect(NowPlaying.parseSystem(Data(#"{"title":"T","playing":1,"elapsed":10,"duration":0}"#.utf8))?.duration == nil)

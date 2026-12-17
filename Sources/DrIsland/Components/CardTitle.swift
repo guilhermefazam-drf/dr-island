@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A card's title row; with a sprint, its progress bar sits at the right end and the tooltip has the details.
 struct CardTitle: View {

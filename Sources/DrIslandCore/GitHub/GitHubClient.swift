@@ -10,13 +10,15 @@ public enum GitHubError: Error, Equatable {
 /// Talks to GitHub through the user's already-authenticated `gh` CLI (no token handled by this app).
 public struct GitHubClient: Sendable {
     public struct Options: Sendable, Equatable {
-        public var ghPath: String?              // nil/empty = auto-detect
+        public var ghPath: String?  // nil/empty = auto-detect
         public var includeReviewRequests: Bool
-        public var scope: String                // "org" or "org/repo", comma-separated; empty = everything
+        public var scope: String  // "org" or "org/repo", comma-separated; empty = everything
         public var limit: Int
         public var includeMentions: Bool
 
-        public init(ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = 20, includeMentions: Bool = true) {
+        public init(
+            ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = 20, includeMentions: Bool = true
+        ) {
             self.includeMentions = includeMentions
             self.ghPath = ghPath; self.includeReviewRequests = includeReviewRequests; self.scope = scope; self.limit = limit
         }
@@ -41,17 +43,17 @@ public struct GitHubClient: Sendable {
     // MARK: Query building (pure, tested)
 
     static let fragment = """
-    fragment F on PullRequest {
-      number title url state isDraft reviewDecision mergeable totalCommentsCount
-      author { login ... on User { name } }
-      comments(last: 30) { nodes { author { login } } }
-      reviews(last: 30) { nodes { author { login } body } }
-      reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
-      repository { nameWithOwner }
-      latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
-      commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
-    }
-    """
+        fragment F on PullRequest {
+          number title url state isDraft reviewDecision mergeable totalCommentsCount
+          author { login ... on User { name } }
+          comments(last: 30) { nodes { author { login } } }
+          reviews(last: 30) { nodes { author { login } body } }
+          reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
+          repository { nameWithOwner }
+          latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
+          commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
+        }
+        """
 
     static func scopeQualifiers(_ scope: String) -> String {
         scope.split(separator: ",")
@@ -92,7 +94,8 @@ public struct GitHubClient: Sendable {
 
     static func classify(stderr: String, status: Int32) -> GitHubError {
         let text = stderr.lowercased()
-        if text.contains("gh auth login") || text.contains("not logged in") || text.contains("http 401") || text.contains("bad credentials") {
+        if text.contains("gh auth login") || text.contains("not logged in") || text.contains("http 401") || text.contains("bad credentials")
+        {
             return .notAuthenticated
         }
         let firstLine = stderr.split(separator: "\n").first.map(String.init) ?? "gh terminou com código \(status)"

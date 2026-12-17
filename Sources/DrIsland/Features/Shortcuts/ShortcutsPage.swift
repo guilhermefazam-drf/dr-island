@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 struct ShortcutsPage: View {
     @AppStorage(SettingsKey.shortcuts) private var json = "[]"
@@ -14,12 +14,16 @@ struct ShortcutsPage: View {
                     Text("Ainda não adicionaste nenhum atalho.").foregroundStyle(.secondary)
                 }
                 ForEach(list) { shortcut in row(shortcut) }
-                    .onMove { from, to in var l = list; l.move(fromOffsets: from, toOffset: to); save(l) }
+                    .onMove { from, to in
+                        var l = list; l.move(fromOffsets: from, toOffset: to); save(l)
+                    }
                 Button("Adicionar app…") { addApp() }
             } header: {
                 Text("Atalhos na ilha")
             } footer: {
-                Text("Um clique abre a app, ou passa-a para a frente se já estiver aberta. Com uma pasta definida, a app abre nessa pasta (por exemplo, um projeto no VS Code). Arrasta para mudar a ordem.")
+                Text(
+                    "Um clique abre a app, ou passa-a para a frente se já estiver aberta. Com uma pasta definida, a app abre nessa pasta (por exemplo, um projeto no VS Code). Arrasta para mudar a ordem."
+                )
             }
             let suggestions = ShortcutList.availableSuggestions(pinned: list) { FileManager.default.fileExists(atPath: $0) }
             if !suggestions.isEmpty {
@@ -53,7 +57,9 @@ struct ShortcutsPage: View {
                 }
                 Divider()
                 Button("Remover", role: .destructive) { save(ShortcutList.removing(id: shortcut.id, from: list)) }
-            } label: { Image(systemName: "ellipsis.circle") }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+            }
             .menuStyle(.borderlessButton).fixedSize()
         }
     }

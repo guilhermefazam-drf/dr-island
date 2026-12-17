@@ -1,6 +1,6 @@
 import AppKit
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// A round icon button; `filled` is the main action of a group (white disc, dark glyph).
 struct CircleButton: View {

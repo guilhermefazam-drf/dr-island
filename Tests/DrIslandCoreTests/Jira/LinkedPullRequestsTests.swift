@@ -1,11 +1,13 @@
-import Testing
 import Foundation
+import Testing
+
 @testable import DrIslandCore
 
 @Suite struct LinkedPullRequestsTests {
     private func pr(_ n: Int, _ title: String, ci: CIState = .passing, review: ReviewState = .reviewRequired) -> PullRequest {
-        PullRequest(number: n, title: title, url: URL(string: "https://github.com/a/b/pull/\(n)")!, repository: "a/b", isDraft: false,
-                    ci: ci, review: review, hasConflicts: false, role: .authored)
+        PullRequest(
+            number: n, title: title, url: URL(string: "https://github.com/a/b/pull/\(n)")!, repository: "a/b", isDraft: false,
+            ci: ci, review: review, hasConflicts: false, role: .authored)
     }
 
     @Test func matchesTasksByTheKeyInTheTitle() {
