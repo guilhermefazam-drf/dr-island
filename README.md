@@ -1,31 +1,10 @@
 # Dr Island
 
-Central de controlo do dia de trabalho, no notch do MacBook: mostra o uso do **Claude**, os teus **Pull Requests** (GitHub), as tasks e a sprint do **Jira**, música, temporizador de foco e atalhos de apps. Com o rato por cima do notch (ou com o atalho definido nas configurações Gerais), a ilha expande.
+App nativa para macOS que transforma o notch do MacBook (ou uma pílula, em ecrãs sem notch) numa central de controlo do dia de trabalho: mostra o uso do **Claude**, os teus **Pull Requests** (GitHub), as tasks e a sprint do **Jira**, música, um temporizador de foco e atalhos de apps. Com o rato por cima do notch (ou com o atalho global, ⌃⌥I por omissão), a ilha expande.
 
-![A ilha aberta: Claude, foco, pull requests, sprint, música, eventos de hoje e avisos](docs/images/island-layers.png)
+Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação detalhada de cada funcionalidade, com imagens, está em [docs/features.md](docs/features.md).
 
-> As imagens deste guia usam dados fictícios. Para a lista completa de funcionalidades e regras, ver [docs/features.md](docs/features.md).
-
-**Neste guia:** [Funcionalidades](#funcionalidades) · [Requisitos](#requisitos) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Configurar](#configurar) · [Usar a ilha](#a-ilha) · [Avisos](#avisos) · [Gestão da sprint](#gestão-da-sprint) · [Aparência](#aparência-e-movimento) · [Problemas comuns](#problemas-comuns)
-
-## Funcionalidades
-
-| Área | O que faz |
-|---|---|
-| [**Claude**](docs/features/claude-usage.md) | Uso da sessão (5 h) e da semana com previsão de quando esgota, histórico diário e custo estimado (hoje, 7 e 14 dias) por modelo, a partir dos registos locais do Claude Code. A borda do notch enche com o uso da sessão. |
-| [**Custos e tokens**](docs/features/cost-and-tokens.md) | Estimativa por família de modelo, com tarifas configuráveis e intervalos de hoje, 7 dias, 14 dias e total. |
-| [**Pull requests**](docs/features/github-pull-requests.md) | Os teus PRs e os que esperam o teu review, com estado do CI, aprovações, alterações pedidas, conflitos e comentários. Abrir, copiar o link ou silenciar um PR. |
-| [**Jira**](docs/features/jira.md) (só leitura) | As tuas tasks, as que esperam a tua aprovação, a sprint ativa de cada stream com o tempo que falta e o backlog das próximas sprints. A app nunca cria, edita nem comenta nada no Jira. |
-| [**Gestão da sprint**](docs/features/sprint-management.md) | Segunda página da ilha com % concluída, dias úteis, ritmo, bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity. |
-| [**Avisos**](docs/features/alerts.md) | Review pedido, CI passou/falhou, quem aprovou o teu PR, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, animações, notificação do macOS e som. O aviso de CI a correr é opcional. Não incomodar, horário silencioso e histórico de 30 dias. |
-| [**Resumo do dia**](docs/features/daily-summary-and-timeline.md) | Novidades desde o resumo anterior, anunciadas no máximo uma vez por dia depois da primeira leitura das fontes; resumo manual e linha do tempo dos eventos de hoje. |
-| [**Música**](docs/features/music.md) | Spotify, Música e o que toca no browser, com capa, progresso e controlos. |
-| [**Foco**](docs/features/focus-timer.md) | Temporizador Pomodoro com rondas, também visível na barra de menu. |
-| [**Atalhos**](docs/features/shortcuts.md) | Dock de apps por baixo da ilha, com pasta opcional para abrir um projeto diretamente no editor. |
-| [**Aparência**](docs/features/layout-and-appearance.md) | Estilos Camadas e Bento, quatro temas, tamanho Normal ou Compacto, 1 a 3 colunas, efeitos de abrir e fechar; respeita Reduzir movimento, Aumentar contraste e Reduzir transparência. |
-| [**Sincronização**](docs/features/alerts.md) | Histórico de avisos no gist secreto do GitHub ou no OneDrive; as definições só são copiadas para o gist do GitHub. |
-
-O [índice da documentação detalhada](docs/features.md) liga às páginas por funcionalidade, com regras, intervalos de leitura, valores por omissão e limitações conhecidas.
+**Neste guia:** [Requisitos](#requisitos) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Funcionalidades](#funcionalidades) · [Configurar](#configurar) · [Usar a ilha](#usar-a-ilha) · [Problemas comuns](#problemas-comuns) · [Desenvolvimento](#desenvolvimento)
 
 ## Requisitos
 
@@ -75,7 +54,26 @@ Em cinco minutos, do zero à ilha a funcionar:
 5. **Jira (opcional):** ícone da barra de menu → **Definições… → Jira**, cola o token e liga.
 6. **Escolhe o que queres ver** em **Definições → Layout** (que cards, em quantas colunas) e **Definições → Aparência** (estilo e tema).
 
-O ícone na barra de menu ![ícone na barra de menu](docs/images/menu-bar.png) dá acesso às Definições (⌘,), ao histórico de avisos, ao registo de erros e a sair da app.
+O ícone na barra de menu dá acesso às Definições (⌘,), ao histórico de avisos, ao registo de erros e a sair da app.
+
+## Funcionalidades
+
+| Área | O que faz |
+|---|---|
+| [**Claude**](docs/features/claude-usage.md) | Uso da sessão (5 h) e da semana com previsão de quando esgota, histórico diário e custo estimado (hoje, 7 e 14 dias) por modelo, a partir dos registos locais do Claude Code. A borda do notch enche com o uso da sessão. |
+| [**Custos e tokens**](docs/features/cost-and-tokens.md) | Estimativa por família de modelo, com tarifas configuráveis e intervalos de hoje, 7 dias, 14 dias e total. |
+| [**Pull requests**](docs/features/github-pull-requests.md) | Os teus PRs e os que esperam o teu review, com estado do CI, aprovações, alterações pedidas, conflitos e comentários. Abrir, copiar o link ou silenciar um PR. |
+| [**Jira**](docs/features/jira.md) (só leitura) | As tuas tasks, as que esperam a tua aprovação, a sprint ativa de cada stream com o tempo que falta e o backlog das próximas sprints. A app nunca cria, edita nem comenta nada no Jira. |
+| [**Gestão da sprint**](docs/features/sprint-management.md) | Segunda página da ilha com % concluída, dias úteis, ritmo, bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity. |
+| [**Avisos**](docs/features/alerts.md) | Review pedido, CI passou/falhou, quem aprovou o teu PR, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, animações, notificação do macOS e som. O aviso de CI a correr é opcional. Não incomodar, horário silencioso e histórico de 30 dias. |
+| [**Resumo do dia**](docs/features/daily-summary-and-timeline.md) | Novidades desde o resumo anterior, anunciadas no máximo uma vez por dia depois da primeira leitura das fontes; resumo manual e linha do tempo dos eventos de hoje. |
+| [**Música**](docs/features/music.md) | Spotify, Música e o que toca no browser, com capa, progresso e controlos. |
+| [**Foco**](docs/features/focus-timer.md) | Temporizador Pomodoro com rondas, também visível na barra de menu. |
+| [**Atalhos**](docs/features/shortcuts.md) | Dock de apps por baixo da ilha, com pasta opcional para abrir um projeto diretamente no editor. |
+| [**Aparência**](docs/features/layout-and-appearance.md) | Estilos Camadas e Bento, quatro temas, tamanho Normal ou Compacto, 1 a 3 colunas, efeitos de abrir e fechar; respeita Reduzir movimento, Aumentar contraste e Reduzir transparência. |
+| [**Sincronização**](docs/features/alerts.md) | Histórico de avisos no gist secreto do GitHub ou no OneDrive; as definições só são copiadas para o gist do GitHub. |
+
+O [índice da documentação detalhada](docs/features.md) liga às páginas por funcionalidade, com regras, intervalos de leitura, valores por omissão e limitações conhecidas.
 
 ## Configurar
 
@@ -128,15 +126,13 @@ Nenhuma é obrigatória; sem elas, só a funcionalidade indicada fica de fora.
 | **Acesso Total ao Disco** | Detetar o Focus do macOS e silenciar os avisos |
 | **Notificações** | Avisos do macOS (só com a app instalada como `.app`) |
 
-## A ilha
+## Usar a ilha
 
 Uma borda à volta do notch enche à medida que gastas a sessão do Claude (fica vermelha sem internet). Com o rato por cima, ou com o atalho global (⌃⌥I por omissão, configurável em **Definições → Geral**), a ilha abre no ecrã onde está o rato.
 
 No topo da ilha ficam a saudação e a data, o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline) e três botões: **gráficos** (abre a página Gestão), **atualizar** e **definições**.
 
 Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Layout** ou arrastado no modo **Editar layout**:
-
-![Ilha com tamanho Compacto, em duas colunas](docs/images/island-compact.png)
 
 - **Claude** — uso da sessão e da semana, e histórico.
 - **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Menu de contexto para abrir, copiar o link ou silenciar um PR.
@@ -157,20 +153,7 @@ Por baixo das colunas fica o dock de **atalhos de apps** (Definições → Atalh
 
 ### Avisos
 
-Os avisos aparecem normalmente na **mini ilha**, por baixo do notch, durante alguns segundos. Se a ilha completa já estiver aberta, aparecem nela; sobre uma app em ecrã inteiro ficam retidos até o ecrã deixar de estar em ecrã inteiro (a menos que essa opção esteja ligada):
-
-| | |
-|---|---|
-| ![CI falhou](docs/images/alert-ciFailed.png) | ![CI passou](docs/images/alert-ciPassed.png) |
-| **CI falhou** no teu PR | **CI passou** |
-| ![Alterações pedidas](docs/images/alert-changesRequested.png) | ![Conflitos](docs/images/alert-conflicts.png) |
-| **Alterações pedidas** num review | **Conflitos** com a branch de destino |
-| ![Novo review](docs/images/alert-reviewRequested.png) | ![Novo comentário](docs/images/alert-newComment.png) |
-| Pediram o teu **review** | **Novo comentário** num PR teu |
-| ![Review aprovou, com o avatar de quem aprovou](docs/images/alert-reviewApproved.png) | ![Aprovado, com confetti](docs/images/alert-approved.png) |
-| Alguém **aprovou** o teu PR (cometa com faíscas e o avatar de quem aprovou) | PR **aprovado** por todos (com confetti) |
-| ![Nova sessão do Claude](docs/images/alert-claudeSession.png) | |
-| Começou uma **nova sessão** do Claude | |
+Os avisos aparecem normalmente na **mini ilha**, por baixo do notch, durante alguns segundos. Se a ilha completa já estiver aberta, aparecem nela; sobre uma app em ecrã inteiro ficam retidos até o ecrã deixar de estar em ecrã inteiro (a menos que essa opção esteja ligada). Exemplos de cada aviso (CI, alterações pedidas, conflitos, comentários, aprovações, nova sessão do Claude) em [Avisos e alertas](docs/features/alerts.md).
 
 Para ver cada aviso no teu Mac: **Definições → Avisos → Testar avisos** (cada clique mostra outro tipo), **Testar confetti** e **Testar aprovação de review**; **Definições → Claude → Testar animação de nova sessão**.
 
@@ -184,17 +167,11 @@ O **resumo do dia** automático é verificado quando GitHub e Jira terminam a pr
 
 Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos ou o ícone de gráfico no canto) para ver a **Gestão** da sprint de cada quadro: percentagem concluída, dias úteis que faltam, ritmo face ao ideal, tasks bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity das últimas sprints. Muda entre **Pontos** e **Tasks** no canto superior direito.
 
-![Página Gestão com burndown, fluxo, bugs e velocity](docs/images/management.png)
-
 ### Aparência e movimento
 
 Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no dock), o tema (Grafite, Meia-noite, Aurora ou Claro) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
 
-![Estilo Bento: números grandes em cima e listas por baixo](docs/images/island-bento.png)
-
-| Meia-noite | Aurora | Claro |
-|---|---|---|
-| ![Tema Meia-noite](docs/images/theme-midnight.png) | ![Tema Aurora](docs/images/theme-aurora.png) | ![Tema Claro](docs/images/theme-light.png) |
+Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 
 Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibilidade → Ecrã), a ilha usa um fade curto em vez dos efeitos, e o cometa, os brilhos, as faíscas, o confetti, o crescimento dos ícones do dock e o texto a deslizar ficam desligados. **Aumentar contraste** e **Reduzir transparência** também são respeitados.
 
@@ -226,5 +203,5 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter Spr
 - Para depurar: `DR_ISLAND_SNAPSHOT=<png>` grava um render da ilha, `DR_ISLAND_FAKE=0..1` força a % do Claude sem rede e `DR_ISLAND_COLLAPSED` mantém-na fechada; `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` e `DR_ISLAND_SNAPSHOT_DELAY` forçam o tema, o tamanho, o estilo, as colunas e o atraso do render.
 - `DR_ISLAND_DEMO=1` preenche todos os cards com dados fictícios (sem rede, sem tocar nas tuas definições guardadas).
 - **Iterar na interface:** `scripts/dev.sh` corre uma cópia de desenvolvimento (`.build/DrIsland-dev.app`, dados demo) e reconstrói-a e relança-a a cada alteração em `Sources/` ou `Packaging/`; aceita variáveis da app (`scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`) e `--real` para dados reais. Em alternativa, abre o `Package.swift` no Xcode: `Sources/DrIsland/Island/IslandPreviews.swift` tem previews da ilha aberta e fechada com dados demo.
-- **Imagens deste README:** `scripts/screenshots.sh` faz a build, abre a app em modo demo em cada configuração (estilos, temas, cada tipo de aviso, Gestão), corta e guarda os PNG em `docs/images/`. Corre-o depois de mudar a interface.
-- Cada tipo vive no seu ficheiro. Ao mudar comportamento, atualiza o [docs/features.md](docs/features.md).
+- **Imagens da documentação:** `scripts/screenshots.sh` faz a build, abre a app em modo demo em cada configuração (estilos, temas, cada tipo de aviso, Gestão), corta e guarda os PNG em `docs/images/`. Corre-o depois de mudar a interface.
+- A organização das pastas e as convenções (um tipo por ficheiro, pastas por domínio e por funcionalidade) estão no [CLAUDE.md](CLAUDE.md). Ao mudar comportamento, atualiza a página respetiva em [docs/features/](docs/features.md).
