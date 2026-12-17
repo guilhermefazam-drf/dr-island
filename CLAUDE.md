@@ -20,6 +20,7 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter SprintTests
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter "SprintTests/progressIsClampedAndLinear"
 open DrIsland.app
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift-format lint -r Sources Tests Package.swift   # style in .swift-format; `format -i` fixes it
 ```
 
 - Plain `swift build` fails: the macOS 27 SDK in the Command Line Tools lacks the SwiftUI macro plugin, so `bundle.sh` pins `MacOSX26.sdk` (override with `SDKROOT_OVERRIDE`). Always build the app through `bundle.sh`; `swift test` with `DEVELOPER_DIR` set to Xcode works directly.
