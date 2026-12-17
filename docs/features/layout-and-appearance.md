@@ -1,0 +1,76 @@
+# Layout e aparência
+
+*[← Índice das funcionalidades](../features.md)*
+
+**Colunas e blocos**
+- 1–3 colunas simétricas em torno do notch (largura Normal 400 / 660 / 870 pt, Compacto 340 / 560 / 740 pt; ajuste extra por coluna −60…+120 pt). Predefinições: vertical (1 col), duas colunas, três colunas.
+- Cada bloco move-se de coluna ou posição e aparece exatamente 1×: repetido mantém o 1º; em falta vai para o fim da 1ª coluna; ao reduzir colunas, os blocos passam para a última mantida.
+- Blocos sem conteúdo ou desligados não ocupam espaço. Altura = coluna mais alta.
+- Mensagens de configuração e erro são clicáveis (`NoteAction`, texto em cor de destaque com ícone e dica): «gh não encontrado» e «Corre «gh auth login»» copiam o comando (`brew install gh` / `gh auth login`, mostra «Copiado»); outros erros do GitHub abrem Definições → GitHub; Jira por configurar, credenciais ou URL inválidos abrem Definições → Jira; erro HTTP do Jira abre o Registo; no Claude, «faz login no Claude Code» e «sessão expirada» abrem Definições → Claude.
+- Sem linha divisória entre colunas. Uma coluna mais alta do que o máximo faz scroll e desvanece no fundo (fade) em vez de ser cortada; começa sempre pelo topo.
+- Modo «Editar»: o lápis no topo da ilha (`pencil`, tooltip «Editar layout», só na vista geral) mostra os blocos como uma lista compacta (ícone e nome) que se arrasta dentro da coluna ou para outra coluna. Cada largada fica gravada logo, na mesma configuração das Definições; largar no espaço entre duas colunas conta para a mais próxima; largar fora das colunas ou no próprio sítio não muda nada e o card volta ao lugar. Sai-se com «Concluído» (no lugar do lápis), com o atalho global ou quando a ilha fecha. Enquanto se edita a ilha não fecha com o rato fora, o deslize para a «Gestão», o botão de gráficos e os pontinhos ficam desligados, e a faixa de números, a faixa de eventos e a dock escondem-se.
+- No modo «Editar» aparecem todos os blocos: os vazios com a legenda «vazio» e os desligados esbatidos com «desligado». O número e a largura das colunas e ligar/desligar blocos continuam nas Definições.
+- O modo «Editar» é igual em Camadas e Bento: as mesmas colunas, pela mesma ordem. Os blocos que o Bento mostra noutro sítio aparecem com «na faixa de números», «na dock» ou «na faixa de eventos»; podem ser arrastados, mas o lugar deles só conta em Camadas.
+- Em Bento, por cima das colunas, os destaques (os números do topo que aparecem com o número de colunas atual) ficam numa linha que se arrasta para os lados para mudar a ordem; os de fontes desligadas aparecem esbatidos. A ordem fica no layout (`kpiOrder`, `BentoLayout.reordering`, DrIslandCore): mexer nos 4 visíveis com 1–2 colunas não muda o lugar de Jira e Avisos, que só aparecem com 3.
+- Tudo o que o modo «Editar» muda fica na preferência do layout (`islandLayout`), que vai para o gist com as outras definições (ver «Definições no gist»).
+
+![Ilha com tamanho Compacto, em duas colunas](../images/island-compact.png)
+
+**Layout «Camadas»**
+- Cada bloco é um card com fundo, borda fina, brilho no topo e um cabeçalho com um quadrado colorido da fonte (Claude laranja, Git roxo, Jira/Sprint/Backlog/Histórico/Linha do tempo azul, Foco verde, Música rosa, Avisos/Resumo âmbar).
+- Cabeçalho da ilha na faixa do notch: com 2+ colunas em Normal, a saudação («Bom dia» 05–11h, «Boa tarde» 12–19h, «Boa noite» no resto) e a data.
+- Linhas de PR só com o título, sem segunda linha de detalhes: o repositório e, nos teus PRs, as threads por resolver vão na dica da linha (por cima do título), e o autor na dica do avatar; as de task só têm o título, porque os ícones já mostram o tipo, a prioridade e o dono. O estado vai num pill colorido pela categoria (as tasks bloqueadas não o têm). O dono aparece como avatar com as iniciais e uma cor estável por nome.
+- **Abas nos cards Git e Jira**: Git «Meus N» / «A rever N»; Jira «Tasks N» / «Aprovações N». O card da Sprint não tem abas: mostra «As minhas · N» e «Aprovações · N» uma por baixo da outra, com os totais reais. Só há abas quando a 2.ª lista está ligada e as duas têm conteúdo; senão o card mostra uma só lista. Ao abrir a ilha, muda para a outra aba se a atual não tiver itens e a outra tiver, ou se a outra tiver novidades por ver e a atual não tiver nenhuma (`TabChoice`, DrIslandCore). As novidades por aba seguem o canal «linha destacada» dos avisos.
+- Tudo o que é desenhado sobre o preto do notch (mini ilha, borda, pontos) usa cores para fundo escuro, mesmo no tema Claro.
+
+**Estilo: Camadas ou Bento** (Definições → Aparência → «Tema e tamanho» → «Estilo»; `islandStyle`, default Camadas)
+- **Camadas**: os blocos nas colunas escolhidas em «Layout».
+- **Bento**: em cima, números grandes (`KPITile`): Claude (% da sessão, reinicia em, barra e, à direita, «Semana N%» na cor do limiar, com «Mostrar semana» ligado; o tooltip diz quando a semana reinicia), Pull requests (abertos, teus · a rever, barra dividida), Sprint (dia X / Y dias, tuas · aprovações, progresso) e Foco (tempo, ronda, pontos; no cabeçalho os botões começar/pausar, «Reiniciar esta fase» e «Parar», estes dois esbatidos com o timer parado no início; também em Compacto, à direita). Com 3 colunas juntam-se Jira (tasks, aprovações) e Avisos (eventos de hoje, clicar abre o histórico). A ordem é a do utilizador (modo «Editar»; por omissão a desta lista). 1 coluna: grelha 2×2; 2: uma linha de 4; 3: uma linha de 6. Nenhum número desaparece: sem nada para mostrar fica no lugar com um estado vazio («—», o motivo por baixo e barra vazia), para os outros não mudarem de sítio. Motivos: Claude «sem leitura»; Pull requests «GitHub desligado», «gh não encontrado», «faz login no gh», «a carregar…» ou «sem leitura» (com leitura e nada aberto: 0, «nenhum aberto»); Sprint «sprint desligada», «sem sprint ativa» ou o motivo do Jira; Foco «foco desligado»; Jira «Jira desligado», «Jira por configurar», «credenciais inválidas», «a carregar…» ou «sem leitura» (com leitura e nada: 0, «nada por fazer»); Avisos «avisos desligados» (sem avisos hoje: 0, «sem avisos»). Quando o motivo é uma definição (fonte desligada ou por configurar), clicar no número abre essa página das Definições. Em Compacto cada número fica numa linha (ícone e valor; o Claude junta «semana N%» à direita).
+- Por baixo, as listas: os blocos do layout menos os que estão noutro sítio (Claude e Foco nos números, Música no dock, Avisos na faixa com menos de 3 colunas), cada um na coluna e na posição que o utilizador escolheu, como em Camadas (`BentoLayout.listColumns`, DrIslandCore). Uma coluna só com blocos mostrados noutro sítio fica vazia.
+- Faixa de avisos ao fundo (menos de 3 colunas; escondida com o Resumo do dia ativo): os últimos avisos lado a lado (4, ou 2 com 1 coluna), com origem e há quanto tempo; em Compacto, uma linha com o último.
+- Música no dock, quando há algo a tocar: capa, título, «a tocar» e play/pausa.
+- Largura: 1 coluna 400 pt (Compacto 340), 2 colunas 780 (620), 3 colunas 960 (800). `DR_ISLAND_STYLE=camadas|bento` força o estilo num arranque.
+- O logótipo da Doutor Finanças fica no canto inferior direito, ao lado do dock (nos dois estilos).
+
+![Estilo Bento: números grandes em cima e listas por baixo](../images/island-bento.png)
+
+**Temas** (Definições → Aparência → «Tema e tamanho», miniaturas)
+- Grafite (default, as cores originais), Meia-noite (gradiente azul-escuro), Aurora (dois brilhos, violeta e verde-azulado) e Claro (fundo claro com uma faixa preta de altura notch + 6 pt, para se fundir com o notch; cabeçalho em branco).
+- A mini ilha e a borda do notch continuam pretas em todos os temas; só as cores de destaque seguem o tema.
+- Cantos côncavos no topo (`IslandShoulders`), como os do notch do MacBook: duas curvas para fora ligam o topo da ilha à borda do ecrã, na ilha fechada, na mini ilha e na ilha expandida. Seguem a largura do topo durante a animação (incluindo o efeito génio) e crescem com a abertura: 6 pt fechada, até 12 pt expandida (10 pt na mini ilha). Cor do colarinho do tema na ilha, preto na mini ilha; não recebem cliques.
+- «Aumentar contraste» do macOS aproxima os textos secundários do principal e reforça bordas e cards; «Reduzir transparência» torna os cards opacos e tira os brilhos da Aurora (`IslandPalette.adjusted`).
+
+| Meia-noite | Aurora | Claro |
+|---|---|---|
+| ![Tema Meia-noite](../images/theme-midnight.png) | ![Tema Aurora](../images/theme-aurora.png) | ![Tema Claro](../images/theme-light.png) |
+
+**Tamanho: Normal e Compacto**
+- Compacto: cards mais pequenos (cantos 12 pt, padding 9), linhas de uma só linha (22 pt, sem detalhes), anel do Claude de 52 pt, ícones do dock de 22 pt, texto 11,5 pt; nunca fica mais alto do que a ilha antiga.
+- Escolha manual em «Tema e tamanho» e atalho global opcional «Atalho para alternar o tamanho» (desligado por defeito; mesmas opções do atalho principal). Os dois atalhos não podem ser iguais: o seletor desativa a combinação do outro e, se coincidirem, ganha o de abrir a ilha.
+
+**Hover e atalho**
+- `expandOnHover` ligado; atraso ao fechar 0–1s (default 0,2).
+- Atalho global (Carbon hot key, sem Acessibilidade) abre/fecha no ecrã do rato. Opções: desligado, ⌃⌥I (default), ⌃⌥Espaço, ⌥⌘I.
+
+**Efeitos abrir/fechar**: Mola (default), Génio (lamp), Gota, Dissolver, Dobradiça, Fenda. Velocidade 0,5–3× (default 1,6), elasticidade 0–1 (default 0,55); botão de pré-visualização nas Definições.
+
+**Notch e ecrãs**
+- Medida detetada do sistema (`safeAreaInsets` + áreas auxiliares, com desvio do centro). Ajuste fino: largura ±20pt, altura ±10pt (só em notch real).
+- Ecrãs: "Com notch (automático)" ou "Principal"; mostrar em todos os ecrãs ligado, com opção de desligar ecrãs individuais.
+- Esconde a borda/ilha quando uma app está em ecrã inteiro nesse ecrã (deteção do Space de tipo 4 via CoreGraphics privada; se falhar, não esconde nada). Verifica ao mudar de Space e, durante os 4 s seguintes, 5 vezes por segundo (o sistema só marca o Space no fim da transição); fora disso não há poll.
+- Com a ilha fechada, os relógios, barras de progresso, o texto a deslizar e o pulso dos gráficos do conteúdo expandido ficam em pausa (`islandContentHidden`).
+- Com os ecrãs a dormir, o Mac a dormir ou a sessão bloqueada, nenhuma fonte lê (Claude, GitHub, Jira, custo, música e cópia no gist): a espera entre leituras não termina enquanto durar (`ActivityGate`, alimentado por `ActivityMonitor`). 3 s depois de voltar, todas leem logo, em vez de esperarem pelo fim do intervalo. O temporizador de foco continua a contar.
+- O layout, o histórico de avisos (últimos avisos, contagem por hora, resumo) e os atalhos são descodificados uma vez e guardados até o valor guardado mudar (`IslandViewCache`, `Memo`); antes eram descodificados em cada render, várias vezes. Os atalhos voltam a verificar no disco, no máximo, uma vez por minuto, para uma app desinstalada sair da dock.
+- Ícone de sincronização (à esquerda do notch) enquanto há refresh.
+
+> [!bug] Corrigido: vista da ilha recriada no ecrã com notch
+> No ecrã com notch o macOS arredonda a origem da janela (260,0 em vez de 260,5, por causa do desvio de 0,5 pt do notch) e `IslandInstance.update` comparava a moldura ao ponto exato. Resultado: RECRIAVA a vista da ilha a cada alteração de definições (o app grava definições a cada leitura de uso), apagando animações a meio. O monitor secundário (posição inteira) não era afetado, por isso o brilho só corria nele. Corrigido com tolerância de 1 pt (`CGRect.isClose`). Provável causa também de mini ilhas/animações cortadas no ecrã do notch. Medido: antes `frameEq=false` no ecrã integrado; depois só 1 criação por ecrã.
+
+![Ícone na barra de menu](../images/menu-bar.png)
+
+**Barra de menu**
+- Ícone gauge; texto opcional com a % da sessão (ou o tempo do foco).
+- Menu: 4 linhas de resumo (Sessão % · reinicia em; Semana %; PRs: N meus · N a rever; Jira: N tasks, N a aprovar), Atualizar agora (⌘R), Silenciar avisos (toggle), Acerca, Histórico de avisos…, Definições… (⌘,), Registo de erros…, Reiniciar, Sair (⌘Q).
+- `showIsland=false` → só barra de menu. Arrancar no login em Definições → Geral.
+
+**Páginas das Definições**: Geral, Aparência, Conteúdo, Layout, Claude, Custo, GitHub, Jira, Atalhos, Foco, Avisos, O que avisar, Dia, Histórico, Registo de erros, Acerca.

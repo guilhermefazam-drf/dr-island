@@ -1,6 +1,6 @@
 # Pontos de melhoria
 
-Lista de melhorias a fazer, com o estado atual e uma proposta para cada uma. Quando uma for feita, sai daqui e o comportamento passa a estar descrito em `funcionalidades.md`.
+Lista de melhorias a fazer, com o estado atual e uma proposta para cada uma. Quando uma for feita, sai daqui e o comportamento passa a estar descrito na página respetiva, ligada no índice `features.md`.
 
 ---
 
@@ -64,7 +64,7 @@ Com os chips estreitos, a origem repetida ocupa o espaço da parte útil da mens
    - hora relativa discreta à direita.
 3. **Não repetir entre o tile e a lista.** Com a faixa ou o card visíveis, o tile «Avisos» mostra só a contagem do dia, sem «último: há N min», que já se vê ao lado.
 4. **Agrupar avisos iguais seguidos**, por exemplo vários «CI falhou» do mesmo PR: um chip com «×3».
-5. Desenhar primeiro no laboratório (`docs/design/ilha-redesign.html`), como nos outros componentes, e só depois passar para a app.
+5. Desenhar primeiro no laboratório (`docs/design/island-redesign.html`), como nos outros componentes, e só depois passar para a app.
 
 ### A validar
 
@@ -94,19 +94,19 @@ Tirar um print em Bento com 2 e com 3 colunas, nos temas Grafite e Claro, para c
    O tooltip diz, por exemplo, «CodeRabbit aprovou · 1 de 2 aprovações de pessoas».
 3. **Ícone:** um símbolo SF genérico (por exemplo `hare` ou `sparkles`) em vez do logótipo, para não usar a marca. Validar a escolha no laboratório.
 4. Opcional: mostrar `N/2` ao lado do ícone, para se ver de relance quantas aprovações de pessoas faltam.
-5. Atualizar `funcionalidades.md` (secção dos pull requests) quando estiver feito.
+5. Atualizar `features/github-pull-requests.md` quando estiver feito.
 
 ---
 
 ## 4. Desempenho: o que ficou por fazer
 
-### Estado atual (v0.2.0, 11/dez/2026)
+### Estado atual (11/dez/2026)
 
-Já feito e descrito em `funcionalidades.md`: música com leituras espaçadas e paragem com o ecrã a dormir, sem redesenhos por leituras iguais, ecrã inteiro sem poll contínuo, conteúdo expandido em pausa com a ilha fechada, todas as fontes paradas com o Mac a dormir ou bloqueado, layout, avisos e atalhos descodificados uma vez em vez de em cada render, token do Claude em memória, transcripts lidos só na parte nova. Com a ilha fechada a app fica a 0 % de CPU em repouso e ~65 MB de memória.
+Já feito e descrito em `features/` (ver `changelog.md`): música com leituras espaçadas e paragem com o ecrã a dormir, sem redesenhos por leituras iguais, ecrã inteiro sem poll contínuo, conteúdo expandido em pausa com a ilha fechada, todas as fontes paradas com o Mac a dormir ou bloqueado, layout, avisos e atalhos descodificados uma vez em vez de em cada render, token do Claude em memória, transcripts lidos só na parte nova. Com a ilha fechada a app fica a 0 % de CPU em repouso e ~65 MB de memória.
 
 ### Propostas (por ordem de ganho estimado)
 
-1. **Timer de 1 s da barra de menus** (`AppDelegate.swift:164`) só enquanto o foco está a correr; fora disso o texto só muda quando o uso muda.
+1. **Timer de 1 s da barra de menus** (`App/AppDelegate.swift`) só enquanto o foco está a correr; fora disso o texto só muda quando o uso muda.
 
 ### Como medir
 
