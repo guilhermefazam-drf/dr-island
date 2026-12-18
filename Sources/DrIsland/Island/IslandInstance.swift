@@ -79,7 +79,8 @@ final class IslandInstance {
         return IslandLayout.panelSize(metrics, screenWidth: placement == nil ? nil : screenFrame.width)
     }
     /// The side panel fits the widest card (one Normal column) beside the bar; a Compact card leaves a little to spare.
-    private static let sidePanelWidth = IslandPlacement.sidePanelWidth(columnWidth: CGFloat(IslandLayoutConfig.width(columns: 1, density: .regular)))
+    private static let sidePanelWidth = IslandPlacement.sidePanelWidth(
+        columnWidth: CGFloat(IslandLayoutConfig.width(columns: 1, density: .regular)))
     /// On a side: the bar's centre measured from the panel's top.
     private var sideBarY: CGFloat {
         guard let placement, placement.isSide else { return 0 }
@@ -90,7 +91,8 @@ final class IslandInstance {
     private var barCentreX: CGFloat { placement?.barCentreX(in: screenFrame) ?? screenFrame.midX + metrics.centerOffset }
     /// The open island's centre: under the bar, kept inside the screen.
     private var stripCentreX: CGFloat {
-        placement == nil ? barCentreX : IslandPlacement.stripCentreX(stripWidth: state.visibleWidth, barCentreX: barCentreX, screen: screenFrame)
+        placement == nil
+            ? barCentreX : IslandPlacement.stripCentreX(stripWidth: state.visibleWidth, barCentreX: barCentreX, screen: screenFrame)
     }
     /// What is actually visible while expanded (for hover hit-testing).
     private var visibleExpandedSize: CGSize {
@@ -99,9 +101,11 @@ final class IslandInstance {
 
     /// Creates or repositions the panel; does nothing when neither the screen frame nor the metrics changed.
     func update(screen: NSScreen, metrics newMetrics: NotchMetrics, placement newPlacement: IslandPlacement?) {
-        let unchanged = metrics == newMetrics && !IslandPlacement.needsRebuild(
-            screen: screenFrame, visible: visibleFrame, placement: placement,
-            newScreen: screen.frame, newVisible: screen.visibleFrame, newPlacement: newPlacement)
+        let unchanged =
+            metrics == newMetrics
+            && !IslandPlacement.needsRebuild(
+                screen: screenFrame, visible: visibleFrame, placement: placement,
+                newScreen: screen.frame, newVisible: screen.visibleFrame, newPlacement: newPlacement)
         // AppKit moves windows itself when a display is unplugged; the panel's real frame has to match too, not just our inputs.
         // AppKit rounds the panel's origin to whole points on some displays (a notch shift of 0.5 pt ends up as 0), so the frame
         // is compared with a tolerance: an exact match rebuilt the whole view on every settings change and cut its animations short.
@@ -112,7 +116,8 @@ final class IslandInstance {
         placement = newPlacement
         screenID = screen.stableID
         displayID = screen.displayID
-        let frame = placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height, sideWidth: panelSize.width)
+        let frame =
+            placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height, sideWidth: panelSize.width)
             ?? NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
 
         let view = IslandView(
@@ -366,8 +371,10 @@ final class IslandInstance {
         let size = visibleExpandedSize
         // On a side: the bar and the card beside it (the view publishes the card's size).
         if let placement, placement.isSide {
-            return placement.sideOpenRect(screen: screenFrame, visible: visibleFrame,
-                                          cardSize: CGSize(width: state.visibleWidth, height: state.visibleHeight)).insetBy(dx: -4, dy: -4)
+            return placement.sideOpenRect(
+                screen: screenFrame, visible: visibleFrame,
+                cardSize: CGSize(width: state.visibleWidth, height: state.visibleHeight)
+            ).insetBy(dx: -4, dy: -4)
         }
         if let placement {
             let y = placement.edge == .top ? screenFrame.maxY - size.height : visibleFrame.minY
@@ -379,9 +386,12 @@ final class IslandInstance {
 
     /// The closed pill or bar while it can be dragged; around the notch only with ⌘ held (it opens on hover).
     private var dragRect: CGRect? {
-        guard IslandPlacement.canDrag(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)), !state.expanded, !previewing, !hiddenForFullscreen, panel != nil else { return nil }
+        guard IslandPlacement.canDrag(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)), !state.expanded,
+            !previewing, !hiddenForFullscreen, panel != nil
+        else { return nil }
         if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
-        return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
+        return NotchGeometry.topCenteredFrame(
+            screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
     }
 
     func mouseMoved(at point: CGPoint) {
@@ -418,7 +428,8 @@ final class IslandInstance {
                 self.hoverWork = nil
                 // A button held down is the start of a drag, not a hover.
                 guard self.restingHover.isResting(at: Date()), self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
-                      self.hotRect.contains(NSEvent.mouseLocation) else { return }
+                    self.hotRect.contains(NSEvent.mouseLocation)
+                else { return }
                 self.restingHover.reset()
                 self.setExpanded(true, reason: "hover")
             }

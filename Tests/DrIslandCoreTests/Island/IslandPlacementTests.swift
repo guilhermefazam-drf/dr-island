@@ -1,6 +1,7 @@
-import Foundation
 import CoreGraphics
+import Foundation
 import Testing
+
 @testable import DrIslandCore
 
 @Suite struct IslandPlacementTests {
@@ -33,12 +34,18 @@ import Testing
         #expect(IslandPlacement(edge: .top, x: 0.3).barCentreX(in: CGRect(x: 0, y: 0, width: 300, height: 600)) == 150)
     }
     @Test func panelFrameIsFullWidthAtTheChosenEdge() {
-        #expect(IslandPlacement(edge: .top, x: 0.8).panelFrame(screen: screen, visible: visible, height: 500) == CGRect(x: 0, y: 400, width: 1440, height: 500))
-        #expect(IslandPlacement(edge: .bottom, x: 0.8).panelFrame(screen: screen, visible: visible, height: 500) == CGRect(x: 0, y: 70, width: 1440, height: 500))
+        #expect(
+            IslandPlacement(edge: .top, x: 0.8).panelFrame(screen: screen, visible: visible, height: 500)
+                == CGRect(x: 0, y: 400, width: 1440, height: 500))
+        #expect(
+            IslandPlacement(edge: .bottom, x: 0.8).panelFrame(screen: screen, visible: visible, height: 500)
+                == CGRect(x: 0, y: 70, width: 1440, height: 500))
     }
     @Test func barRectSitsOnItsEdge() {
         // At the bottom it floats `bottomGap` above the Dock, so its border is not cut by the panel's edge.
-        #expect(IslandPlacement(edge: .bottom, x: 0.5).barRect(screen: screen, visible: visible, barHeight: 24) == CGRect(x: 560, y: 70 + IslandPlacement.bottomGap, width: 320, height: 24))
+        #expect(
+            IslandPlacement(edge: .bottom, x: 0.5).barRect(screen: screen, visible: visible, barHeight: 24)
+                == CGRect(x: 560, y: 70 + IslandPlacement.bottomGap, width: 320, height: 24))
         #expect(IslandPlacement.bottomGap == 6)
     }
     @Test func stripShiftsInsideTheScreen() {
@@ -50,7 +57,7 @@ import Testing
         let p = IslandPlacement(edge: .bottom, x: 0.2)
         #expect(IslandPlacement.effective(stored: p, override: nil) == p)
         #expect(IslandPlacement.effective(stored: nil, override: nil) == nil)
-        #expect(IslandPlacement.effective(stored: nil, override: p) == p)   // snapshots force it everywhere
+        #expect(IslandPlacement.effective(stored: nil, override: p) == p)  // snapshots force it everywhere
     }
     @Test func droppingOnTheNotchGoesBackIntoIt() {
         let notch = CGRect(x: 620, y: 868, width: 200, height: 32)
@@ -69,7 +76,7 @@ import Testing
     }
     @Test func notchIslandOpensOnHoverAtOnce() {
         #expect(IslandPlacement.hoverOpen(inNotch: true, commandHeld: false) == .now)
-        #expect(IslandPlacement.hoverOpen(inNotch: true, commandHeld: true) == .never)   // ⌘ held: about to drag it out
+        #expect(IslandPlacement.hoverOpen(inNotch: true, commandHeld: true) == .never)  // ⌘ held: about to drag it out
         #expect(IslandPlacement.hoverOpen(inNotch: false, commandHeld: false) == .afterRest)
         #expect(IslandPlacement.hoverOpen(inNotch: false, commandHeld: true) == .afterRest)
     }
@@ -119,9 +126,11 @@ import Testing
     @Test func sidePanelFrameHugsTheEdge() {
         let width = IslandPlacement.sidePanelWidth(columnWidth: 400)
         #expect(width == CGFloat(400 + 44 + 36))
-        #expect(IslandPlacement(edge: .left, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
+        #expect(
+            IslandPlacement(edge: .left, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
                 == CGRect(x: 0, y: 70, width: width, height: 805))
-        #expect(IslandPlacement(edge: .right, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
+        #expect(
+            IslandPlacement(edge: .right, x: 0.5).panelFrame(screen: screen, visible: visible, height: 500, sideWidth: width)
                 == CGRect(x: 1440 - width, y: 70, width: width, height: 805))
     }
     @Test func sideCardShiftsInsideVisibleFrame() {
@@ -165,7 +174,7 @@ import Testing
         hover.moved(at: t0)
         hover.moved(at: t0.addingTimeInterval(0.3))
         hover.moved(at: t0.addingTimeInterval(0.6))
-        #expect(!hover.isResting(at: t0.addingTimeInterval(0.7)))   // 1 s after entering, but it kept moving
+        #expect(!hover.isResting(at: t0.addingTimeInterval(0.7)))  // 1 s after entering, but it kept moving
         #expect(hover.isResting(at: t0.addingTimeInterval(1.0)))
         hover.reset()
         #expect(!hover.isResting(at: t0.addingTimeInterval(5)))
@@ -173,15 +182,23 @@ import Testing
     @Test func notchIslandIgnoresVisibleFrameChanges() {
         let dockMoved = CGRect(x: 0, y: 90, width: 1440, height: 785)
         // Centred (no placement): a Dock change must not rebuild the island.
-        #expect(!IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: nil,
-                                              newScreen: screen, newVisible: dockMoved, newPlacement: nil))
+        #expect(
+            !IslandPlacement.needsRebuild(
+                screen: screen, visible: visible, placement: nil,
+                newScreen: screen, newVisible: dockMoved, newPlacement: nil))
         // Off-centre the visible frame places the bar, so it does.
         let p = IslandPlacement(edge: .bottom, x: 0.3)
-        #expect(IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: p,
-                                             newScreen: screen, newVisible: dockMoved, newPlacement: p))
-        #expect(IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: nil,
-                                             newScreen: screen, newVisible: visible, newPlacement: p))
-        #expect(!IslandPlacement.needsRebuild(screen: screen, visible: visible, placement: p,
-                                              newScreen: screen, newVisible: visible, newPlacement: p))
+        #expect(
+            IslandPlacement.needsRebuild(
+                screen: screen, visible: visible, placement: p,
+                newScreen: screen, newVisible: dockMoved, newPlacement: p))
+        #expect(
+            IslandPlacement.needsRebuild(
+                screen: screen, visible: visible, placement: nil,
+                newScreen: screen, newVisible: visible, newPlacement: p))
+        #expect(
+            !IslandPlacement.needsRebuild(
+                screen: screen, visible: visible, placement: p,
+                newScreen: screen, newVisible: visible, newPlacement: p))
     }
 }

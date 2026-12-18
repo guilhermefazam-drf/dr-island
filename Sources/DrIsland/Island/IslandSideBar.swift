@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The closed island on a side of the screen: a narrow black column against the edge with the day's numbers stacked,
 /// and the Claude border filling round it.
@@ -17,8 +17,9 @@ struct IslandSideBar: View {
     var pulseOpacity: Double = 0
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(topLeadingRadius: leftEdge ? 0 : 12, bottomLeadingRadius: leftEdge ? 0 : 12,
-                                           bottomTrailingRadius: leftEdge ? 12 : 0, topTrailingRadius: leftEdge ? 12 : 0)
+        let shape = UnevenRoundedRectangle(
+            topLeadingRadius: leftEdge ? 0 : 12, bottomLeadingRadius: leftEdge ? 0 : 12,
+            bottomTrailingRadius: leftEdge ? 12 : 0, topTrailingRadius: leftEdge ? 12 : 0)
         VStack(spacing: 10) {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in view(for: part) }
         }
@@ -49,7 +50,9 @@ struct IslandSideBar: View {
         case .claude(let percent):
             cell("gauge.with.dots.needle.33percent", "\(percent)%", color: claudeColor)
         case .pullRequests(let count, let attention):
-            cell("arrow.triangle.pull", "\(count)", color: attention == .critical ? Color(palette.red) : attention == .warning ? Color(palette.amber) : nil)
+            cell(
+                "arrow.triangle.pull", "\(count)",
+                color: attention == .critical ? Color(palette.red) : attention == .warning ? Color(palette.amber) : nil)
         case .jira(let tasks, let approvals):
             cell("checklist", "\(tasks)", color: nil)
             if approvals > 0 { cell("checkmark.seal", "\(approvals)", color: nil) }

@@ -52,7 +52,10 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
     public static func snap(dropCentre: CGPoint, screen: CGRect, visible: CGRect, notch: CGRect?) -> IslandPlacement? {
         guard let placement = snap(dropCentre: dropCentre, screen: screen, visible: visible) else { return nil }
         if let notch, placement.edge == .top,
-           placement.barRect(screen: screen, visible: visible, barHeight: notch.height).intersects(notch) { return nil }
+            placement.barRect(screen: screen, visible: visible, barHeight: notch.height).intersects(notch)
+        {
+            return nil
+        }
         return placement
     }
 
@@ -128,8 +131,10 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
 
     /// Whether the island's panel must be rebuilt. The visible frame (it moves with the Dock) only matters off-centre,
     /// where it places the bar: rebuilding the centred island for it would cut its animations short.
-    public static func needsRebuild(screen: CGRect, visible: CGRect, placement: IslandPlacement?,
-                                    newScreen: CGRect, newVisible: CGRect, newPlacement: IslandPlacement?) -> Bool {
+    public static func needsRebuild(
+        screen: CGRect, visible: CGRect, placement: IslandPlacement?,
+        newScreen: CGRect, newVisible: CGRect, newPlacement: IslandPlacement?
+    ) -> Bool {
         if screen != newScreen || placement != newPlacement { return true }
         return newPlacement != nil && visible != newVisible
     }
@@ -180,7 +185,9 @@ public struct IslandPlacement: Codable, Equatable, Sendable {
     /// "top:0.85", "bottom:0.2" or "left:0.5", from `DR_ISLAND_PLACEMENT`.
     public static func parse(_ text: String) -> IslandPlacement? {
         let parts = text.split(separator: ":")
-        guard parts.count == 2, let edge = Edge(rawValue: String(parts[0])), let x = Double(parts[1]), (0...1).contains(x) else { return nil }
+        guard parts.count == 2, let edge = Edge(rawValue: String(parts[0])), let x = Double(parts[1]), (0...1).contains(x) else {
+            return nil
+        }
         return IslandPlacement(edge: edge, x: x)
     }
 

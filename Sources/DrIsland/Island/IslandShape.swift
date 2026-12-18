@@ -42,7 +42,8 @@ struct IslandShape: Shape {
         if closedTop {
             let box = CGRect(x: cx - bottomWidth / 2, y: y0, width: bottomWidth, height: height)
             let top = min(collapsedRadius, height / 2), r = min(radius, height / 2)
-            return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: r, bottomTrailingRadius: r, topTrailingRadius: top).path(in: box)
+            return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: r, bottomTrailingRadius: r, topTrailingRadius: top)
+                .path(in: box)
         }
         guard funnel else {
             if outlineOnly {

@@ -1,5 +1,5 @@
-import SwiftUI
 import DrIslandCore
+import SwiftUI
 
 /// The closed island off-centre: the day's numbers in one line, drawn inside the black bar.
 struct IslandBar: View {

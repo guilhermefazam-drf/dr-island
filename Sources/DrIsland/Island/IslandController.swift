@@ -173,7 +173,8 @@ final class IslandController {
     static func notchRect(for screen: NSScreen) -> CGRect? {
         let m = detectedMetrics(for: screen)
         guard m.hasNotch else { return nil }
-        return NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: CGSize(width: m.width, height: m.height), centerOffset: m.centerOffset)
+        return NotchGeometry.topCenteredFrame(
+            screenFrame: screen.frame, size: CGSize(width: m.width, height: m.height), centerOffset: m.centerOffset)
     }
 
     /// Fine-tuning only applies to real notches; the pill on other screens keeps its fixed size, and off-centre it
@@ -181,8 +182,9 @@ final class IslandController {
     /// pill then follows. A bar dragged out of the notch is measured as on a screen without one.
     private func currentMetrics(for screen: NSScreen, placement: IslandPlacement?) -> NotchMetrics {
         if placement != nil {
-            var bar = NotchGeometry.metrics(screenWidth: screen.frame.width, safeAreaTop: 0, auxLeftWidth: nil, auxRightWidth: nil,
-                                            menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY)
+            var bar = NotchGeometry.metrics(
+                screenWidth: screen.frame.width, safeAreaTop: 0, auxLeftWidth: nil, auxRightWidth: nil,
+                menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY)
             bar.width = IslandPlacement.barWidth
             return bar
         }

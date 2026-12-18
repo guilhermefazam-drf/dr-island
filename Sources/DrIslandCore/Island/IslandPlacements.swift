@@ -13,7 +13,9 @@ public enum IslandPlacements {
     }
 
     /// Saves `placement` for the screen; nil or the top centre removes it, so the screen is back to the default.
-    public static func setting(_ placement: IslandPlacement?, for screenID: String, in map: [String: IslandPlacement]) -> [String: IslandPlacement] {
+    public static func setting(
+        _ placement: IslandPlacement?, for screenID: String, in map: [String: IslandPlacement]
+    ) -> [String: IslandPlacement] {
         var copy = map
         if let placement, !placement.isCentred { copy[screenID] = placement } else { copy[screenID] = nil }
         return copy

@@ -38,7 +38,9 @@ final class IslandPanel: NSPanel {
         }
         let start = NSEvent.mouseLocation
         var dragging = false
-        while let next = nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: .distantFuture, inMode: .eventTracking, dequeue: true) {
+        while let next = nextEvent(
+            matching: [.leftMouseDragged, .leftMouseUp], until: .distantFuture, inMode: .eventTracking, dequeue: true)
+        {
             let now = NSEvent.mouseLocation
             let delta = CGVector(dx: now.x - start.x, dy: now.y - start.y)
             if next.type == .leftMouseUp {

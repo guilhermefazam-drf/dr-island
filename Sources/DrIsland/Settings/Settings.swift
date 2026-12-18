@@ -267,7 +267,8 @@ enum Settings {
     }
     static func placement(forScreen id: String) -> IslandPlacement? { placements[id] }
     static func setPlacement(_ placement: IslandPlacement?, forScreen id: String) {
-        UserDefaults.standard.set(IslandPlacements.encode(IslandPlacements.setting(placement, for: id, in: placements)), forKey: SettingsKey.islandPlacements)
+        UserDefaults.standard.set(
+            IslandPlacements.encode(IslandPlacements.setting(placement, for: id, in: placements)), forKey: SettingsKey.islandPlacements)
     }
     static func resetAllPlacements() { UserDefaults.standard.set("{}", forKey: SettingsKey.islandPlacements) }
     static var hasCustomPlacement: Bool { !placements.isEmpty }

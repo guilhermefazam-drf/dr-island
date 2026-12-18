@@ -128,33 +128,33 @@ struct IslandView: View {
             if isSide {
                 sideLayers
             } else {
-            // At the bottom everything below is drawn mirrored, so it grows upwards; text is turned back with
-            // `islandUpright()`. It floats `bottomGap` above the panel's edge, which has the Dock right under it.
-            ZStack(alignment: .top) {
-            Color.clear
-            // Everything drawn around the pill follows the bar when the island was dragged off-centre.
-            ZStack(alignment: .top) {
-                island
-                    .offset(x: stripShift * min(max(widthProgress, 0), 1))
-                ring
-                miniIsland
-                // After the mini island: folded away it is a black pill the size of the bar, which would cover it.
-                islandBar
-                ConfettiBurst(tick: confettiTick)
-                    .offset(y: metrics.height + 8)
-                    .allowsHitTesting(false)
-                alertRing
-                attentionDot
-                newsDot
-                newSessionSparkles
-                syncIndicator
-                openNotice
-            }
-            .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: metrics.height / 2))
-            .offset(x: barOffset, y: floats ? IslandPlacement.bottomGap : 0)
-            }
-            .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
-            .scaleEffect(x: 1, y: floats ? -1 : 1)
+                // At the bottom everything below is drawn mirrored, so it grows upwards; text is turned back with
+                // `islandUpright()`. It floats `bottomGap` above the panel's edge, which has the Dock right under it.
+                ZStack(alignment: .top) {
+                    Color.clear
+                    // Everything drawn around the pill follows the bar when the island was dragged off-centre.
+                    ZStack(alignment: .top) {
+                        island
+                            .offset(x: stripShift * min(max(widthProgress, 0), 1))
+                        ring
+                        miniIsland
+                        // After the mini island: folded away it is a black pill the size of the bar, which would cover it.
+                        islandBar
+                        ConfettiBurst(tick: confettiTick)
+                            .offset(y: metrics.height + 8)
+                            .allowsHitTesting(false)
+                        alertRing
+                        attentionDot
+                        newsDot
+                        newSessionSparkles
+                        syncIndicator
+                        openNotice
+                    }
+                    .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: metrics.height / 2))
+                    .offset(x: barOffset, y: floats ? IslandPlacement.bottomGap : 0)
+                }
+                .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
+                .scaleEffect(x: 1, y: floats ? -1 : 1)
             }
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
@@ -725,7 +725,9 @@ struct IslandView: View {
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
     private var layoutWidth: CGFloat {
-        isStrip ? max(stripWidth, CGFloat(IslandLayoutConfig.width(columns: 1, density: islandDensity))) : CGFloat(layout.width(density: islandDensity, style: islandStyle))
+        isStrip
+            ? max(stripWidth, CGFloat(IslandLayoutConfig.width(columns: 1, density: islandDensity)))
+            : CGFloat(layout.width(density: islandDensity, style: islandStyle))
     }
 
     // MARK: Strip (off-centre)
@@ -792,8 +794,9 @@ struct IslandView: View {
     private var stripShift: CGFloat {
         guard placement != nil else { return 0 }
         let half = expandedSize.width / 2
-        return IslandPlacement.stripCentreX(stripWidth: layoutWidth, barCentreX: barOffset,
-                                            screen: CGRect(x: -half, y: 0, width: expandedSize.width, height: 1)) - barOffset
+        return IslandPlacement.stripCentreX(
+            stripWidth: layoutWidth, barCentreX: barOffset,
+            screen: CGRect(x: -half, y: 0, width: expandedSize.width, height: 1)) - barOffset
     }
 
     // MARK: Theme and density
@@ -1017,8 +1020,10 @@ struct IslandView: View {
             .clipShape(shape)
             .background(alignment: .top) {
                 if !floats {
-                    IslandShoulders(widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10)
-                        .fill(Color.black)
+                    IslandShoulders(
+                        widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10
+                    )
+                    .fill(Color.black)
                 }
             }
             .overlay(alignment: .top) {
@@ -1237,10 +1242,11 @@ struct IslandView: View {
                 .offset(x: besideBarX(width: sideCardWidth), y: sideCentreY(height: sideCardHeight) - sideCardHeight / 2)
             sidePeek
             TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
-                IslandSideBar(parts: barParts(now: context.date), claudeColor: statusColor,
-                              claudeFraction: store.hasValue ? store.sessionFraction : nil, palette: notchPalette, leftEdge: leftEdge,
-                              thickness: CGFloat(thickness), pulseColor: alertColor,
-                              pulseOpacity: alertOnMini || state.expanded ? 0 : alertOpacity)
+                IslandSideBar(
+                    parts: barParts(now: context.date), claudeColor: statusColor,
+                    claudeFraction: store.hasValue ? store.sessionFraction : nil, palette: notchPalette, leftEdge: leftEdge,
+                    thickness: CGFloat(thickness), pulseColor: alertColor,
+                    pulseOpacity: alertOnMini || state.expanded ? 0 : alertOpacity)
             }
             .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: nil))
             .offset(x: leftEdge ? 0 : expandedSize.width - bar.width, y: sideBarY - bar.height / 2)
@@ -1320,9 +1326,11 @@ struct IslandView: View {
         .overlay(alignment: .top) { ConfettiBurst(tick: confettiTick).allowsHitTesting(false) }
         .overlay(alignment: .top) {
             // `notchHeight: 4` puts the avatars level with the rows (they start 10 pt down, as here).
-            ApprovalCelebration(tick: approvalTick, approvers: approvalNames, notchWidth: width, notchHeight: 4,
-                                thickness: CGFloat(thickness), rowOffset: approvalRowOffset, avatarsLeading: !leftEdge)
-                .frame(width: width, height: height, alignment: .top)
+            ApprovalCelebration(
+                tick: approvalTick, approvers: approvalNames, notchWidth: width, notchHeight: 4,
+                thickness: CGFloat(thickness), rowOffset: approvalRowOffset, avatarsLeading: !leftEdge
+            )
+            .frame(width: width, height: height, alignment: .top)
         }
         .scaleEffect(x: reduceMotion ? 1 : 0.6 + 0.4 * min(max(peekProgress, 0), 1), y: 1, anchor: leftEdge ? .leading : .trailing)
         .opacity(state.expanded ? 0 : min(peekOpacity, Double(min(max(peekProgress, 0), 1))))
