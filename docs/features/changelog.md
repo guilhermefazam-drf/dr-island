@@ -2,6 +2,13 @@
 
 *[← Índice das funcionalidades](../features.md)*
 
+## v1.0.1 (18/dez/2026)
+
+- GitHub só de leitura garantido no código (`GitHubReadOnlyGuard`): só `gh api` com `GET`/`HEAD` e GraphQL `query`; a única escrita é o gist de backup da app.
+- Jira só de leitura mais estrito (sem corpo em stream nem cabeçalhos que mudem o método).
+- Corrigido: o `gh` podia bloquear com várias leituras em simultâneo.
+- Código formatado com `swift-format`, licença MIT, `CONTRIBUTING.md` e `CHANGELOG.md`; mais testes do Core (482).
+
 ## v1.0.0 (17/dez/2026)
 
 - Primeira versão distribuída como DMG (`release/<VERSION>/`, gerado por `scripts/dmg.sh`).

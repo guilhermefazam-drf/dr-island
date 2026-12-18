@@ -4,9 +4,19 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.0.1] — 2026-12-18
+
 ### Alterado
+- GitHub só de leitura: todas as chamadas ao `gh` passam pelo `GitHubReadOnlyGuard` (só `gh api`, `GET`/`HEAD` e GraphQL `query`); a única escrita permitida é o gist de backup da própria app.
+- Jira só de leitura mais estrito: recusa também pedidos com corpo em stream e cabeçalhos que mudam o método.
 - Código formatado com `swift-format` (configuração em `.swift-format`).
-- Licença MIT (`LICENSE`).
+- Licença MIT (`LICENSE`), `CONTRIBUTING.md` e este `CHANGELOG.md`.
+
+### Corrigido
+- O `gh` podia ficar à espera para sempre com várias leituras ao mesmo tempo; já não herda o stdin da app nem um `GH_TOKEN` do ambiente.
+
+### Testes
+- Mais testes do Core (cliente do Jira, BoardParser, avisos, OneDriveBackup, GistSyncClient, guarda do GitHub e fronteira só de leitura): 399 → 482.
 
 ## [1.0.0] — 2026-12-17
 
