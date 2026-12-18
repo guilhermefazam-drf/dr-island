@@ -145,4 +145,21 @@ import Testing
     @Test func aBodyIsRefusedEvenOnGet() {
         #expect(throws: JiraError.readOnly) { try JiraClient.requireReadOnly(request("GET", body: true)) }
     }
+
+    @Test func aBodyStreamIsRefusedEvenOnGet() {
+        var streamed = request("GET")
+        streamed.httpBodyStream = InputStream(data: Data("{}".utf8))
+        #expect(throws: JiraError.readOnly) { try JiraClient.requireReadOnly(streamed) }
+    }
+
+    @Test(arguments: ["X-HTTP-Method-Override", "x-http-method", "X-Method-Override"])
+    func methodOverrideHeadersAreRefused(header: String) {
+        var overridden = request("GET")
+        overridden.setValue("DELETE", forHTTPHeaderField: header)
+        #expect(throws: JiraError.readOnly) { try JiraClient.requireReadOnly(overridden) }
+    }
+
+    @Test func lowercaseMethodsAreCheckedToo() {
+        #expect(throws: JiraError.readOnly) { try JiraClient.requireReadOnly(request("delete")) }
+    }
 }

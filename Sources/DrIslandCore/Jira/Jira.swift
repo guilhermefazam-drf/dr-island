@@ -321,10 +321,15 @@ public struct JiraClient: Sendable {
         return (site, Self.authorizationHeader(email: config.email, token: config.token))
     }
 
-    /// Jira is read-only for this app: every request goes through `get`, which refuses anything but GET/HEAD.
+    /// Jira is read-only for this app: every request goes through `get`, which refuses anything but a bodiless GET/HEAD,
+    /// and any header asking the server to treat the request as another method.
     static func requireReadOnly(_ request: URLRequest) throws {
         let method = (request.httpMethod ?? "GET").uppercased()
-        guard method == "GET" || method == "HEAD", request.httpBody == nil else { throw JiraError.readOnly }
+        guard method == "GET" || method == "HEAD", request.httpBody == nil, request.httpBodyStream == nil else {
+            throw JiraError.readOnly
+        }
+        let overrides = ["X-HTTP-Method-Override", "X-HTTP-Method", "X-Method-Override"]
+        guard overrides.allSatisfy({ request.value(forHTTPHeaderField: $0) == nil }) else { throw JiraError.readOnly }
     }
 
     /// `DR_ISLAND_JIRA_TRACE=1`: every Jira read is printed to stderr with its time and size (development aid; the

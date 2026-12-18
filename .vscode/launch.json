@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:token-island}",
+            "name": "Debug DrIsland",
+            "target": "DrIsland",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug DrIsland"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:token-island}",
+            "name": "Release DrIsland",
+            "target": "DrIsland",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release DrIsland"
+        }
+    ]
+}

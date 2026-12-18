@@ -169,7 +169,7 @@ public struct GistSyncClient: Sendable {
 
     let gh: String
 
-    /// `nil` when `gh` is not installed.
+    /// `nil` when `gh` is not installed. Gists need the user's own `gh` login (fine-grained tokens do not cover them).
     public init?(ghPath: String? = nil) {
         guard let gh = GitHubClient.locateGh(override: ghPath) else { return nil }
         self.gh = gh
@@ -259,7 +259,9 @@ public struct GistSyncClient: Sendable {
     }
 
     func run(_ arguments: [String], input: Data? = nil) throws -> Data {
-        do { return try GitHubClient.run(gh, arguments, input: input) } catch GitHubError.failed(let line) where line.contains("404") {
+        do { return try GitHubClient.run(gh, arguments, input: input, allowGistWrite: true) } catch GitHubError.failed(let line)
+            where line.contains("404")
+        {
             throw GistSyncError.notFound
         }
     }

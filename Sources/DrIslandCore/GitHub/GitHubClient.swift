@@ -5,9 +5,11 @@ public enum GitHubError: Error, Equatable {
     case notAuthenticated
     case failed(String)
     case invalidResponse
+    /// The call could change something on GitHub, which this app never does (see `GitHubReadOnlyGuard`).
+    case notReadOnly(String)
 }
 
-/// Talks to GitHub through the user's already-authenticated `gh` CLI (no token handled by this app).
+/// Talks to GitHub through the `gh` CLI: with the user's own login, or with a read-only token given in `Options.token`.
 public struct GitHubClient: Sendable {
     public struct Options: Sendable, Equatable {
         public var ghPath: String?  // nil/empty = auto-detect
@@ -15,11 +17,16 @@ public struct GitHubClient: Sendable {
         public var scope: String  // "org" or "org/repo", comma-separated; empty = everything
         public var limit: Int
         public var includeMentions: Bool
+        /// A fine-grained personal access token (read-only) handed to `gh` as `GH_TOKEN`, so the app does not use the
+        /// broader login of `gh auth login`. nil/empty = use the user's `gh` login.
+        public var token: String?
 
         public init(
-            ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = 20, includeMentions: Bool = true
+            ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = 20, includeMentions: Bool = true,
+            token: String? = nil
         ) {
             self.includeMentions = includeMentions
+            self.token = token
             self.ghPath = ghPath; self.includeReviewRequests = includeReviewRequests; self.scope = scope; self.limit = limit
         }
     }
@@ -36,7 +43,8 @@ public struct GitHubClient: Sendable {
     public func fetch(_ options: Options) async throws -> PullRequestSnapshot {
         guard let gh = Self.locateGh(override: options.ghPath) else { throw GitHubError.notInstalled }
         let arguments = Self.arguments(for: options)
-        let data = try await Task.detached { try Self.run(gh, arguments) }.value
+        let token = options.token
+        let data = try await Task.detached { try Self.run(gh, arguments, token: token) }.value
         do { return try GitHubParser.parse(data) } catch { throw GitHubError.invalidResponse }
     }
 
@@ -102,37 +110,54 @@ public struct GitHubClient: Sendable {
         return .failed(String(firstLine.prefix(200)))
     }
 
-    // MARK: Process
-
-    /// Runs `gh` and returns its stdout; `input` is written to its stdin (for `gh api --input -`).
-    static func run(_ executable: String, _ arguments: [String], input: Data? = nil) throws -> Data {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: executable)
-        process.arguments = arguments
-        var env = ProcessInfo.processInfo.environment
+    /// The environment `gh` runs in: a fixed `PATH`, no prompts or update notices and, when given, the token as `GH_TOKEN`
+    /// (which `gh` prefers over its stored login). Without a token, an inherited `GH_TOKEN` is dropped so the behaviour
+    /// does not depend on how the app was launched.
+    static func environment(token: String?, base: [String: String] = ProcessInfo.processInfo.environment) -> [String: String] {
+        var env = base
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
         env["GH_PROMPT_DISABLED"] = "1"
         env["GH_NO_UPDATE_NOTIFIER"] = "1"
         env["NO_COLOR"] = "1"
-        process.environment = env
+        env.removeValue(forKey: "GH_TOKEN")
+        env.removeValue(forKey: "GITHUB_TOKEN")
+        if let token = token?.trimmingCharacters(in: .whitespacesAndNewlines), !token.isEmpty { env["GH_TOKEN"] = token }
+        return env
+    }
+
+    // MARK: Process
+
+    /// Runs `gh` and returns its stdout; `input` is written to its stdin (for `gh api --input -`).
+    static func run(
+        _ executable: String, _ arguments: [String], input: Data? = nil, token: String? = nil, allowGistWrite: Bool = false
+    ) throws -> Data {
+        try GitHubReadOnlyGuard.validate(arguments, allowGistWrite: allowGistWrite)
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.environment = environment(token: token)
         let out = Pipe(), err = Pipe()
         process.standardOutput = out
         process.standardError = err
         let inPipe = input.map { _ in Pipe() }
-        if let inPipe { process.standardInput = inPipe }
+        // Never inherit the app's stdin: without a body `gh` must not wait for one.
+        process.standardInput = inPipe ?? FileHandle.nullDevice
         do { try process.run() } catch { throw GitHubError.notInstalled }
+        // The body is written and stderr drained on threads of their own, not on a dispatch queue: this function
+        // blocks its caller (often a thread of the Swift concurrency pool), and with a few calls at once the queue's
+        // threads can all be taken by blocked callers, so the helper never runs and `gh` waits forever for its stdin.
         if let inPipe, let input {
-            // Written off this thread so a large body cannot block while gh waits to drain its own stdout.
-            DispatchQueue.global().async {
+            // Off this thread so a large body cannot block while gh waits to drain its own stdout.
+            Thread.detachNewThread {
                 inPipe.fileHandleForWriting.write(input)
                 try? inPipe.fileHandleForWriting.close()
             }
         }
-        // Drain stderr concurrently so a chatty gh cannot fill the pipe and deadlock.
+        // Drained concurrently so a chatty gh cannot fill the pipe and deadlock.
         let errBox = DataBox()
         let group = DispatchGroup()
         group.enter()
-        DispatchQueue.global().async {
+        Thread.detachNewThread {
             errBox.data = err.fileHandleForReading.readDataToEndOfFile()
             group.leave()
         }
