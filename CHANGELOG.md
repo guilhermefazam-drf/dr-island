@@ -4,6 +4,9 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+### Adicionado
+- Ocultar e voltar a mostrar blocos da ilha: o olho em cada card no modo «Editar» e um interruptor por bloco em Definições → Layout, com o mesmo estado (guardado no layout e no gist). O bloco oculto mantém o lugar.
+
 ## [1.0.1] — 2026-12-18
 
 ### Alterado

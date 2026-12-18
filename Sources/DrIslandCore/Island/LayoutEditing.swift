@@ -10,6 +10,8 @@ public enum LayoutEditing {
         case empty
         /// Turned off in Settings.
         case disabled
+        /// Hidden by the user (eye button or Settings → Layout): kept in its place but left out of the island.
+        case hidden
         /// Bento shows it elsewhere (numbers, dock or events strip); its place only counts in Camadas.
         case heldOutside
     }
@@ -41,7 +43,9 @@ public enum LayoutEditing {
         return index > own ? index - 1 : index
     }
 
-    public static func tileState(enabled: Bool, shown: Bool, heldOutside: Bool) -> TileState {
+    /// Hidden wins: it is the user's own choice for this card, whatever the source or the style does.
+    public static func tileState(enabled: Bool, shown: Bool, heldOutside: Bool, hidden: Bool = false) -> TileState {
+        if hidden { return .hidden }
         if heldOutside { return .heldOutside }
         if !enabled { return .disabled }
         return shown ? .normal : .empty
@@ -52,6 +56,7 @@ public enum LayoutEditing {
         case .normal: return nil
         case .empty: return "vazio"
         case .disabled: return "desligado"
+        case .hidden: return "oculto"
         case .heldOutside:
             switch block {
             case .music: return "na dock"
@@ -59,5 +64,10 @@ public enum LayoutEditing {
             default: return "na faixa de números"
             }
         }
+    }
+
+    /// The eye button's help text on a tile.
+    public static func visibilityHelp(hidden: Bool, block: IslandBlock) -> String {
+        hidden ? "Mostrar «\(block.title)» na ilha" : "Ocultar «\(block.title)» da ilha"
     }
 }
