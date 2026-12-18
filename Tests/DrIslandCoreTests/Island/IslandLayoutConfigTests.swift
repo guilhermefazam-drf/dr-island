@@ -130,3 +130,54 @@ import Testing
         #expect(IslandLayoutConfig.decode(#"{"columns":[["claude"]],"kpiOrder":["alerts","nope"]}"#).kpiOrder.first == .alerts)
     }
 }
+
+@Suite struct IslandLayoutHiddenBlocksTests {
+    @Test func hidingKeepsThePlaceAndShowingPutsItBack() {
+        let layout = IslandLayoutConfig.twoColumns
+        let hidden = layout.setting(.music, hidden: true)
+        #expect(hidden.isHidden(.music))
+        #expect(hidden.columns == layout.columns)  // still in its column, in its place
+        #expect(!hidden.shownColumns.flatMap { $0 }.contains(.music))
+        #expect(hidden.shownColumns[1] == layout.columns[1])
+        #expect(hidden.setting(.music, hidden: false) == layout)
+        #expect(layout.setting(.music, hidden: false) == layout)  // showing a shown block changes nothing
+    }
+
+    @Test func hiddenSurvivesEveryOtherChange() {
+        let layout = IslandLayoutConfig.vertical.setting(.focus, hidden: true).setting(.timeline, hidden: true)
+        let expected: Set<IslandBlock> = [.focus, .timeline]
+        #expect(layout.resized(to: 3).hidden == expected)
+        #expect(layout.moving(.focus, toColumn: 0).hidden == expected)
+        #expect(layout.shifting(.focus, by: -1).hidden == expected)
+        #expect(layout.inserting(.focus, column: 0, at: 0).hidden == expected)
+        #expect(layout.withExtraColumnWidth(20).hidden == expected)
+        #expect(layout.withKPIOrder(BentoLayout.KPI.allCases.reversed()).hidden == expected)
+        let arranged = layout.withExtraColumnWidth(20).arranged(like: .threeColumns)
+        #expect(arranged.columns == IslandLayoutConfig.threeColumns.columns)
+        #expect(arranged.hidden == expected && arranged.extraColumnWidth == 20)
+    }
+
+    @Test func roundTripIsStableAndOlderLayoutsShowEverything() {
+        let layout = IslandLayoutConfig.threeColumns.setting(.timeline, hidden: true).setting(.claude, hidden: true)
+        let json = layout.encoded()
+        #expect(IslandLayoutConfig.decode(json) == layout)
+        #expect(json.contains(#""hidden":["claude","timeline"]"#))  // in the blocks' order, whatever the set's
+        // A layout saved before this (no key) keeps its arrangement and hides nothing.
+        let old = IslandLayoutConfig.decode(#"{"columns":[["music","claude"],["jira"]],"extraColumnWidth":10}"#)
+        #expect(old.hidden.isEmpty)
+        #expect(old.columns[0].prefix(2) == [.music, .claude] && old.extraColumnWidth == 10)
+        // Nothing hidden: the key is left out, so the saved string is as before.
+        #expect(!IslandLayoutConfig.vertical.encoded().contains("hidden"))
+    }
+
+    @Test func unknownAndRenamedHiddenNames() {
+        let layout = IslandLayoutConfig.decode(#"{"columns":[["claude"]],"hidden":["nope","jiraApprovals","music"]}"#)
+        #expect(layout.hidden == [.jira, .music])
+    }
+
+    @Test func withHiddenReplacesTheSet() {
+        let layout = IslandLayoutConfig.vertical.setting(.music, hidden: true).withHidden([.alerts])
+        #expect(layout.hidden == [.alerts])
+        #expect(layout.withHidden([]).hidden.isEmpty)
+    }
+}

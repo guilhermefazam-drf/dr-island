@@ -50,9 +50,16 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     /// Bento's numbers on top, in the user's order (every one exactly once; which of them show depends on the column
     /// count and the sources that are on, see `BentoLayout.kpis`).
     public private(set) var kpiOrder: [BentoLayout.KPI]
+    /// Blocks the user hid: they keep their place in `columns` (so showing one again puts it back where it was) but the
+    /// island leaves their card out. Separate from the sources' own switches in Settings.
+    public private(set) var hidden: Set<IslandBlock>
 
-    public init(columns: [[IslandBlock]], extraColumnWidth: Double = 0, kpiOrder: [BentoLayout.KPI] = BentoLayout.KPI.allCases) {
+    public init(
+        columns: [[IslandBlock]], extraColumnWidth: Double = 0, kpiOrder: [BentoLayout.KPI] = BentoLayout.KPI.allCases,
+        hidden: Set<IslandBlock> = []
+    ) {
         self.columns = columns
+        self.hidden = hidden
         self.extraColumnWidth = min(max(extraColumnWidth, -60), Self.maxExtraColumnWidth)
         var seen = Set<BentoLayout.KPI>()
         let kept = kpiOrder.filter { seen.insert($0).inserted }
@@ -60,17 +67,37 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
         normalize()
     }
 
-    /// The same layout with other columns (the width and the numbers' order are kept).
+    /// The same layout with other columns (the width, the numbers' order and the hidden blocks are kept).
     private func with(columns: [[IslandBlock]]) -> IslandLayoutConfig {
-        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: kpiOrder)
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: kpiOrder, hidden: hidden)
     }
 
     public func withExtraColumnWidth(_ extra: Double) -> IslandLayoutConfig {
-        IslandLayoutConfig(columns: columns, extraColumnWidth: extra, kpiOrder: kpiOrder)
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extra, kpiOrder: kpiOrder, hidden: hidden)
     }
 
     public func withKPIOrder(_ order: [BentoLayout.KPI]) -> IslandLayoutConfig {
-        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: order)
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: order, hidden: hidden)
+    }
+
+    /// The same layout with these blocks hidden (and every other one shown).
+    public func withHidden(_ blocks: Set<IslandBlock>) -> IslandLayoutConfig {
+        IslandLayoutConfig(columns: columns, extraColumnWidth: extraColumnWidth, kpiOrder: kpiOrder, hidden: blocks)
+    }
+
+    /// Hides or shows one block; its place in the columns does not change.
+    public func setting(_ block: IslandBlock, hidden isHidden: Bool) -> IslandLayoutConfig {
+        withHidden(isHidden ? hidden.union([block]) : hidden.subtracting([block]))
+    }
+
+    public func isHidden(_ block: IslandBlock) -> Bool { hidden.contains(block) }
+
+    /// The columns without the hidden blocks: what the island lays out (before each card's own rules about being empty).
+    public var shownColumns: [[IslandBlock]] { columns.map { $0.filter { !hidden.contains($0) } } }
+
+    /// One of the presets, keeping this layout's column width and hidden blocks (the numbers' order is the preset's).
+    public func arranged(like preset: IslandLayoutConfig) -> IslandLayoutConfig {
+        IslandLayoutConfig(columns: preset.columns, extraColumnWidth: extraColumnWidth, kpiOrder: preset.kpiOrder, hidden: hidden)
     }
 
     public static let vertical = IslandLayoutConfig(columns: [
@@ -186,13 +213,28 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     }
 
     // Decoding goes through the normalising initialiser, so a hand-edited or older value is repaired.
-    private enum CodingKeys: String, CodingKey { case columns, extraColumnWidth, kpiOrder }
+    private enum CodingKeys: String, CodingKey { case columns, extraColumnWidth, kpiOrder, hidden }
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let raw = try container.decode([[String]].self, forKey: .columns)
         let extra = try container.decodeIfPresent(Double.self, forKey: .extraColumnWidth) ?? 0
         // Unknown names (from a newer version) are dropped; a layout saved before the order existed gets the default.
         let order = (try container.decodeIfPresent([String].self, forKey: .kpiOrder) ?? []).compactMap(BentoLayout.KPI.init(rawValue:))
-        self.init(columns: raw.map { $0.compactMap(Self.block(named:)) }, extraColumnWidth: extra, kpiOrder: order)
+        // A layout saved before blocks could be hidden shows them all.
+        let hidden = (try container.decodeIfPresent([String].self, forKey: .hidden) ?? []).compactMap(Self.block(named:))
+        self.init(
+            columns: raw.map { $0.compactMap(Self.block(named:)) }, extraColumnWidth: extra, kpiOrder: order, hidden: Set(hidden))
+    }
+
+    /// `hidden` is written in the blocks' own order (a stable string for the gist backup) and left out when empty, so
+    /// a layout with nothing hidden is saved exactly as before.
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(columns, forKey: .columns)
+        try container.encode(extraColumnWidth, forKey: .extraColumnWidth)
+        try container.encode(kpiOrder, forKey: .kpiOrder)
+        if !hidden.isEmpty {
+            try container.encode(IslandBlock.allCases.filter(hidden.contains), forKey: .hidden)
+        }
     }
 }

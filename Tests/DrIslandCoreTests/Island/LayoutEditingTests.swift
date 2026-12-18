@@ -31,6 +31,15 @@ import Testing
         #expect(LayoutEditing.tileState(enabled: false, shown: false, heldOutside: false) == .disabled)
         #expect(LayoutEditing.tileState(enabled: true, shown: false, heldOutside: false) == .empty)
         #expect(LayoutEditing.tileState(enabled: true, shown: true, heldOutside: false) == .normal)
+        // Hidden by the user wins over everything else.
+        #expect(LayoutEditing.tileState(enabled: true, shown: true, heldOutside: false, hidden: true) == .hidden)
+        #expect(LayoutEditing.tileState(enabled: false, shown: false, heldOutside: true, hidden: true) == .hidden)
+    }
+
+    @Test func hiddenCaptionAndHelp() {
+        #expect(LayoutEditing.caption(.hidden, block: .music) == "oculto")
+        #expect(LayoutEditing.visibilityHelp(hidden: false, block: .music) == "Ocultar «Música» da ilha")
+        #expect(LayoutEditing.visibilityHelp(hidden: true, block: .music) == "Mostrar «Música» na ilha")
     }
 
     @Test func captions() {

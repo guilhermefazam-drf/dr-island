@@ -1,7 +1,8 @@
 import DrIslandCore
 import SwiftUI
 
-/// Where each block of the island goes: the number of columns, a preset, and each block's column and order.
+/// Where each block of the island goes: the number of columns, a preset, and each block's column, order and whether it
+/// shows at all (the same hidden state as the eye on the island's «Editar» tiles).
 struct LayoutPage: View {
     @AppStorage(SettingsKey.islandLayout) private var json = IslandLayoutConfig.vertical.encoded()
     @AppStorage(SettingsKey.islandDensity) private var density = IslandDensity.regular.rawValue
@@ -27,16 +28,16 @@ struct LayoutPage: View {
                         .frame(width: 64, alignment: .trailing)
                 }
                 HStack {
-                    Button("Vertical") { save(IslandLayoutConfig.vertical.withExtraColumnWidth(layout.extraColumnWidth)) }
-                    Button("Duas colunas") { save(IslandLayoutConfig.twoColumns.withExtraColumnWidth(layout.extraColumnWidth)) }
-                    Button("Três colunas") { save(IslandLayoutConfig.threeColumns.withExtraColumnWidth(layout.extraColumnWidth)) }
+                    Button("Vertical") { save(layout.arranged(like: .vertical)) }
+                    Button("Duas colunas") { save(layout.arranged(like: .twoColumns)) }
+                    Button("Três colunas") { save(layout.arranged(like: .threeColumns)) }
                     Spacer()
                 }
             } header: {
                 Text("Disposição")
             } footer: {
                 Text(
-                    "A ilha tem sempre colunas do mesmo tamanho, centradas no notch. Por defeito, em Normal, 1 coluna mede 400 pt, 2 medem 660 e 3 medem 870 (em Compacto, 340, 560 e 740); o seletor acima alarga ou estreita todas as colunas (a largura total aparece à direita). A altura é a da coluna mais alta. Blocos sem conteúdo (sem atalhos) ou desligados em «Conteúdo» não ocupam espaço."
+                    "A ilha tem sempre colunas do mesmo tamanho, centradas no notch. Por defeito, em Normal, 1 coluna mede 400 pt, 2 medem 660 e 3 medem 870 (em Compacto, 340, 560 e 740); o seletor acima alarga ou estreita todas as colunas (a largura total aparece à direita). A altura é a da coluna mais alta. Blocos sem conteúdo (sem atalhos), desligados em «Conteúdo» ou ocultos abaixo não ocupam espaço."
                 )
             }
             ForEach(Array(layout.columns.enumerated()), id: \.offset) { index, column in
@@ -48,16 +49,26 @@ struct LayoutPage: View {
                 }
             }
             Section {
-                Button("Repor layout vertical") { save(IslandLayoutConfig.vertical.withExtraColumnWidth(layout.extraColumnWidth)) }
+                HStack {
+                    Button("Mostrar todos os blocos") { save(layout.withHidden([])) }.disabled(layout.hidden.isEmpty)
+                    Button("Repor layout vertical") { save(layout.arranged(like: .vertical)) }
+                    Spacer()
+                }
+            } footer: {
+                Text(
+                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo, a dock e a faixa de eventos seguem as suas próprias opções."
+                )
             }
         }
         .formStyle(.grouped)
     }
 
     private func row(_ block: IslandBlock, in column: [IslandBlock]) -> some View {
-        HStack(spacing: 10) {
+        let shown = Binding(get: { !layout.isHidden(block) }, set: { save(layout.setting(block, hidden: !$0)) })
+        return HStack(spacing: 10) {
             Image(systemName: block.icon).frame(width: 22).foregroundStyle(.tint)
-            Text(block.title)
+            Text(block.title).foregroundStyle(shown.wrappedValue ? .primary : .secondary)
+            if !shown.wrappedValue { Text("oculto").font(.caption).foregroundStyle(.secondary) }
             Spacer()
             if layout.columnCount > 1 {
                 Menu("Mover para") {
@@ -80,6 +91,8 @@ struct LayoutPage: View {
                 Image(systemName: "chevron.down")
             }
             .disabled(column.last == block).buttonStyle(.borderless)
+            Toggle("Mostrar", isOn: shown).labelsHidden().toggleStyle(.switch).controlSize(.small)
+                .help(LayoutEditing.visibilityHelp(hidden: !shown.wrappedValue, block: block))
         }
     }
 }

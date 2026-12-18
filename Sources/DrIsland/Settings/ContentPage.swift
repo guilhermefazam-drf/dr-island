@@ -72,7 +72,9 @@ struct ContentPage: View {
                     detail:
                         "O que está a tocar (Spotify, Música, Brave, Safari…) com os botões de controlo. Só aparece quando há uma faixa. Para o Spotify e a Música, o macOS pede permissão de Automação; para controlar o Brave, o Safari e outras apps (pausar, saltar), pede permissão de Acessibilidade na primeira vez que clicares num botão.",
                     isOn: $showMusic)
-                Text("Os atalhos de apps escolhem-se na página Atalhos; os PRs e as tasks, nas páginas GitHub e Jira.").font(.caption)
+                Text(
+                    "Os atalhos de apps escolhem-se na página Atalhos; os PRs e as tasks, nas páginas GitHub e Jira. Para ocultar um card sem desligar a fonte, usa a página Layout ou o olho no modo «Editar» da ilha."
+                ).font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
