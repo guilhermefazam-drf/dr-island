@@ -163,7 +163,9 @@ struct PullRequestRow: View {
         }
     }
 
+    /// In the calm look only a failing CI has a colour; passing and running are grey.
     private static func ciColor(_ ci: CIState, _ palette: IslandPalette) -> Color {
+        if palette.quietChrome, ci != .failing { return Color(palette.textTertiary) }
         switch ci {
         case .passing: return Color(palette.green)
         case .failing: return Color(palette.red)

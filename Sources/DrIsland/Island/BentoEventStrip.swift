@@ -47,7 +47,7 @@ struct BentoEventStrip: View {
         let content = VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(entry.source.title.uppercased())
-                    .foregroundStyle(entry.tone.color(in: palette))
+                    .foregroundStyle(palette.quietChrome ? Color(palette.textTertiary) : entry.tone.color(in: palette))
                 Spacer(minLength: 4)
                 Text(AlertsBlock.relative(entry.date, now: now)).foregroundStyle(Color(palette.textTertiary)).monospacedDigit()
             }

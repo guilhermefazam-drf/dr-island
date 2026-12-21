@@ -32,7 +32,7 @@ public enum IslandTheme: String, CaseIterable, Codable, Sendable {
                 surface: ThemeColor(0xFFFFFF, alpha: 0.045), surfaceRaised: ThemeColor(0xFFFFFF, alpha: 0.075),
                 border: ThemeColor(0xFFFFFF, alpha: 0.06), highlight: ThemeColor(0xFFFFFF, alpha: 0.04),
                 text: ThemeColor(0xF2F2F3), textSecondary: ThemeColor(0x9A9AA0), textTertiary: ThemeColor(0x76767D),
-                accent: ThemeColor(0x5AB0FF), green: ThemeColor(0x28C840), amber: ThemeColor(0xFEBC2E), red: ThemeColor(0xFF5F57),
+                accent: ThemeColor(0x7AAFE0), green: ThemeColor(0x6FB886), amber: ThemeColor(0xD6AE62), red: ThemeColor(0xE0716A),
                 purple: ThemeColor(0x8E8E8E), pink: ThemeColor(0x8E8E8E), orange: ThemeColor(0x8E8E8E), info: ThemeColor(0x8E8E8E),
                 neutral: ThemeColor(0x8E8E8E), isLight: false, quietChrome: true)
         case .grafite:

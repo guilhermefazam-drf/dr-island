@@ -24,10 +24,11 @@ import Testing
 
     @Test func calmaKeepsTheMeaningfulHues() {
         let p = IslandTheme.calma.palette
-        #expect(p.accent == ThemeColor(0x5AB0FF))
-        #expect(p.red == ThemeColor(0xFF5F57))
-        #expect(p.green == ThemeColor(0x28C840))
-        #expect(p.amber == ThemeColor(0xFEBC2E))
+        // Muted, so the meaning shows without the island turning colourful again.
+        #expect(p.accent == ThemeColor(0x7AAFE0))
+        #expect(p.red == ThemeColor(0xE0716A))
+        #expect(p.green == ThemeColor(0x6FB886))
+        #expect(p.amber == ThemeColor(0xD6AE62))
         for c in [p.purple, p.pink, p.orange, p.info, p.neutral] {
             #expect(c.r == c.g && c.g == c.b, "\(c)")
         }

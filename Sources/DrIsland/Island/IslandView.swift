@@ -569,7 +569,10 @@ struct IslandView: View {
                 id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
                 value: "\(mine + review)", unit: "abertos",
                 detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
-                gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
+                gauge: .stack([
+                    (Double(mine), Color(p.quietChrome ? p.textSecondary : p.green)),
+                    (Double(review), Color(p.quietChrome ? p.accent : p.purple)),
+                ]))
         case .sprint:
             guard showSprint else {
                 return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
