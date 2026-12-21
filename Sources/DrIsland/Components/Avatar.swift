@@ -17,14 +17,18 @@ struct Avatar: View {
         Color(red: 0.36, green: 0.62, blue: 0.24), Color(red: 0.55, green: 0.40, blue: 0.80),
     ]
 
+    private var fill: Color {
+        palette.quietChrome ? Color(palette.surfaceRaised) : Self.hues[AvatarColor.index(for: name ?? "", count: Self.hues.count)]
+    }
+
     var body: some View {
         if showOwner, let label = Owner.label(name: name, isMine: isMine) {
             let size = CGFloat(metrics.tile) - (metrics.rowHasMeta ? 4 : 2)
             Text(label)
                 .font(.system(size: size * 0.45, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(palette.quietChrome ? Color(palette.textSecondary) : .white)
                 .frame(width: size, height: size)
-                .background(Circle().fill(Self.hues[AvatarColor.index(for: name ?? "", count: Self.hues.count)]))
+                .background(Circle().fill(fill))
                 .islandTip(name ?? "")
                 .accessibilityLabel(name ?? label)
         }

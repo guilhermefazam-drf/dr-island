@@ -8,6 +8,8 @@ struct ListRow<Leading: View, Trailing: View>: View {
     let title: String
     var meta: String?
     var tint: Color?
+    /// A small dot before the row (the calm look's emphasis); in the calm look it replaces `tint`.
+    var mark: Color?
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
     @Environment(\.islandPalette) private var palette
@@ -15,19 +17,23 @@ struct ListRow<Leading: View, Trailing: View>: View {
     @Environment(\.listKeyCharacters) private var keyCharacters
 
     init(
-        key: String?, title: String, meta: String? = nil, tint: Color? = nil,
+        key: String?, title: String, meta: String? = nil, tint: Color? = nil, mark: Color? = nil,
         @ViewBuilder leading: () -> Leading, @ViewBuilder trailing: () -> Trailing
     ) {
         self.key = key
         self.title = title
         self.meta = meta
         self.tint = tint
+        self.mark = mark
         self.leading = leading()
         self.trailing = trailing()
     }
 
     var body: some View {
         HStack(spacing: 8) {
+            if palette.quietChrome {
+                Circle().fill(mark ?? .clear).frame(width: 6, height: 6).accessibilityHidden(true)
+            }
             leading
             if let key {
                 Text(key)
@@ -57,7 +63,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
         .background {
             // Inset 1 pt top and bottom: two tinted rows in a row keep a 2 pt gap instead of merging into one block,
             // and the row's height (which the card sizes count on) does not change.
-            if let tint { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint).padding(.horizontal, -6).padding(.vertical, 1) }
+            if let tint, !palette.quietChrome { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint).padding(.horizontal, -6).padding(.vertical, 1) }
         }
         .contentShape(Rectangle())
     }

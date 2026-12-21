@@ -22,7 +22,7 @@ struct FocusBlock: View {
             HStack(spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: CGFloat(metrics.tile) * 0.3, style: .continuous)
-                        .fill(Color(palette.source(.focus)).opacity(0.2))
+                        .fill(Color(palette.tileFill(for: .focus)))
                     Image(systemName: "timer")
                         .font(.system(size: CGFloat(metrics.tile) * 0.45, weight: .semibold))
                         .foregroundStyle(Color(palette.source(.focus)))

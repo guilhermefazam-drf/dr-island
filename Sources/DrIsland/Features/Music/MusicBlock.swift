@@ -76,7 +76,7 @@ struct MusicBlock: View {
                 .frame(width: CGFloat(metrics.tile), height: CGFloat(metrics.tile))
                 .background(
                     RoundedRectangle(cornerRadius: CGFloat(metrics.tile) * 0.3, style: .continuous).fill(
-                        Color(palette.source(.music)).opacity(0.2)))
+                        Color(palette.tileFill(for: .music))))
             Text("Nada a tocar").font(.system(size: CGFloat(metrics.bodySize))).foregroundStyle(Color(palette.textSecondary))
             Spacer(minLength: 0)
         }
@@ -95,7 +95,7 @@ struct MusicBlock: View {
                     Image(nsImage: art).resizable().scaledToFill()
                 } else {
                     Image(systemName: "music.note").foregroundStyle(Color(palette.source(.music)))
-                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(palette.source(.music)).opacity(0.2))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(palette.tileFill(for: .music)))
                 }
             }
             .frame(width: coverSize, height: coverSize)

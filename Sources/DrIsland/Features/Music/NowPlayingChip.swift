@@ -46,7 +46,7 @@ struct NowPlayingChip: View {
                 Image(nsImage: art).resizable().scaledToFill()
             } else {
                 Image(systemName: "music.note").foregroundStyle(Color(palette.source(.music)))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(palette.source(.music)).opacity(0.2))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(palette.tileFill(for: .music)))
             }
         }
         .frame(width: size, height: size)

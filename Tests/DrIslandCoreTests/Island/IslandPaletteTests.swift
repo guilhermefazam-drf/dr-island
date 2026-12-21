@@ -52,4 +52,11 @@ import Testing
     @Test func adjustedKeepsQuietChrome() {
         #expect(IslandTheme.calma.palette.adjusted(increaseContrast: true, reduceTransparency: true).quietChrome)
     }
+
+    @Test func tileFillIsQuietOnlyInCalma() {
+        let calma = IslandTheme.calma.palette
+        #expect(calma.tileFill(for: .music) == calma.surfaceRaised)
+        let grafite = IslandTheme.grafite.palette
+        #expect(grafite.tileFill(for: .music) == grafite.pink.withAlpha(0.2))
+    }
 }
