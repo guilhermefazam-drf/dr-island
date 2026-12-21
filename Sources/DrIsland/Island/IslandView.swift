@@ -841,10 +841,13 @@ struct IslandView: View {
     /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
     /// bottom-right corner. It is always last, so it adds to the height on its own.
     private var bottomRowHeight: CGFloat {
-        if !shortcuts.isEmpty || dockMusic != nil { return ShortcutsDock.height(islandMetrics) }
+        if hasDockContent, !headerHoldsShortcuts { return ShortcutsDock.height(islandMetrics) }
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
+    /// The calm look moves the shortcuts (and Bento's «a tocar») into the header: no dock under the columns.
+    private var headerHoldsShortcuts: Bool { islandPalette.quietChrome && hasDockContent }
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
@@ -1346,6 +1349,11 @@ struct IslandView: View {
             .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
                 HStack(alignment: .top, spacing: 2) {
+                    if headerHoldsShortcuts {
+                        HeaderShortcuts(shortcuts: shortcuts, music: dockMusic, height: metrics.height)
+                            .opacity(showContent ? 1 : 0)
+                            .allowsHitTesting(showContent)
+                    }
                     liveBadge
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
@@ -1675,7 +1683,7 @@ struct IslandView: View {
         }
         if bottomRowHeight > 0 {
             ZStack {
-                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                if hasDockContent, !headerHoldsShortcuts { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
                 brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: bottomRowHeight)

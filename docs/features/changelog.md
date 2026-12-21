@@ -6,6 +6,7 @@
 
 - Novo tema **Calma**, agora o padrão: cinzento com um acento azul para o que precisa de ti e vermelho para o que está partido; verde e âmbar ficam onde têm significado (anel do Claude, aprovações, CI, sprint goal, bugs e features). As linhas trocam os fundos coloridos por um ponto à esquerda. Os outros temas ficam iguais; quem já tinha escolhido um tema mantém-no.
 - O bloco **Avisos recentes** passa a vir desligado (em Bento sai também o número Avisos e a faixa de eventos). Os avisos continuam: pulso, mini ilha, banner, notificações e histórico. Liga-se em Definições → Conteúdo.
+- No tema Calma os atalhos passam para o cabeçalho (ícones pequenos em cinzento, com cor ao passar o rato) e a dock de baixo desaparece; em Bento, «a tocar» vai também para o cabeçalho. A faixa de avisos passa a uma só linha.
 
 ## v1.0.1 (18/dez/2026)
 
