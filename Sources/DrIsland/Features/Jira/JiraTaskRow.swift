@@ -19,7 +19,7 @@ struct JiraTaskRow: View {
         Button {
             NSWorkspace.shared.open(task.url)
         } label: {
-            ListRow(key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint) {
+            ListRow(key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
                 // Always the same width, so a type with no icon does not shift the key and title.
                 if options.shows(.icon) {
                     Group {
@@ -74,6 +74,13 @@ struct JiraTaskRow: View {
         }
     }
 
+    /// The calm look's dot: red when blocked, otherwise the unseen change's tone. The sprint goal keeps its star only.
+    private var emphasis: RowEmphasis {
+        if task.isBlocked { return .danger }
+        if let change { return RowEmphasis(tone: change.tone) }
+        return .none
+    }
+
     private var tint: Color? {
         if let change { return change.tone.color(in: palette).opacity(0.16) }
         if task.isBlocked { return Color(palette.red).opacity(0.12) }
@@ -81,8 +88,14 @@ struct JiraTaskRow: View {
         return nil
     }
 
-    /// A bug gets the bug icon in red; the other types a quiet icon so the list stays scannable.
+    /// In the calm look every type and priority icon is the same quiet grey.
     private static func kindSymbol(_ kind: JiraIssueKind, _ palette: IslandPalette) -> (name: String, color: Color)? {
+        let symbol = toneKindSymbol(kind, palette)
+        return palette.quietChrome ? symbol.map { ($0.name, Color(palette.textTertiary)) } : symbol
+    }
+
+    /// A bug gets the bug icon in red; the other types a quiet icon so the list stays scannable.
+    private static func toneKindSymbol(_ kind: JiraIssueKind, _ palette: IslandPalette) -> (name: String, color: Color)? {
         switch kind {
         case .bug: return ("ladybug.fill", Color(palette.red))
         case .feature: return ("sparkles", Color(palette.green))
@@ -93,7 +106,13 @@ struct JiraTaskRow: View {
         }
     }
 
+    /// In the calm look every type and priority icon is the same quiet grey.
     private static func prioritySymbol(_ priority: String?, _ palette: IslandPalette) -> (name: String, color: Color)? {
+        let symbol = tonePrioritySymbol(priority, palette)
+        return palette.quietChrome ? symbol.map { ($0.name, Color(palette.textTertiary)) } : symbol
+    }
+
+    private static func tonePrioritySymbol(_ priority: String?, _ palette: IslandPalette) -> (name: String, color: Color)? {
         switch priority?.lowercased() {
         case "highest", "blocker", "critical": return ("chevron.up.2", Color(palette.red))
         case "high", "major": return ("chevron.up", Color(palette.amber))

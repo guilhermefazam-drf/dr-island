@@ -15,7 +15,7 @@ struct PullRequestRow: View {
         Button {
             NSWorkspace.shared.open(pr.url)
         } label: {
-            ListRow(key: "#\(pr.number)", title: pr.title, tint: tint) {
+            ListRow(key: "#\(pr.number)", title: pr.title, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
                 checksIcon.frame(width: 14)
                 ReviewIcon(pr: pr).frame(width: 18)
                 // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
@@ -30,7 +30,7 @@ struct PullRequestRow: View {
             } trailing: {
                 // At the right end, so a conflict does not push this row's key and title out of line with the others.
                 if pr.hasConflicts {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.amber)).islandTip(
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.quietChrome ? palette.accent : palette.amber)).islandTip(
                         "Conflitos com a branch base")
                 }
                 if let change {
@@ -67,6 +67,14 @@ struct PullRequestRow: View {
 
     /// CodeRabbit's open comments or rejection paint the row red (an unseen change still shows in its pill); otherwise an
     /// unseen change paints it, and so does a review that waits on the user for a reason other than "new".
+    /// The calm look's dot: red for CodeRabbit or failing CI, the accent for an unseen change or a review that waits on you.
+    private var emphasis: RowEmphasis {
+        if rabbitFlagged || pr.ci == .failing { return .danger }
+        var e = change.map { RowEmphasis(tone: $0.tone) } ?? .none
+        if pr.role == .reviewRequested { e = max(e, .attention) }
+        return e
+    }
+
     private var tint: Color? {
         if rabbitFlagged { return Color(palette.red).opacity(0.16) }
         if let change { return change.tone.color(in: palette).opacity(0.16) }
