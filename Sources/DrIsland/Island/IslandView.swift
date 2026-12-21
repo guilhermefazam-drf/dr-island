@@ -204,7 +204,10 @@ struct IslandView: View {
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
         .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
         .onChange(of: state.expanded) { _, expanded in
-            if !expanded { tips.tip = nil }
+            if !expanded {
+                tips.tip = nil
+                alertsOpen = false
+            }
             let motion = motion(opening: expanded)
             withAnimation(motion.width) { widthProgress = expanded ? 1 : 0 }
             withAnimation(motion.height) { heightProgress = expanded ? 1 : 0 }
@@ -489,7 +492,7 @@ struct IslandView: View {
     /// state instead of leaving a gap that moves the others.
     /// Every number, except Avisos while the alerts block is off (it is off by default: no empty «avisos desligados» tile).
     private var kpiAvailable: Set<BentoLayout.KPI> {
-        showAlertsBlock ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
+        showAlertsBlock && !islandPalette.quietChrome ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
     }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
@@ -661,6 +664,7 @@ struct IslandView: View {
     /// The events strip (Bento, under three columns; with three the alerts are a column card).
     private var showsEventStrip: Bool {
         isBento && layout.columnCount < 3 && showAlertsBlock && !recentAlerts.isEmpty && !briefingActive
+            && !islandPalette.quietChrome
     }
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
@@ -766,7 +770,8 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .music: return true  // shown disabled when nothing is playing
-        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive  // the briefing lists the same entries
+        // The briefing lists the same entries; the calm look has them under the header bell instead.
+        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive && !islandPalette.quietChrome
         case .briefing: return briefingActive
         case .timeline: return showTimeline
         }
@@ -845,6 +850,8 @@ struct IslandView: View {
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    /// The calm look's alerts list, open under the header bell.
+    @State private var alertsOpen = false
     private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
     /// The calm look moves the shortcuts (and Bento's «a tocar») into the header: no dock under the columns.
     private var headerHoldsShortcuts: Bool { islandPalette.quietChrome && hasDockContent }
@@ -1354,6 +1361,13 @@ struct IslandView: View {
                             .opacity(showContent ? 1 : 0)
                             .allowsHitTesting(showContent)
                     }
+                    if islandPalette.quietChrome {
+                        AlertsBell(
+                            todayCount: todayCounts.reduce(0, +), isOpen: alertsOpen, height: metrics.height, ink: headerInk
+                        ) { alertsOpen.toggle() }
+                        .opacity(showContent ? 1 : 0)
+                        .allowsHitTesting(showContent)
+                    }
                     liveBadge
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
@@ -1361,6 +1375,18 @@ struct IslandView: View {
                     gearButton
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                if alertsOpen, islandPalette.quietChrome, showContent {
+                    AlertsPopover(entries: Array(alertHistory.prefix(8))) {
+                        alertsOpen = false
+                        openHistory()
+                    }
+                    .padding(.top, metrics.height + 2)
+                    .padding(.trailing, 14)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .topTrailing)))
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: alertsOpen)
             .overlay(alignment: .bottom) {
                 if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }

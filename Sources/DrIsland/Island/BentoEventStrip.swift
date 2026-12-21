@@ -94,7 +94,7 @@ struct BentoEventStrip: View {
                     if let mark = palette.mark(for: RowEmphasis(tone: entry.tone)) {
                         Circle().fill(Color(mark)).frame(width: 5, height: 5)
                     }
-                    Text(Self.shortMessage(entry)).foregroundStyle(Color(palette.textSecondary))
+                    Text(entry.shortMessage).foregroundStyle(Color(palette.textSecondary))
                         .lineLimit(1).truncationMode(.tail)
                     Text(AlertsBlock.relative(entry.date, now: now)).foregroundStyle(Color(palette.textTertiary))
                         .monospacedDigit().fixedSize()
@@ -113,12 +113,6 @@ struct BentoEventStrip: View {
                 .font(.system(size: CGFloat(metrics.metaSize)))
         }
         .frame(height: CGFloat(metrics.rowHeight))
-    }
-
-    /// The message without its origin («GIT - CI passou: #2649» → «CI passou: #2649»).
-    private static func shortMessage(_ entry: AlertEntry) -> String {
-        let prefix = entry.kind.origin + " - "
-        return entry.message.hasPrefix(prefix) ? String(entry.message.dropFirst(prefix.count)) : entry.message
     }
 
     private func compact(now: Date) -> some View {
