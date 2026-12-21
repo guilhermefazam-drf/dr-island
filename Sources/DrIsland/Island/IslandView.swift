@@ -853,6 +853,7 @@ struct IslandView: View {
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    private static let columnTop = "column-top"
     /// Air around each column's scroll view so its clip edge falls outside the cards' borders.
     private static let clipBleed: CGFloat = 4
     /// The calm look's alerts list, open under the header bell.
@@ -1689,8 +1690,10 @@ struct IslandView: View {
         if kpiRows > 0 { kpiGrid }
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
+                ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                        Color.clear.frame(height: 0).id(Self.columnTop)
                         ForEach(column, id: \.self) { block in
                             blockView(block)
                                 .environment(\.listKeyCharacters, keyCharacters(for: block))
@@ -1702,6 +1705,10 @@ struct IslandView: View {
                     .padding(.vertical, Self.clipBleed)
                 }
                 .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
+                // Every opening starts each column at its top (scroll 0), not where it was left last time.
+                .onChange(of: state.expanded, initial: true) { _, expanded in
+                    if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
+                }
                 // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
                 // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
                 .frame(
@@ -1711,6 +1718,7 @@ struct IslandView: View {
                 .padding(.vertical, -Self.clipBleed)
                 .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
                 .environment(\.islandColumnWidth, columnWidth)
+                }
             }
         }
         .frame(height: columnsHeight, alignment: .top)
