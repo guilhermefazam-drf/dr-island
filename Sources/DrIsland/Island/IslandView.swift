@@ -665,7 +665,7 @@ struct IslandView: View {
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
         showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
+            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
