@@ -1375,18 +1375,6 @@ struct IslandView: View {
                     gearButton
                 }
             }
-            .overlay(alignment: .topTrailing) {
-                if alertsOpen, islandPalette.quietChrome, showContent {
-                    AlertsPopover(entries: Array(alertHistory.prefix(8))) {
-                        alertsOpen = false
-                        openHistory()
-                    }
-                    .padding(.top, metrics.height + 2)
-                    .padding(.trailing, 14)
-                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .topTrailing)))
-                }
-            }
-            .animation(.easeOut(duration: 0.15), value: alertsOpen)
             .overlay(alignment: .bottom) {
                 if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }
@@ -1407,6 +1395,19 @@ struct IslandView: View {
                 .allowsHitTesting(showContent)
                 .environment(\.islandContentHidden, !showContent)
             }
+            // Above the columns, so the cards never show through the list.
+            .overlay(alignment: .topTrailing) {
+                if alertsOpen, islandPalette.quietChrome, showContent {
+                    AlertsPopover(entries: Array(alertHistory.prefix(8))) {
+                        alertsOpen = false
+                        openHistory()
+                    }
+                    .padding(.top, metrics.height + 2)
+                    .padding(.trailing, 14)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .topTrailing)))
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: alertsOpen)
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
