@@ -19,7 +19,10 @@ struct JiraTaskRow: View {
         Button {
             NSWorkspace.shared.open(task.url)
         } label: {
-            ListRow(key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
+            ListRow(
+                key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint,
+                mark: palette.mark(for: emphasis).map(Color.init)
+            ) {
                 // Always the same width, so a type with no icon does not shift the key and title.
                 if options.shows(.icon) {
                     Group {

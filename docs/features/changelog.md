@@ -2,6 +2,11 @@
 
 *[← Índice das funcionalidades](../features.md)*
 
+## Por lançar
+
+- Novo tema **Calma**, agora o padrão: cinzento com um só acento azul para o que precisa de ti e vermelho só para o que está partido. As linhas trocam os fundos coloridos por um ponto à esquerda. Os outros temas ficam iguais; quem já tinha escolhido um tema mantém-no.
+- O bloco **Avisos recentes** passa a vir desligado (em Bento sai também o número Avisos e a faixa de eventos). Os avisos continuam: pulso, mini ilha, banner, notificações e histórico. Liga-se em Definições → Conteúdo.
+
 ## v1.0.1 (18/dez/2026)
 
 - GitHub só de leitura garantido no código (`GitHubReadOnlyGuard`): só `gh api` com `GET`/`HEAD` e GraphQL `query`; a única escrita é o gist de backup da app.

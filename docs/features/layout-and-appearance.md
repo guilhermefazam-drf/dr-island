@@ -36,7 +36,7 @@
 ![Estilo Bento: números grandes em cima e listas por baixo](../images/island-bento.png)
 
 **Temas** (Definições → Aparência → «Tema e tamanho», miniaturas)
-- Grafite (default, as cores originais), Meia-noite (gradiente azul-escuro), Aurora (dois brilhos, violeta e verde-azulado) e Claro (fundo claro com uma faixa preta de altura notch + 6 pt, para se fundir com o notch; cabeçalho em branco).
+- Calma (default: cinzento com um só acento azul para o que precisa de ti e vermelho só para o que está partido; sem quadrados coloridos nos ícones, sem pílulas nem fundos tingidos nas linhas, que passam a ter um ponto à esquerda), Grafite (as cores originais), Meia-noite (gradiente azul-escuro), Aurora (dois brilhos, violeta e verde-azulado) e Claro (fundo claro com uma faixa preta de altura notch + 6 pt, para se fundir com o notch; cabeçalho em branco).
 - A mini ilha e a borda do notch continuam pretas em todos os temas; só as cores de destaque seguem o tema.
 - Cantos côncavos no topo (`IslandShoulders`), como os do notch do MacBook: duas curvas para fora ligam o topo da ilha à borda do ecrã, na ilha fechada, na mini ilha e na ilha expandida. Seguem a largura do topo durante a animação (incluindo o efeito génio) e crescem com a abertura: 6 pt fechada, até 12 pt expandida (10 pt na mini ilha). Cor do colarinho do tema na ilha, preto na mini ilha; não recebem cliques.
 - «Aumentar contraste» do macOS aproxima os textos secundários do principal e reforça bordas e cards; «Reduzir transparência» torna os cards opacos e tira os brilhos da Aurora (`IslandPalette.adjusted`).

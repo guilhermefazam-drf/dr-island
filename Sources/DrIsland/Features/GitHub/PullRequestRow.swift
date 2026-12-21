@@ -30,7 +30,9 @@ struct PullRequestRow: View {
             } trailing: {
                 // At the right end, so a conflict does not push this row's key and title out of line with the others.
                 if pr.hasConflicts {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.quietChrome ? palette.accent : palette.amber)).islandTip(
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(
+                        Color(palette.quietChrome ? palette.accent : palette.amber)
+                    ).islandTip(
                         "Conflitos com a branch base")
                 }
                 if let change {

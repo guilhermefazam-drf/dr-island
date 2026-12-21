@@ -63,7 +63,9 @@ struct ListRow<Leading: View, Trailing: View>: View {
         .background {
             // Inset 1 pt top and bottom: two tinted rows in a row keep a 2 pt gap instead of merging into one block,
             // and the row's height (which the card sizes count on) does not change.
-            if let tint, !palette.quietChrome { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint).padding(.horizontal, -6).padding(.vertical, 1) }
+            if let tint, !palette.quietChrome {
+                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint).padding(.horizontal, -6).padding(.vertical, 1)
+            }
         }
         .contentShape(Rectangle())
     }

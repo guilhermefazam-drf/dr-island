@@ -59,7 +59,7 @@ struct IslandView: View {
     @AppStorage(SettingsKey.showFocus) private var showFocus = false
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = true
+    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = false
     @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
@@ -487,7 +487,10 @@ struct IslandView: View {
 
     /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
     /// state instead of leaving a gap that moves the others.
-    private var kpiAvailable: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases) }
+    /// Every number, except Avisos while the alerts block is off (it is off by default: no empty «avisos desligados» tile).
+    private var kpiAvailable: Set<BentoLayout.KPI> {
+        showAlertsBlock ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
+    }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
     private func emptyKPI(
@@ -698,7 +701,7 @@ struct IslandView: View {
 
     // MARK: Theme and density
 
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.grafite.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.calma.rawValue
     @AppStorage(SettingsKey.islandDensity) private var densityName = IslandDensity.regular.rawValue
     private var islandTheme: IslandTheme { IslandOverrides.theme ?? IslandTheme(stored: themeName) }
     private var islandDensity: IslandDensity { IslandOverrides.density ?? IslandDensity(stored: densityName) }
