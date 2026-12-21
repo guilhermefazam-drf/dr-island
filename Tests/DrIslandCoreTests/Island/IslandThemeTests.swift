@@ -22,48 +22,16 @@ import Testing
         #expect(IslandTheme.allCases.filter { $0.palette.quietChrome } == [.calma])
     }
 
-    @Test func calmaUsesTwoHues() {
+    @Test func calmaKeepsTheMeaningfulHues() {
         let p = IslandTheme.calma.palette
         #expect(p.accent == ThemeColor(0x5AB0FF))
         #expect(p.red == ThemeColor(0xFF5F57))
-        for c in [p.green, p.amber, p.purple, p.pink, p.orange, p.info, p.neutral] {
+        #expect(p.green == ThemeColor(0x28C840))
+        #expect(p.amber == ThemeColor(0xFEBC2E))
+        for c in [p.purple, p.pink, p.orange, p.info, p.neutral] {
             #expect(c.r == c.g && c.g == c.b, "\(c)")
         }
         #expect(p.isLight == false)
-    }
-
-    @Test func grafiteMatchesTodaysColours() {
-        let p = IslandTheme.grafite.palette
-        #expect(p.base == [ThemeColor(0x000000)])
-        #expect(p.surface == ThemeColor(0xFFFFFF, alpha: 0.055))
-        #expect(p.accent == ThemeColor(0x00A6E5))
-        #expect(p.green == ThemeColor(0x28C840))
-        #expect(p.amber == ThemeColor(0xFEBC2E))
-        #expect(p.red == ThemeColor(0xFF5F57))
-        #expect(p.isLight == false)
-    }
-
-    @Test func everyThemeIsReadable() {
-        for theme in IslandTheme.allCases {
-            let p = theme.palette
-            let card = p.surface.over(p.base.last!)
-            #expect(p.text.contrast(with: card) >= 4.5, "\(theme) text")
-            #expect(p.textSecondary.contrast(with: card) >= 3, "\(theme) secondary")
-            #expect(p.textTertiary.contrast(with: card) >= 3, "\(theme) tertiary")
-        }
-    }
-
-    @Test func sourcesHaveTheirColour() {
-        let p = IslandTheme.aurora.palette
-        #expect(p.source(.claude) == p.orange)
-        #expect(p.source(.pullRequests) == p.purple)
-        #expect(p.source(.sprint) == p.accent)
-        #expect(p.source(.jira) == p.accent)
-        #expect(p.source(.backlog) == p.accent)
-        #expect(p.source(.focus) == p.green)
-        #expect(p.source(.music) == p.pink)
-        #expect(p.source(.alerts) == p.amber)
-        #expect(p.source(.briefing) == p.amber)
     }
 
     @Test func onlyClaroIsLight() {

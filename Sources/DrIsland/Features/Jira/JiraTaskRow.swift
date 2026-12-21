@@ -91,10 +91,11 @@ struct JiraTaskRow: View {
         return nil
     }
 
-    /// In the calm look every type and priority icon is the same quiet grey.
+    /// In the calm look the type icons are grey, except a bug and a feature.
     private static func kindSymbol(_ kind: JiraIssueKind, _ palette: IslandPalette) -> (name: String, color: Color)? {
         let symbol = toneKindSymbol(kind, palette)
-        return palette.quietChrome ? symbol.map { ($0.name, Color(palette.textTertiary)) } : symbol
+        guard palette.quietChrome, !kind.keepsColourWhenQuiet else { return symbol }
+        return symbol.map { ($0.name, Color(palette.textTertiary)) }
     }
 
     /// A bug gets the bug icon in red; the other types a quiet icon so the list stays scannable.

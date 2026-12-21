@@ -1,6 +1,7 @@
 import Foundation
 
-/// The island's colour themes. Calma is the default (grey with one accent); Grafite keeps the original colours.
+/// The island's colour themes. Calma is the default (grey with one accent, green/amber/red only where they mean
+/// something); Grafite keeps the original colours.
 public enum IslandTheme: String, CaseIterable, Codable, Sendable {
     case calma
     case grafite
@@ -31,7 +32,7 @@ public enum IslandTheme: String, CaseIterable, Codable, Sendable {
                 surface: ThemeColor(0xFFFFFF, alpha: 0.045), surfaceRaised: ThemeColor(0xFFFFFF, alpha: 0.075),
                 border: ThemeColor(0xFFFFFF, alpha: 0.06), highlight: ThemeColor(0xFFFFFF, alpha: 0.04),
                 text: ThemeColor(0xF2F2F3), textSecondary: ThemeColor(0x9A9AA0), textTertiary: ThemeColor(0x76767D),
-                accent: ThemeColor(0x5AB0FF), green: ThemeColor(0xC8C8C8), amber: ThemeColor(0xA2A2A2), red: ThemeColor(0xFF5F57),
+                accent: ThemeColor(0x5AB0FF), green: ThemeColor(0x28C840), amber: ThemeColor(0xFEBC2E), red: ThemeColor(0xFF5F57),
                 purple: ThemeColor(0x8E8E8E), pink: ThemeColor(0x8E8E8E), orange: ThemeColor(0x8E8E8E), info: ThemeColor(0x8E8E8E),
                 neutral: ThemeColor(0x8E8E8E), isLight: false, quietChrome: true)
         case .grafite:

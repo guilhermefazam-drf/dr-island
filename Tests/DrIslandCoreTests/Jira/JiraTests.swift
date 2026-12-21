@@ -162,4 +162,12 @@ import Testing
     @Test func lowercaseMethodsAreCheckedToo() {
         #expect(throws: JiraError.readOnly) { try JiraClient.requireReadOnly(request("delete")) }
     }
+
+    @Test func onlyBugsAndFeaturesKeepTheirColourInTheCalmLook() {
+        #expect(JiraIssueKind.bug.keepsColourWhenQuiet)
+        #expect(JiraIssueKind.feature.keepsColourWhenQuiet)
+        for kind in [JiraIssueKind.task, .epic, .subtask, .other] {
+            #expect(!kind.keepsColourWhenQuiet, "\(kind)")
+        }
+    }
 }
