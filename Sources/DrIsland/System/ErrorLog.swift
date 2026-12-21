@@ -14,14 +14,40 @@ enum ErrorLog {
     /// A value type, so `record` can run on any thread (same text as ISO8601DateFormatter with the local time zone).
     private static let stamp = Date.ISO8601FormatStyle(timeZoneSeparator: .colon, timeZone: .current)
 
-    /// Appends one line, `source` being the part of the app it came from ("Jira", "Interface"…).
+    /// Appends one line, `source` being the part of the app it came from ("Jira", "Interface"…). The same message from
+    /// the same source within `repeatWindow` is written once: a source retrying on a backoff (an expired Claude token,
+    /// a server that stays down) would otherwise add the same line every few minutes.
     static func record(_ source: String, _ message: String) {
-        let line = "\(Date.now.formatted(stamp)) [\(source)] \(message.replacingOccurrences(of: "\n", with: " ⏎ "))\n"
-        queue.async { append(line) }
+        let now = Date.now
+        let text = message.replacingOccurrences(of: "\n", with: " ⏎ ")
+        let line = "\(now.formatted(stamp)) [\(source)] \(text)\n"
+        queue.async {
+            if let last = lastLine[source], last.text == text, now.timeIntervalSince(last.at) < repeatWindow { return }
+            lastLine[source] = (text, now)
+            append(line)
+        }
     }
 
     static func record(_ source: String, error: Error) {
-        record(source, "\(type(of: error)): \(error)")
+        let text = "\(String(describing: type(of: error))): \(error)"
+        // Right after the Mac wakes the network is not up yet: every source fails once at the same second, then
+        // recovers on its own. Those first failures are not worth a line.
+        if Date.now < wakeGraceUntil, isNetworkFailure(text) { return }
+        record(source, text)
+    }
+
+    /// The last line written per source (only touched on `queue`).
+    nonisolated(unsafe) private static var lastLine: [String: (text: String, at: Date)] = [:]
+    private static let repeatWindow: TimeInterval = 30 * 60
+    /// Until when network failures are left out, after the Mac wakes (see `noteWake`).
+    nonisolated(unsafe) private static var wakeGraceUntil = Date.distantPast
+
+    /// Called when the Mac wakes: network failures in the next minute are expected and not logged.
+    static func noteWake() { wakeGraceUntil = Date.now.addingTimeInterval(60) }
+
+    private static func isNetworkFailure(_ text: String) -> Bool {
+        let lower = text.lowercased()
+        return ["network", "error connecting to", "offline", "timed out", "not connected"].contains { lower.contains($0) }
     }
 
     /// The last `count` lines, newest last.
