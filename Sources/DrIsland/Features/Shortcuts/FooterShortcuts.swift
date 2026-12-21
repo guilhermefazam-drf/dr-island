@@ -1,12 +1,12 @@
 import DrIslandCore
 import SwiftUI
 
-/// The calm look's shortcuts: small, grey icons in the island's header (in place of the dock under the columns),
-/// in colour under the pointer. In Bento what is playing comes first, as a small cover with play/pause.
-struct HeaderShortcuts: View {
+/// The calm look's shortcuts: small, grey icons at the footer's left end (in place of the centred dock), in colour
+/// under the pointer. In Bento what is playing comes first, as a small cover with play/pause.
+struct FooterShortcuts: View {
     let shortcuts: [DevShortcut]
     var music: MusicStore?
-    /// The header row's height (the notch's).
+    /// The footer row's height.
     let height: CGFloat
     @State private var hovered: String?
     @Environment(\.islandPalette) private var palette
@@ -42,7 +42,6 @@ struct HeaderShortcuts: View {
                 .islandTip(shortcut.folder.map { "\(shortcut.name) · \(($0 as NSString).lastPathComponent)" } ?? shortcut.name)
             }
         }
-        .padding(.trailing, 10)
         .frame(height: height)
     }
 
