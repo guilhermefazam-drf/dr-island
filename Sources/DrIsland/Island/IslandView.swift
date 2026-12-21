@@ -783,7 +783,7 @@ struct IslandView: View {
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
         LayoutEditing.tileState(
             enabled: isEnabled(block), shown: isVisible(block),
-            heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount))
+            heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount), hidden: layout.isHidden(block))
     }
 
     private func height(of block: IslandBlock) -> CGFloat {
@@ -817,9 +817,10 @@ struct IslandView: View {
         }
     }
 
-    /// The user's columns as they are; Bento leaves out the blocks it shows elsewhere (numbers, dock, events strip).
+    /// The user's columns as they are, minus the blocks they hid; Bento also leaves out the blocks it shows elsewhere
+    /// (numbers, dock, events strip).
     private var visibleColumns: [[IslandBlock]] {
-        (isBento ? BentoLayout.listColumns(layout) : layout.columns).map { $0.filter(isVisible) }
+        (isBento ? BentoLayout.listColumns(layout) : layout.columns).map { $0.filter { !layout.isHidden($0) && isVisible($0) } }
     }
 
     private func naturalHeight(of column: [IslandBlock]) -> CGFloat {

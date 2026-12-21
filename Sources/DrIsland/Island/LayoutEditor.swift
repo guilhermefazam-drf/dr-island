@@ -3,7 +3,9 @@ import SwiftUI
 
 /// The island's «Editar» mode: every block as a compact tile (grip, source tile, name, caption) that is dragged within
 /// its column or into another one, in both styles. Each drop is saved at once through `save`. Blocks Bento shows
-/// elsewhere keep their caption and can still be moved (their place counts in Camadas). In Bento, the numbers on top
+/// elsewhere keep their caption and can still be moved (their place counts in Camadas). Each tile's eye button hides
+/// the card from the island or shows it again; a hidden tile stays in its place, dimmed, so it can be brought back
+/// from here (or from Settings → Layout). In Bento, the numbers on top
 /// (`highlights`) are a row above the columns, dragged sideways to change their order.
 struct LayoutEditor: View {
     let layout: IslandLayoutConfig
@@ -51,15 +53,15 @@ struct LayoutEditor: View {
             area
             caption(
                 highlights.isEmpty
-                    ? "Arrasta os cards para mudar a ordem ou a coluna"
-                    : "Arrasta os destaques e os cards para mudar a ordem ou a coluna")
+                    ? "Arrasta os cards para os mudar de sítio; o olho oculta-os ou mostra-os"
+                    : "Arrasta os destaques e os cards para os mudar de sítio; o olho oculta os cards")
         }
         .frame(maxWidth: .infinity)
     }
 
     private func caption(_ text: String) -> some View {
         Text(text).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textSecondary))
-            .lineLimit(1).frame(height: CGFloat(metrics.metaSize + 6))
+            .lineLimit(1).minimumScaleFactor(0.8).frame(height: CGFloat(metrics.metaSize + 6))
     }
 
     /// The columns, in one coordinate space so a drag can be followed across them.
@@ -104,14 +106,33 @@ struct LayoutEditor: View {
             if let text = LayoutEditing.caption(tileState, block: block) {
                 Text(text).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
             }
+            visibilityButton(block)
         }
         .padding(.leading, 8)
         .padding(.trailing, 10)
         .frame(width: columnWidth, height: tileHeight)
         .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color(palette.surface)))
         .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color(palette.border), lineWidth: 0.5))
-        .opacity(tileState == .disabled ? 0.45 : 1)
+        .opacity(tileState == .disabled || tileState == .hidden ? 0.45 : 1)
         .contentShape(Rectangle())
+    }
+
+    /// The eye: hides the card from the island, or (crossed out, on a hidden tile) shows it again.
+    private func visibilityButton(_ block: IslandBlock) -> some View {
+        let hidden = layout.isHidden(block)
+        let help = LayoutEditing.visibilityHelp(hidden: hidden, block: block)
+        return Button {
+            withAnimation(motion) { save(layout.setting(block, hidden: !hidden)) }
+        } label: {
+            Image(systemName: hidden ? "eye.slash" : "eye")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Color(hidden ? palette.textSecondary : palette.textTertiary))
+                .frame(width: 18, height: 18)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(help)
+        .accessibilityLabel(help)
     }
 
     private var dropZone: some View {
