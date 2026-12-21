@@ -853,6 +853,8 @@ struct IslandView: View {
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    /// Air around each column's scroll view so its clip edge falls outside the cards' borders.
+    private static let clipBleed: CGFloat = 4
     /// The calm look's alerts list, open under the header bell.
     @State private var alertsOpen = false
     private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
@@ -1697,9 +1699,16 @@ struct IslandView: View {
                     .frame(width: columnWidth, alignment: .topLeading)
                     // Room to scroll the last card above the fade (only when the column overflows).
                     .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                    .padding(.vertical, Self.clipBleed)
                 }
                 .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
-                .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
+                // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
+                // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
+                .frame(
+                    width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
+                    alignment: .top
+                )
+                .padding(.vertical, -Self.clipBleed)
                 .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
                 .environment(\.islandColumnWidth, columnWidth)
             }
