@@ -872,7 +872,7 @@ struct IslandView: View {
     @ViewBuilder private var attentionDot: some View {
         if !state.expanded, !state.fullscreen, !state.splashPending, prStore.attention != .none {
             Circle()
-                .fill(prStore.attention == .critical ? Color(notchPalette.red) : Color(notchPalette.amber))
+                .fill(Color(notchPalette.toneColor(prStore.attention == .critical ? .critical : .warning)))
                 .frame(width: 7, height: 7)
                 .offset(x: metrics.width / 2 + CGFloat(thickness) + 9, y: metrics.height / 2 - 3.5)
                 .transition(.opacity)

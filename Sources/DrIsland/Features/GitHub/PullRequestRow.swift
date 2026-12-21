@@ -67,16 +67,15 @@ struct PullRequestRow: View {
         return parts.joined(separator: " · ") + "\n" + pr.title
     }
 
-    /// CodeRabbit's open comments or rejection paint the row red (an unseen change still shows in its pill); otherwise an
-    /// unseen change paints it, and so does a review that waits on the user for a reason other than "new".
-    /// The calm look's dot: red for CodeRabbit or failing CI, the accent for an unseen change or a review that waits on you.
+    /// The calm look's dot (see `RowEmphasis.pullRequest`).
     private var emphasis: RowEmphasis {
-        if rabbitFlagged || pr.ci == .failing { return .danger }
-        var e = change.map { RowEmphasis(tone: $0.tone) } ?? .none
-        if pr.role == .reviewRequested { e = max(e, .attention) }
-        return e
+        RowEmphasis.pullRequest(
+            flagged: rabbitFlagged, ciFailing: pr.ci == .failing, change: change?.tone,
+            reviewReason: pr.role == .reviewRequested ? attentionReason?.tone : nil)
     }
 
+    /// CodeRabbit's open comments or rejection paint the row red (an unseen change still shows in its pill); otherwise an
+    /// unseen change paints it, and so does a review that waits on the user for a reason other than "new".
     private var tint: Color? {
         if rabbitFlagged { return Color(palette.red).opacity(0.16) }
         if let change { return change.tone.color(in: palette).opacity(0.16) }
