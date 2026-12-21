@@ -489,8 +489,8 @@ struct IslandView: View {
     private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
 
     /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
-    /// state instead of leaving a gap that moves the others.
-    /// Every number, except Avisos while the alerts block is off (it is off by default: no empty «avisos desligados» tile).
+    /// state instead of leaving a gap that moves the others. Avisos is left out while the alerts block is off (the
+    /// default) and in the calm look, where the alerts live under the header bell.
     private var kpiAvailable: Set<BentoLayout.KPI> {
         showAlertsBlock && !islandPalette.quietChrome ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
     }
@@ -677,12 +677,14 @@ struct IslandView: View {
         TimelineView(.animation(minimumInterval: running ? 1 : 30, paused: !showContent)) { context in
             let models = kpiModels(now: context.date)
             let per = BentoLayout.perRow(columns: layout.columnCount)
+            let rows = BentoLayout.kpiRows(count: models.count, columns: layout.columnCount)
             VStack(spacing: CGFloat(islandMetrics.cardGap)) {
-                ForEach(0..<BentoLayout.kpiRows(count: models.count, columns: layout.columnCount), id: \.self) { row in
+                ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: CGFloat(islandMetrics.cardGap)) {
                         ForEach(models[(row * per)..<min((row + 1) * per, models.count)]) { KPITile(model: $0) }
-                        // A short last row keeps the tiles one width.
-                        let missing = per - (min((row + 1) * per, models.count) - row * per)
+                        // A short last row under a full one keeps the tiles one width; a single row (e.g. five numbers
+                        // with Avisos off) stretches to fill the width instead of leaving a gap.
+                        let missing = rows > 1 ? per - (min((row + 1) * per, models.count) - row * per) : 0
                         ForEach(0..<max(missing, 0), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                     }
                     .frame(height: kpiTileHeight)
