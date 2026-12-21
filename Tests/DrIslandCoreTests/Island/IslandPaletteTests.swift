@@ -41,4 +41,15 @@ import Testing
             #expect(a.surface.a >= p.surface.a, "\(theme)")
         }
     }
+
+    @Test func quietSourcesAreGrey() {
+        let p = IslandTheme.calma.palette
+        for block in IslandBlock.allCases {
+            #expect(p.source(block) == p.textSecondary, "\(block)")
+        }
+    }
+
+    @Test func adjustedKeepsQuietChrome() {
+        #expect(IslandTheme.calma.palette.adjusted(increaseContrast: true, reduceTransparency: true).quietChrome)
+    }
 }

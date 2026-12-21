@@ -3,10 +3,33 @@ import Testing
 @testable import DrIslandCore
 
 @Suite struct IslandThemeTests {
-    @Test func unknownStoredValueFallsBackToGrafite() {
-        #expect(IslandTheme(stored: nil) == .grafite)
-        #expect(IslandTheme(stored: "xpto") == .grafite)
+    @Test func calmaIsTheDefault() {
+        #expect(IslandTheme(stored: nil) == .calma)
+        #expect(IslandTheme(stored: "xpto") == .calma)
         #expect(IslandTheme(stored: "meia-noite") == .meiaNoite)
+    }
+
+    @Test func storedGrafiteIsKept() {
+        #expect(IslandTheme(stored: "grafite") == .grafite)
+    }
+
+    @Test func calmaRawValue() {
+        #expect(IslandTheme(rawValue: "calma") == .calma)
+        #expect(IslandTheme.calma.title == "Calma")
+    }
+
+    @Test func onlyCalmaIsQuiet() {
+        #expect(IslandTheme.allCases.filter { $0.palette.quietChrome } == [.calma])
+    }
+
+    @Test func calmaUsesTwoHues() {
+        let p = IslandTheme.calma.palette
+        #expect(p.accent == ThemeColor(0x5AB0FF))
+        #expect(p.red == ThemeColor(0xFF5F57))
+        for c in [p.green, p.amber, p.purple, p.pink, p.orange, p.info, p.neutral] {
+            #expect(c.r == c.g && c.g == c.b, "\(c)")
+        }
+        #expect(p.isLight == false)
     }
 
     @Test func grafiteMatchesTodaysColours() {
