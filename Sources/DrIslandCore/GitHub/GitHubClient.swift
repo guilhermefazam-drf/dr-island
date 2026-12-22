@@ -59,6 +59,9 @@ public struct GitHubClient: Sendable {
           reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
           repository { nameWithOwner }
           latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
+          timelineItems(last: 30, itemTypes: [REVIEW_REQUESTED_EVENT]) {
+            nodes { ... on ReviewRequestedEvent { requestedReviewer { ... on User { login } } } }
+          }
           commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
         }
         """
@@ -81,8 +84,8 @@ public struct GitHubClient: Sendable {
             query += ",$r:String!"
             body += " review: search(query:$r,type:ISSUE,first:$n){nodes{...F}}"
             args += ["-f", "r=review-requested:@me \(common)"]
-            // GitHub drops the user from the requested reviewers once they review, so PRs they already approved or
-            // rejected are fetched separately and stay in the list until they are merged or closed.
+            // GitHub drops the user from the requested reviewers once they review, even with just a comment, so the PRs
+            // they reviewed are fetched separately and stay in the list until they approve.
             query += ",$d:String!"
             body += " reviewed: search(query:$d,type:ISSUE,first:$n){nodes{...F}}"
             args += ["-f", "d=reviewed-by:@me -author:@me \(common)"]

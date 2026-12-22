@@ -8,7 +8,7 @@
 
 **Listas**
 - "Os meus PRs": `author:@me`.
-- "A rever": `review-requested:@me` + `reviewed-by:@me -author:@me` (mantém PRs já aprovados/rejeitados pelo utilizador).
+- "A rever": `review-requested:@me` + `reviewed-by:@me -author:@me`. Um PR em que o utilizador foi marcado como revisor fica na lista **até ele aprovar**: mesmo que só tenha comentado, que a review tenha sido descartada ou que tenha pedido alterações. Depois de aprovado sai; volta se o review for pedido de novo. Quem só comenta sem ter sido pedido (ou é só mencionado) não o vê na lista. «Ter sido pedido» lê-se dos eventos `ReviewRequestedEvent` do PR (pedidos feitos à própria pessoa, não a uma equipa; últimos 30).
 - Menções: `mentions:@me`, só para alertas, nunca listadas.
 - Merged do utilizador: últimos 10, só para distinguir merged de fechado.
 - Filtros: `is:pr is:open archived:false sort:updated-desc`. Âmbito opcional por org ou org/repo, separados por vírgula (caracteres válidos: letras, números, `.`, `_`, `-`).
@@ -36,7 +36,7 @@
 - **Falta merge**: um PR aprovado pela barra da equipa que ainda está aberto mostra a etiqueta verde «falta merge», nos meus (se não houver CI a falhar, conflitos ou alterações pedidas, que ganham; nunca nos drafts) e nos que reviso. Na linha da task do Jira, o PR ligado fica verde com a dica «aprovado, falta merge». Nas listas de PRs (meus e a rever) estes PRs vão para o fim, mantendo a ordem entre si (`PullRequestOrder.mergeLast`, regra em `PullRequest.awaitsMerge`), e o limite de linhas corta-os primeiro.
 - **Ícone de verificação**: o primeiro ícone da linha junta o CI e o CodeRabbit (a review dele é um dos checks): um coelho na cor do CI (verde a passar, âmbar a correr, vermelho falhou, cinzento sem CI), cheio quando o CodeRabbit aprovou e só com contorno enquanto não aprovou; a dica diz os dois. A seguir, o ícone da review e «N/M» das pessoas.
 - **CodeRabbit com reparos**: quando a última review do CodeRabbit pede alterações (CHANGES_REQUESTED) ou há threads de review abertas por ele ainda por resolver (`ApprovalTally.codeRabbitFlagged`), o coelho fica vermelho e cheio, e a linha toda fica pintada de vermelho, à frente da cor de um aviso por ver (a tag do aviso mantém-se). A dica diz «CodeRabbit pediu alterações» e/ou «N comentários do CodeRabbit por resolver». Volta ao normal quando as threads são resolvidas e o CodeRabbit deixa de pedir alterações. Não se aplica a drafts.
-- PRs já revistos pelo utilizador sem pedido pendente continuam listados (`reviewPending=false`) e nunca geram "novo review".
+- PRs já revistos e ainda sem aprovação do utilizador, sem pedido pendente, continuam listados (`reviewPending=false`) e não geram "novo review" até o review ser pedido de novo. Os aprovados saem sem aviso de fechado (`unlistedOpenIDs`) e deixam de gerar avisos («PR aprovado», «novos commits», comentários).
 
 **Atenção (ponto/cor)**: só PRs próprios. Crítico se o CI falha; aviso se há alterações pedidas ou conflitos. PRs silenciados não acendem o ponto.
 
@@ -58,13 +58,13 @@
 | menção | PR onde fui mencionado |
 | novo comentário | sobem os comentários dos OUTROS (total − meus); os meus não avisam; em todos os PRs (meus, a rever e menções). Num PR meu, quando a subida vem com threads novas do CodeRabbit, avisa só «CodeRabbit» (abaixo). Ver nota abaixo |
 | CodeRabbit (`codeRabbit`, tag "CodeRabbit", vermelho) | só PRs próprios: a última review do CodeRabbit passa a CHANGES_REQUESTED («GIT - CodeRabbit pediu alterações: #123», em vez do «Alterações pedidas» genérico) ou sobem as threads abertas por ele por resolver («GIT - CodeRabbit deixou 2 comentários: #123», em vez do «Novo comentário»). Guardado em `PRFingerprint.codeRabbitRejected/codeRabbitThreads`; caches antigos não avisam na 1.ª leitura |
-| novos commits (`newCommits`) | PRs a rever onde já deste o teu veredicto (aprovaste ou rejeitaste): muda o último commit (`commits(last:1){commit{oid}}`, `PRFingerprint.headCommit`). Antes do teu veredicto os pushes não avisam |
+| novos commits (`newCommits`) | PRs a rever onde já deste o teu veredicto (pediste alterações, ou aprovaste e o review foi pedido de novo): muda o último commit (`commits(last:1){commit{oid}}`, `PRFingerprint.headCommit`). Antes do teu veredicto os pushes não avisam |
 | aprovado (PR a rever) | PR a rever que fica aprovado pela barra da equipa («falta merge»): «PR aprovado: #123» (`PRFingerprint.teamReview`) |
 | CI a correr / CI falhou / CI passou / aprovado / alterações pedidas / conflitos | só PRs próprios; «CI a correr» só com `alertCIStarted` (Definições → O que avisar, default desligado: dispara a cada push) |
 | review aprovou (`reviewApproved`, tag "aprovou") | só PRs próprios: cada nova aprovação de uma pessoa avisa com quem aprovou: "GIT - Ana Silva aprovou #123". A do CodeRabbit também avisa, como "GIT - CodeRabbit aprovou #123" (`PRFingerprint.codeRabbitApproved`), embora não entre na lista de aprovadores nem nos avatares (várias na mesma leitura juntam-se: "Ana Silva, Rui Costa aprovou #123"). Os nomes (ou o login, sem nome) vêm de `latestOpinionatedReviews` com estado APPROVED, sem o próprio utilizador (`PullRequest.approvers`, guardados em `PRFingerprint.approvers`). A aprovação que completa a barra (2 humanos + CodeRabbit) só mostra "PR aprovado". Cada pessoa só avisa **uma vez por PR**: a impressão digital guarda todos os que já foram anunciados e não os esquece enquanto o PR estiver na lista (`PullRequestDiff.fingerprints(of:keeping:)`), por isso uma aprovação descartada por um push novo, ou que falte numa leitura, e depois volte, não avisa de novo. Retirar uma aprovação não avisa; caches de versões antigas (sem aprovadores) não avisam na 1.ª leitura |
 | merged | PR sai da lista, é meu e está nos merged recentes; a mensagem inclui o título do PR (guardado na fingerprint): "GIT - PR merged: #123 Título" |
 | left (de outra pessoa) | a mensagem junta as iniciais de quem abriu o PR (guardadas na fingerprint): "GIT - PR #123 de LC foi aceito"; sem iniciais (PRs meus fechados sem merge, ou guardados por versões antigas): "GIT - PR #123 saiu da lista" |
-| fechado/left | PR sai da lista; só reportado se `alertOnClose`; PRs revistos ainda abertos não contam como fechados; menções não reportam saída |
+| fechado/left | PR sai da lista; só reportado se `alertOnClose`; PRs revistos ou aprovados ainda abertos não contam como fechados; menções não reportam saída |
 
 > [!info] Contagem de comentários (só de outros)
 > - `totalCommentsCount` = comentários da conversa + comentários inline (review threads) + corpos de reviews não vazios (confirmado no PR 2493: 1+4+1=6).

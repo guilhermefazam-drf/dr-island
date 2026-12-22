@@ -2,10 +2,11 @@ import AppKit
 import DrIslandCore
 import SwiftUI
 
-/// The list the header bell opens, inside the island: the latest alerts on one line each, a dot only when one needs
+/// The list the header bell opens, inside the island: the latest alerts on one line each, a dot only when an unread one needs
 /// the user (accent) or something broke (red), and «Ver histórico» at the end.
 struct AlertsPopover: View {
     let entries: [AlertEntry]
+    let unreadSince: Date
     let openAll: () -> Void
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
@@ -39,8 +40,9 @@ struct AlertsPopover: View {
     }
 
     private func row(_ entry: AlertEntry, now: Date) -> some View {
+        let mark = entry.date > unreadSince ? palette.mark(for: RowEmphasis(tone: entry.tone)) : nil
         let content = HStack(spacing: 8) {
-            Circle().fill(palette.mark(for: RowEmphasis(tone: entry.tone)).map(Color.init) ?? .clear).frame(width: 5, height: 5)
+            Circle().fill(mark.map(Color.init) ?? .clear).frame(width: 5, height: 5)
             Text(entry.source.title).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textTertiary))
                 .frame(width: 34, alignment: .leading)
             Text(entry.shortMessage).font(.system(size: CGFloat(metrics.bodySize))).foregroundStyle(Color(palette.text))

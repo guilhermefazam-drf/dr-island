@@ -1,27 +1,33 @@
 import DrIslandCore
 import SwiftUI
 
-/// The calm look's alerts: a bell in the header with today's count; a click opens `AlertsPopover` under it.
+/// The calm look's alerts: a bell in the header with the unread count; a click opens `AlertsPopover` under it.
+/// With alerts not read yet it takes the accent colour, and it bounces each time `ring` changes.
 struct AlertsBell: View {
-    let todayCount: Int
+    let unreadCount: Int
     let isOpen: Bool
     let height: CGFloat
     let ink: Color
+    let accent: Color
+    let ring: Int
     let toggle: () -> Void
+
+    private var hasNew: Bool { unreadCount > 0 }
 
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 3) {
-                Image(systemName: isOpen ? "bell.fill" : "bell").font(.system(size: 12))
-                if todayCount > 0 { Text("\(todayCount)").font(.system(size: 11)).monospacedDigit() }
+                Image(systemName: isOpen || hasNew ? "bell.fill" : "bell").font(.system(size: 12))
+                    .symbolEffect(.bounce, value: ring)
+                if hasNew { Text("\(unreadCount)").font(.system(size: 11)).monospacedDigit() }
             }
-            .foregroundStyle(ink.opacity(isOpen ? 0.9 : 0.65))
+            .foregroundStyle(hasNew ? accent : ink.opacity(isOpen ? 0.9 : 0.65))
             .padding(.horizontal, 6)
             .frame(height: height)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .pointingHandCursor()
-        .islandTip(todayCount == 0 ? "Avisos" : "Avisos · \(todayCount) hoje")
+        .islandTip(hasNew ? "Avisos · \(unreadCount) por ler" : "Avisos")
     }
 }

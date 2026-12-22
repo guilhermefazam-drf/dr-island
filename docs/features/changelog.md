@@ -4,6 +4,9 @@
 
 ## Por lançar
 
+- «A rever»: um PR onde te pediram review fica na lista até o aprovares (também se só o comentaste ou a review foi descartada); os aprovados saem.
+- Sino (tema Neutro): o número conta os avisos de hoje por ler e, havendo, o sino muda para a cor de destaque e dá um salto; fechar a lista ou a ilha marca-os como lidos. A lista fecha ao clicar fora dela.
+- Cabeçalho em três grupos (estado, sino, ações) com mais espaço; numa ilha estreita o «ao vivo» é só o ponto.
 - O resumo do dia só corre depois de o GitHub e o Jira lerem com sucesso (com rede), para vir completo; uma fonte que falhe durante 30 min deixa de ser esperada. Se sair vazio depois de um dia útil, volta a ser calculado uma vez na leitura seguinte.
 - O Jira deixa de fazer pedidos quando nada na ilha o usa (cards Jira, Sprint, Backlog e Git escondidos, estilo Camadas e avisos do Jira desligados).
 - O gráfico de eventos do dia (bloco «Hoje», antes «Linha do tempo» nas Definições) passa a vir desligado; liga-se em Definições → Conteúdo.

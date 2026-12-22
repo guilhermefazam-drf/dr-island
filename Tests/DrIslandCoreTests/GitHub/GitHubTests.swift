@@ -36,30 +36,25 @@ import Testing
         #expect(snap.reviewRequested[0].ci == .pending && snap.reviewRequested[0].review == .reviewRequired)
     }
 
-    @Test func keepsMyVerdictOnPullRequestsIAlreadyReviewed() throws {
-        func node(_ n: Int, _ state: String) -> String {
-            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"Me"}},{"state":"CHANGES_REQUESTED","author":{"login":"other"}}]}}"#
+    @Test func keepsPullRequestsIWasAskedToReviewUntilIApprove() throws {
+        func node(_ n: Int, _ state: String, asked: String? = nil) -> String {
+            let events = asked.map { #","timelineItems":{"nodes":[{"requestedReviewer":{"login":"\#($0)"}}]}"# } ?? ""
+            return
+                #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"Me"}}]}\#(events)}"#
         }
+        // 1 requested; 2 asked, only commented; 3 approved; 4 changes requested; 5 asked, review dismissed;
+        // 6 commented without being asked; 7 approved and asked again (pending).
+        let reviewed = [
+            node(2, "COMMENTED", asked: "me"), node(3, "APPROVED", asked: "me"), node(4, "CHANGES_REQUESTED"),
+            node(5, "DISMISSED", asked: "Me"), node(6, "COMMENTED", asked: "other"), node(7, "APPROVED", asked: "me"),
+        ].joined(separator: ",")
         let json =
-            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(1, "COMMENTED")),\#(node(2, "APPROVED")),\#(node(3, "CHANGES_REQUESTED"))]}}}"#
+            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED")),\#(node(7, "APPROVED"))]},"reviewed":{"nodes":[\#(reviewed)]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
-        #expect(snap.reviewRequested.map(\.number) == [1, 2, 3])
-        #expect(snap.reviewRequested.map(\.review) == [.reviewRequired, .approved, .changesRequested])
-        // My approval is not the PR's: nobody else has approved, so the PR itself is still waiting.
-        #expect(snap.reviewRequested[1].teamReview == .reviewRequired)
-    }
-
-    @Test func reviewedWithoutVerdictOrRequestIsNotListed() throws {
-        func node(_ n: Int, _ state: String) -> String {
-            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"CHANGES_REQUESTED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"me"}}]}}"#
-        }
-        // 1 is requested; 2 only commented; 3 approved; 4 was approved by someone else only.
-        let json =
-            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(2, "COMMENTED")),\#(node(3, "APPROVED")),\#(node(4, "DISMISSED"))]}}}"#
-        let snap = try GitHubParser.parse(Data(json.utf8))
-        #expect(snap.reviewRequested.map(\.number) == [1, 3])
-        #expect(snap.reviewRequested.map(\.reviewPending) == [true, false])
-        #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/2", "https://github.com/a/b/pull/4"])
+        #expect(snap.reviewRequested.map(\.number) == [1, 7, 2, 4, 5])
+        #expect(snap.reviewRequested.map(\.reviewPending) == [true, true, false, false, false])
+        // Still open, only no longer listed: leaving the list must not read as "closed".
+        #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/3", "https://github.com/a/b/pull/6"])
     }
 
     @Test func readsTheLatestCommit() throws {

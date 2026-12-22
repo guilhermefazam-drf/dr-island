@@ -195,6 +195,8 @@ struct IslandView: View {
         .onChange(of: state.page) { _, page in if page == .management { managementStore.refreshIfNeeded() } }
         .onChange(of: showManagement) { _, shown in if !shown { state.go(to: .overview) } }
         .onChange(of: prStore.alertTick) { _, _ in playAlertPulse() }
+        .onChange(of: alertsOpen) { _, open in if !open { markAlertsRead() } }
+        .onChange(of: state.outsideClicks) { _, _ in alertsOpen = false }
         .onChange(of: store.updateTick) { _, _ in if updateAnimation { playUpdateAnimation() } }
         .onChange(of: store.newSessionTick) { _, _ in
             newSessionOnMini = alertBanner && newSessionNotice
@@ -225,7 +227,7 @@ struct IslandView: View {
             } else {
                 withAnimation(.easeIn(duration: 0.12 / speed)) { showContent = false }
                 // Closing after being opened means the user has seen what changed.
-                if !state.isPreview { prStore.markSeen() }
+                markAlertsRead()
             }
         }
     }
@@ -859,6 +861,17 @@ struct IslandView: View {
     private static let clipBleed: CGFloat = 4
     /// The calm look's alerts list, open under the header bell.
     @State private var alertsOpen = false
+    /// When the alerts were last read (the list closed, or the island). Shared by every screen's island.
+    @AppStorage(SettingsKey.alertsReadAt) private var alertsReadAt = 0.0
+    /// Today's alerts that arrived since then; older days do not pile up on the bell.
+    private var unreadSince: Date { max(Date(timeIntervalSince1970: alertsReadAt), Calendar.current.startOfDay(for: Date())) }
+    private var unreadCount: Int { alertHistory.prefix { $0.date > unreadSince }.count }
+
+    private func markAlertsRead() {
+        guard !state.isPreview else { return }
+        alertsReadAt = Date().timeIntervalSince1970
+        prStore.markSeen()
+    }
     private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
     /// Height of the footer row with the shortcuts.
     private static let footerShortcutsHeight: CGFloat = 18
@@ -1362,15 +1375,20 @@ struct IslandView: View {
             }
             .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
-                HStack(alignment: .top, spacing: 2) {
+                // Three groups, left to right: the connection's state, the alerts, and the island's actions.
+                HStack(alignment: .top, spacing: narrowHeader ? 3 : 6) {
+                    liveBadge
                     if islandPalette.quietChrome {
                         AlertsBell(
-                            todayCount: todayCounts.reduce(0, +), isOpen: alertsOpen, height: metrics.height, ink: headerInk
+                            unreadCount: unreadCount, isOpen: alertsOpen, height: metrics.height, ink: headerInk,
+                            accent: Color(islandPalette.accent),
+                            // Changes when the island opens with something new and when an alert arrives while it is open.
+                            ring: showContent && unreadCount > 0 && !reduceMotion ? prStore.alertTick + 1 : 0
                         ) { alertsOpen.toggle() }
                         .opacity(showContent ? 1 : 0)
                         .allowsHitTesting(showContent)
                     }
-                    liveBadge
+                    headerDivider
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
                     refreshButton
@@ -1397,10 +1415,16 @@ struct IslandView: View {
                 .allowsHitTesting(showContent)
                 .environment(\.islandContentHidden, !showContent)
             }
+            // Under the list: a click anywhere else on the island (the bell included) only closes it.
+            .overlay {
+                if alertsOpen, islandPalette.quietChrome, showContent {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { alertsOpen = false }
+                }
+            }
             // Above the columns, so the cards never show through the list.
             .overlay(alignment: .topTrailing) {
                 if alertsOpen, islandPalette.quietChrome, showContent {
-                    AlertsPopover(entries: Array(alertHistory.prefix(8))) {
+                    AlertsPopover(entries: Array(alertHistory.prefix(8)), unreadSince: unreadSince) {
                         alertsOpen = false
                         openHistory()
                     }
@@ -1424,15 +1448,26 @@ struct IslandView: View {
     }
 
     /// «ao vivo» with a green dot while the readings are current; «sem ligação» in red when they are stale.
+    /// Under this width the header's right side has no room for words beside the notch: the live badge is just its dot.
+    private var narrowHeader: Bool { layoutWidth < 700 }
+
+    private var headerDivider: some View {
+        Rectangle().fill(headerInk.opacity(0.18))
+            .frame(width: 1, height: 12)
+            .padding(.horizontal, narrowHeader ? 2 : 4)
+            .frame(height: metrics.height)
+            .opacity(showContent ? 1 : 0)
+    }
+
     @ViewBuilder private var liveBadge: some View {
         let colour = isOffline ? Color(notchPalette.red) : Color(notchPalette.green)
         HStack(spacing: 5) {
             Circle().fill(colour).frame(width: 6, height: 6)
                 .background(Circle().fill(colour.opacity(0.25)).padding(-3))
-            Text(isOffline ? "sem ligação" : "ao vivo").font(.system(size: 11))
+            if !narrowHeader { Text(isOffline ? "sem ligação" : "ao vivo").font(.system(size: 11)) }
         }
         .foregroundStyle(headerInk.opacity(0.65))
-        .padding(.trailing, 6)
+        .padding(.horizontal, narrowHeader ? 3 : 6)
         .frame(height: metrics.height)
         .islandTip(isOffline ? "Sem ligação: os números podem estar desatualizados" : "Os dados atualizam-se sozinhos")
         .scaleEffect(showContent || reduceMotion ? 1 : 0.5)

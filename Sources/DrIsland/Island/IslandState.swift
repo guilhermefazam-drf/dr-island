@@ -6,6 +6,8 @@ import SwiftUI
 @Observable
 final class IslandState {
     var expanded = false
+    /// Counts clicks that landed outside the app's windows; whatever is popped up inside the island closes on one.
+    var outsideClicks = 0
     /// Height of the visible expanded island (the panel itself is always max height); drives the hover hit area.
     var visibleHeight: CGFloat = 0
     var visibleWidth: CGFloat = 400

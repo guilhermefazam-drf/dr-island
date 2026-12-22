@@ -113,6 +113,11 @@ final class IslandController {
         {
             monitors.append(local)
         }
+        // Clicks on other apps (the panel lets them through wherever the island is not) close the island's popover.
+        let outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.instances.values.forEach { $0.clickedOutside() } }
+        }
+        if let outside { monitors.append(outside) }
         // A horizontal two-finger swipe over an open island turns its page; the event is swallowed so nothing else scrolls.
         let scroll = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
             nonisolated(unsafe) let scrolled = event  // delivered on the main thread; only handed to the main actor for a moment

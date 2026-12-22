@@ -53,6 +53,7 @@ enum SettingsKey {
     static let quietEnd = "quietEnd"
     static let quietFocus = "quietFocus"  // also stay silent while a macOS Focus is on
     static let quietMuted = "quietMuted"  // manual "silenciar agora"
+    static let alertsReadAt = "alertsReadAt"  // when the alerts were last read, for the header bell
     static let showAlertsBlock = "showAlertsBlock"  // recent alerts block in the island
     static let alertHistory = "alertHistory"  // JSON list of AlertEntry
     static let historySyncMode = "historySyncMode"  // HistorySyncMode: "gist" (default) | "oneDrive" | "local"

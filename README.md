@@ -62,7 +62,7 @@ O ícone na barra de menu dá acesso às Definições (⌘,), ao histórico de a
 |---|---|
 | [**Claude**](docs/features/claude-usage.md) | Uso da sessão (5 h) e da semana com previsão de quando esgota, histórico diário e custo estimado (hoje, 7 e 14 dias) por modelo, a partir dos registos locais do Claude Code. A borda do notch enche com o uso da sessão. |
 | [**Custos e tokens**](docs/features/cost-and-tokens.md) | Estimativa por família de modelo, com tarifas configuráveis e intervalos de hoje, 7 dias, 14 dias e total. |
-| [**Pull requests**](docs/features/github-pull-requests.md) | Os teus PRs e os que esperam o teu review, com estado do CI, aprovações, alterações pedidas, conflitos e comentários. Abrir, copiar o link ou silenciar um PR. |
+| [**Pull requests**](docs/features/github-pull-requests.md) | Os teus PRs e os que esperam o teu review (ficam na lista até aprovares), com estado do CI, aprovações, alterações pedidas, conflitos e comentários. Abrir, copiar o link ou silenciar um PR. |
 | [**Jira**](docs/features/jira.md) (só leitura) | As tuas tasks, as que esperam a tua aprovação, a sprint ativa de cada stream com o tempo que falta e o backlog das próximas sprints. A app nunca cria, edita nem comenta nada no Jira. |
 | [**Gestão da sprint**](docs/features/sprint-management.md) | Segunda página da ilha com % concluída, dias úteis, ritmo, bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity. |
 | [**Avisos**](docs/features/alerts.md) | Review pedido, CI passou/falhou, quem aprovou o teu PR, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, animações, notificação do macOS e som. O aviso de CI a correr é opcional. Não incomodar, horário silencioso e histórico de 30 dias. |
@@ -130,16 +130,16 @@ Nenhuma é obrigatória; sem elas, só a funcionalidade indicada fica de fora.
 
 Uma borda à volta do notch enche à medida que gastas a sessão do Claude (fica vermelha sem internet). Com o rato por cima, ou com o atalho global (⌃⌥I por omissão, configurável em **Definições → Geral**), a ilha abre no ecrã onde está o rato.
 
-No topo da ilha ficam a saudação e a data, o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline) e três botões: **gráficos** (abre a página Gestão), **atualizar** e **definições**.
+No topo da ilha ficam a saudação e a data e, à direita, três grupos: o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline; numa ilha estreita é só o ponto), o **sino** dos avisos (só no tema Neutro) e, depois de um separador, os botões **gráficos** (abre a página Gestão), **editar layout**, **atualizar** e **definições**.
 
 Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Layout** ou arrastado no modo **Editar layout**:
 
 - **Claude** — uso da sessão e da semana, e histórico. A linha «Semana» marca «redefinida» ou «promoção» quando for o caso; a dica mostra a semana por produto e os créditos de uso.
-- **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Menu de contexto para abrir, copiar o link ou silenciar um PR.
+- **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Um PR onde te pediram review fica em A rever até o aprovares, mesmo que já o tenhas comentado. Menu de contexto para abrir, copiar o link ou silenciar um PR.
 - **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo.
 - **Música** — Spotify, Música e o que toca no browser.
 - **Foco** — temporizador Pomodoro (também na barra de menu).
-- **Avisos recentes** e **Gráfico de eventos do dia** (ambos desligados por omissão; liga em Definições → Conteúdo) e **Resumo do dia**. No tema Neutro, os avisos estão no sino do cabeçalho.
+- **Avisos recentes** e **Gráfico de eventos do dia** (ambos desligados por omissão; liga em Definições → Conteúdo) e **Resumo do dia**. No tema Neutro, os avisos estão no sino do cabeçalho: o número conta os de hoje por ler, a lista fecha ao clicar fora dela, e fechá-la marca-os como lidos.
 - **Sprint** e **Backlog** — as tuas tasks da sprint ativa, as que esperam a tua aprovação e o que está planeado para a próxima sprint.
 
 Exemplos de uso no dia a dia:

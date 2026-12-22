@@ -102,7 +102,7 @@ public struct PullRequestSnapshot: Equatable, Sendable {
     public var mentions: [PullRequest]
     /// URLs of the user's recently merged PRs, to tell "merged" from "closed" when a PR leaves the open list.
     public var mergedIDs: Set<String>
-    /// Open PRs the user reviewed that are no longer listed (no pending request, no approval or rejection of theirs).
+    /// Open PRs the user reviewed that are no longer listed (they approved them, or commented without being asked).
     /// They are not gone, so dropping out of the list must not be announced as "fechado".
     public var unlistedOpenIDs: Set<String>
     public init(
@@ -176,8 +176,8 @@ public enum GitHubParser {
         let authored = pullRequests(in: payload["authored"], role: .authored, viewer: me)
         var review = pullRequests(in: payload["review"], role: .reviewRequested, reviewer: me, viewer: me)
         let requested = Set(review.map(\.id))
-        // `reviewed-by` also matches PRs the user only commented on or whose review was dismissed: without their own
-        // approval or rejection they were never asked for a review, so they stay out.
+        // `reviewed-by` brings back the PRs GitHub dropped the request from once the user reviewed them: they stay until
+        // the user approves (see `stillAwaitsMyApproval`).
         review += pullRequests(in: payload["reviewed"], role: .reviewRequested, reviewer: me, pending: false, viewer: me)
             .filter { !requested.contains($0.id) }
         let known = Set((authored + review).map(\.id))
@@ -204,8 +204,8 @@ public enum GitHubParser {
             // The search index lags a few minutes behind, so a just-merged or just-closed PR can still be returned
             // by `is:open`; the PR's own `state` is live, so only OPEN ones are kept.
             if let state = node["state"] as? String, state != "OPEN" { return nil }
-            // Not asked and no verdict of their own (the overall decision would be someone else's): not a review request.
-            if !pending, reviewer.flatMap({ myReview(node, login: $0) }) == nil { return nil }
+            // No longer requested: listed only while it still waits for the user's approval.
+            if !pending, !(reviewer.map { stillAwaitsMyApproval(node, login: $0) } ?? false) { return nil }
             guard let number = node["number"] as? Int,
                 let title = node["title"] as? String,
                 let urlString = node["url"] as? String, let url = URL(string: urlString)
@@ -287,6 +287,21 @@ public enum GitHubParser {
         case "APPROVED": return .approved
         case "CHANGES_REQUESTED": return .changesRequested
         default: return nil
+        }
+    }
+
+    /// For a PR that no longer asks for the user's review: true when they requested changes, or were asked to review it
+    /// and have neither approved nor rejected it (they only commented, or their review was dismissed). A comment on a
+    /// PR they were never asked about does not count.
+    static func stillAwaitsMyApproval(_ node: [String: Any], login: String) -> Bool {
+        switch myReview(node, login: login) {
+        case .approved: return false
+        case .changesRequested: return true
+        default: break
+        }
+        let events = (node["timelineItems"] as? [String: Any])?["nodes"] as? [[String: Any]] ?? []
+        return events.contains {
+            (($0["requestedReviewer"] as? [String: Any])?["login"] as? String)?.lowercased() == login.lowercased()
         }
     }
 

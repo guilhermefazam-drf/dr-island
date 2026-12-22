@@ -34,11 +34,12 @@
 No Clássico, com o bloco desligado, a ilha aberta não tem lista de avisos; os outros canais e o histórico continuam.
 
 **Sino** (só no Neutro; `AlertsBell`, `AlertsPopover`)
-- No canto superior direito do cabeçalho, com o número de avisos de hoje.
+- No canto superior direito do cabeçalho, com o número de avisos de hoje por ler. O cabeçalho agrupa da esquerda para a direita: estado («ao vivo»), sino, um separador e as ações (gestão, editar, atualizar, definições). Com a ilha abaixo de 700 pt de largura, o estado é só o ponto.
 - Clicar abre, dentro da ilha, a lista dos últimos 8 avisos, por baixo do sino e por cima das colunas, com fundo opaco. Sem avisos diz «Sem avisos».
 - Cada linha: origem (PRs ou Jira), texto curto sem o prefixo da origem (`AlertEntry.shortMessage`) e há quanto tempo, com ponto azul ou vermelho como nas outras linhas. A dica mostra o texto completo.
 - Clicar numa linha abre o PR ou a task; «Ver histórico» abre o histórico completo.
-- Fecha ao clicar de novo no sino, em «Ver histórico» ou ao fechar a ilha. Clicar fora não a fecha.
+- Fecha ao clicar fora dela (noutro ponto da ilha, que só fecha a lista, ou noutra app), ao clicar de novo no sino, em «Ver histórico» ou ao fechar a ilha.
+- Com avisos por ler, o sino fica cheio e na cor de destaque, e dá um salto ao abrir a ilha e a cada aviso que chega com ela aberta (sem salto com «reduzir movimento»). Fechar a lista, ou a ilha, marca-os como lidos (`alertsReadAt`): o número desaparece, os pontos da lista apagam-se e as etiquetas das linhas também.
 - Não é um popover do sistema: a ilha é uma janela que não fica ativa, e um popover fecharia sozinho.
 
 **Exemplos na mini ilha**

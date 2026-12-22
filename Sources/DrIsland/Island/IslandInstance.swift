@@ -178,6 +178,9 @@ final class IslandInstance {
         return swiper.handle(event, state: state, width: state.visibleWidth) { [weak state] in state?.go(to: $0) }
     }
 
+    /// A click on another app: closes what is popped up inside the island.
+    func clickedOutside() { state.outsideClicks += 1 }
+
     func toggleFromHotKey() {
         guard !previewing else { return }
         if state.expanded {
