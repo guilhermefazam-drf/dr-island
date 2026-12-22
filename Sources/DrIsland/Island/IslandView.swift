@@ -846,8 +846,11 @@ struct IslandView: View {
         return total + CGFloat(max(column.count - 1, 0)) * CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// Half of the screen at most; a taller column scrolls inside the island.
-    private var maxColumnHeight: CGFloat { screenHeight * 0.5 }
+    /// What the screen has left under the rest of the island; only a taller column scrolls inside it.
+    private var maxColumnHeight: CGFloat {
+        let chrome = metrics.height + 6 + kpiExtra + stripExtra + dockExtra + 10
+        return CGFloat(ColumnHeight.maximum(screen: Double(screenHeight), chrome: Double(chrome)))
+    }
 
     /// The bottom row under the columns: small shortcuts (and Bento's «a tocar») on the left, the Doutor Finanças
     /// logo on the right, in both themes. It is always last, so it adds to the height on its own.
@@ -1727,13 +1730,13 @@ struct IslandView: View {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
-                            Color.clear.frame(height: 0).id(Self.columnTop)
                             ForEach(column, id: \.self) { block in
                                 blockView(block)
                                     .environment(\.listKeyCharacters, keyCharacters(for: block))
                             }
                         }
                         .frame(width: columnWidth, alignment: .topLeading)
+                        .id(Self.columnTop)
                         // Room to scroll the last card above the fade (only when the column overflows).
                         .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
                         .padding(.vertical, Self.clipBleed)
