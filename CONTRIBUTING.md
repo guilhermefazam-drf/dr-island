@@ -4,12 +4,9 @@ Obrigado por ajudares a melhorar a Dr Island. Este guia é curto de propósito.
 
 ## Preparar o ambiente
 
-- macOS 14+ e o Xcode completo em `/Applications/Xcode.app` (as Command Line Tools não chegam: falta o plugin de macros do SwiftUI).
-- Usa sempre o Xcode como toolchain nos comandos:
-
-```bash
-export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-```
+- macOS 14+ e as Command Line Tools do Xcode (`xcode-select --install`), com o SDK do macOS 26. O Xcode completo não é preciso.
+- Compila com `scripts/bundle.sh` e corre os testes com `scripts/test.sh` (aceita `--filter`).
+- Não uses macros do SwiftUI que precisam do plugin do Xcode (`@Entry`); as pré-visualizações (`#Preview`) só entram com `-Xswiftc -DENABLE_PREVIEWS`.
 
 ## Fluxo de trabalho
 

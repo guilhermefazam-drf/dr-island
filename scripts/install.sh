@@ -11,8 +11,8 @@ XCODE_DEV="/Applications/Xcode.app/Contents/Developer"
 if [[ -z "${DEVELOPER_DIR:-}" && -d "$XCODE_DEV" ]]; then
     export DEVELOPER_DIR="$XCODE_DEV"
 fi
-if [[ ! -d "${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null || true)}/Toolchains" ]]; then
-    echo "Falta o Xcode completo (as Command Line Tools não chegam). Instala-o da App Store e volta a correr: scripts/install.sh"
+if [[ -z "${DEVELOPER_DIR:-}" && ! -d /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk ]]; then
+    echo "Faltam as Command Line Tools com o SDK do macOS 26. Instala-as com «xcode-select --install» e volta a correr: scripts/install.sh"
     exit 1
 fi
 

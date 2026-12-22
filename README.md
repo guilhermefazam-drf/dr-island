@@ -25,12 +25,12 @@ O DMG é ad-hoc assinado e não está notarizado. Na primeira abertura noutro Ma
 
 ### Compilar a partir do código
 
-Precisas do Git e do Xcode completo em `/Applications/Xcode.app` (as Command Line Tools, por si só, não incluem o plugin SwiftUI necessário):
+Precisas do Git e das Command Line Tools do Xcode (`xcode-select --install`); o Xcode completo não é preciso:
 
 ```bash
 git clone https://github.com/guilhermefazam-drf/dr-island.git
 cd dr-island
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer scripts/install.sh
+scripts/install.sh
 ```
 
 O script compila a app, fecha a versão que estiver aberta, instala-a em **Aplicações** e abre-a.
@@ -38,7 +38,7 @@ O script compila a app, fecha a versão que estiver aberta, instala-a em **Aplic
 Para **atualizar**, dentro da pasta `dr-island`:
 
 ```bash
-git pull && DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer scripts/install.sh
+git pull && scripts/install.sh
 ```
 
 Em **Definições → Geral** podes ligar o arranque no login.
@@ -194,8 +194,8 @@ Swift Package sem projeto Xcode, com dois módulos:
 ```bash
 scripts/bundle.sh debug     # build de desenvolvimento (para se a compilação falhar)
 scripts/dev.sh              # reconstrói e relança a app (dados demo) sempre que gravas um ficheiro
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter SprintTests
+scripts/test.sh
+scripts/test.sh --filter SprintTests
 ```
 
 - `swift build` simples falha por falta do plugin de macros do SwiftUI no SDK 27; o `scripts/bundle.sh` fixa o SDK 26 (muda com `SDKROOT_OVERRIDE`).

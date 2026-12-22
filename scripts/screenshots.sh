@@ -39,7 +39,7 @@ mv -f "$OUT/island-layers.png.menubar.png" "$OUT/menu-bar.png" 2>/dev/null || tr
 rm -f "$OUT"/*.png.menubar.png
 
 # The panel covers the whole screen: keep only the island.
-DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" xcrun swift scripts/tools/crop-transparent.swift "$OUT"/*.png
+xcrun swift scripts/tools/crop-transparent.swift "$OUT"/*.png
 # Retina renders are twice the size a README needs.
 for f in "$OUT"/*.png; do
     w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}')

@@ -16,9 +16,9 @@ Pure SwiftPM, no Xcode project.
 scripts/bundle.sh release   # build DrIsland.app (ad-hoc signed); also `debug`
 scripts/dev.sh                     # dev copy with demo data, rebuilt + relaunched on every save (--real for real data)
 scripts/dmg.sh # release build + versioned DMG
-swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
-swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing --filter SprintTests
-swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing --filter "SprintTests/progressIsClampedAndLinear"
+scripts/test.sh
+scripts/test.sh --filter SprintTests
+scripts/test.sh --filter "SprintTests/progressIsClampedAndLinear"
 open DrIsland.app
 xcrun swift-format lint -r Sources Tests Package.swift   # style in .swift-format; `format -i` fixes it
 ```
