@@ -64,3 +64,18 @@ import Testing
         #expect(IslandDensity.compact.title == "Compacto")
     }
 }
+
+@Suite struct IslandThemeMetricsTests {
+    @Test func theCalmLookIsTighterWithTheSameType() {
+        for density in [IslandDensity.regular, .compact] {
+            let base = IslandMetrics.forDensity(density)
+            let calm = IslandMetrics.forDensity(density, theme: .neutro)
+            #expect(calm.cardPadding < base.cardPadding && calm.rowHeight < base.rowHeight)
+            #expect(calm.cardGap < base.cardGap && calm.sectionSpacing < base.sectionSpacing)
+            #expect(calm.cardSidePadding < base.cardSidePadding && calm.columnGap < base.columnGap)
+            #expect(calm.sideMargin < base.sideMargin)
+            #expect(calm.bodySize == base.bodySize && calm.cardHeader == base.cardHeader)
+            #expect(IslandMetrics.forDensity(density, theme: .classico) == base)
+        }
+    }
+}

@@ -16,7 +16,7 @@ struct PullRequestRow: View {
             NSWorkspace.shared.open(pr.url)
         } label: {
             ListRow(key: "#\(pr.number)", title: pr.title, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
-                checksIcon.frame(width: 14)
+                checksIcon.frame(width: 19)
                 ReviewIcon(pr: pr).frame(width: 18)
                 // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
                 Group {

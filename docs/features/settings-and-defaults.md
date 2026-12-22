@@ -17,7 +17,6 @@
 | `costEnabled` | ligado |
 | `showCost` | desligado |
 | Bloco Histórico | desligado |
-| Bloco Avisos recentes (e, em Bento, o número Avisos e a faixa de eventos) | desligado |
 | Jira | desligado |
 | `jiraApproverEnabled` | ligado |
 | `jiraBacklogEnabled` | ligado |

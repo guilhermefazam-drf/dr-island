@@ -11,7 +11,6 @@ struct ContentPage: View {
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     @AppStorage(SettingsKey.showHistory) private var showHistory = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlerts = false
     @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showOwner) private var showOwner = true
@@ -40,12 +39,7 @@ struct ContentPage: View {
                     detail: "Gráfico do pico de uso nos últimos 14 dias; os 7 mais antigos, mais claros, são a semana anterior.",
                     isOn: $showHistory)
             }
-            Section("Avisos") {
-                ToggleRow(
-                    "Avisos recentes",
-                    detail:
-                        "Os últimos avisos de PRs e Jira com a hora, na ilha. Só aparece quando há avisos; o histórico completo está na página Histórico.",
-                    isOn: $showAlerts)
+            Section("Linhas e sprint") {
                 ToggleRow(
                     "Dono nas linhas",
                     detail: "Uma marca no fim de cada PR e task com as iniciais do autor ou do responsável; nas tuas não aparece nada.",

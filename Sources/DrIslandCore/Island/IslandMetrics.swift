@@ -4,6 +4,10 @@ import Foundation
 /// so what is drawn and the panel size always agree.
 public struct IslandMetrics: Equatable, Sendable {
     public var cardPadding: Double
+    /// Left and right space inside a card, between two columns, and between the columns and the island's edges.
+    public var cardSidePadding: Double
+    public var columnGap: Double
+    public var sideMargin: Double
     /// Vertical space between two cards in a column.
     public var cardGap: Double
     public var cardRadius: Double
@@ -34,15 +38,32 @@ public struct IslandMetrics: Equatable, Sendable {
 
     /// Normal («Camadas»): roomier cards and two-line rows.
     public static let regular = IslandMetrics(
-        cardPadding: 14, cardGap: 12, cardRadius: 18, rowHeight: 34, rowHasMeta: true,
+        cardPadding: 14, cardSidePadding: 14, columnGap: 24, sideMargin: 24, cardGap: 12, cardRadius: 18, rowHeight: 34, rowHasMeta: true,
         listHeader: 20, listRule: 13, cardHeader: 26, tile: 24,
         titleSize: 13, bodySize: 13, metaSize: 11.5, ringSize: 84, dockIcon: 30, sectionSpacing: 12)
 
     /// Compacto: today's sizes in the new style, with one-line rows, so the island is never taller than before.
     public static let compact = IslandMetrics(
-        cardPadding: 9, cardGap: 8, cardRadius: 12, rowHeight: 22, rowHasMeta: false,
+        cardPadding: 9, cardSidePadding: 9, columnGap: 16, sideMargin: 24, cardGap: 8, cardRadius: 12, rowHeight: 22, rowHasMeta: false,
         listHeader: 16, listRule: 9, cardHeader: 20, tile: 18,
         titleSize: 11.5, bodySize: 11.5, metaSize: 10.5, ringSize: 52, dockIcon: 22, sectionSpacing: 8)
+
+    /// The metrics a theme draws with: the calm look has less air inside and between cards and rows, to fit more.
+    /// Type and icon sizes are the density's.
+    public static func forDensity(_ density: IslandDensity, theme: IslandTheme) -> IslandMetrics {
+        var m = forDensity(density)
+        guard theme == .neutro else { return m }
+        let regular = density == .regular
+        m.cardPadding = regular ? 10 : 7
+        m.cardGap = regular ? 8 : 6
+        m.sectionSpacing = regular ? 8 : 6
+        m.rowHeight = regular ? 30 : 20
+        m.listRule = regular ? 9 : 7
+        m.cardSidePadding = regular ? 10 : 8
+        m.columnGap = regular ? 10 : 8
+        m.sideMargin = 14
+        return m
+    }
 
     /// A card's height for content of the given height.
     public func card(_ content: Double) -> Double { content + 2 * cardPadding }

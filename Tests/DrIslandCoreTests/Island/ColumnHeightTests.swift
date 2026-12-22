@@ -3,11 +3,11 @@ import Testing
 @testable import DrIslandCore
 
 @Suite struct ColumnHeightTests {
-    @Test func columnsUseWhatTheScreenHasLeft() {
-        #expect(ColumnHeight.maximum(screen: 1169, chrome: 200) == 929)
+    @Test func theWholeIslandStaysWithinItsShareOfTheScreen() {
+        #expect(ColumnHeight.maximum(screen: 1000, chrome: 200) == 500)
     }
 
-    @Test func neverLessThanHalfTheScreen() {
-        #expect(ColumnHeight.maximum(screen: 800, chrome: 500) == 400)
+    @Test func columnsKeepAMinimumOnAShortScreen() {
+        #expect(ColumnHeight.maximum(screen: 600, chrome: 300) == ColumnHeight.minimum)
     }
 }

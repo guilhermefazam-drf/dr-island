@@ -37,7 +37,7 @@ import Testing
     @Test func calmaKeepsTheMeaningfulHues() {
         let p = IslandTheme.neutro.palette
         // Muted, so the meaning shows without the island turning colourful again.
-        #expect(p.accent == ThemeColor(0x7AAFE0))
+        #expect(p.accent == .calmBlue)
         #expect(p.red == ThemeColor(0xE0716A))
         #expect(p.green == ThemeColor(0x6FB886))
         #expect(p.amber == ThemeColor(0xD6AE62))
@@ -52,6 +52,15 @@ import Testing
         #expect(IslandPalette.settingsLight.isLight)
     }
 
+    @Test func everyBlueComesFromTheBrandBlue() {
+        #expect(ThemeColor.brandBlue == ThemeColor(0x0099CC))
+        #expect(IslandTheme.classico.palette.accent == .brandBlue)
+        // Readable as text on the black island, in both themes.
+        for blue in [ThemeColor.brandBlue, .calmBlue] {
+            #expect(blue.contrast(with: ThemeColor(0x000000)) > 4.5)
+        }
+    }
+
     @Test func contrastIsTheWCAGRatio() {
         #expect(abs(ThemeColor(0x000000).contrast(with: ThemeColor(0xFFFFFF)) - 21) < 0.01)
         #expect(ThemeColor(0x777777).contrast(with: ThemeColor(0x777777)) == 1)
@@ -59,7 +68,7 @@ import Testing
 
     @Test func grafiteInfoAndNeutralTokens() {
         let p = IslandTheme.classico.palette
-        #expect(p.info == ThemeColor(0x5C9EFF))
+        #expect(p.info == .brandBlue)
         #expect(p.neutral == ThemeColor(0x8E8E93))
     }
 

@@ -1,11 +1,12 @@
 /// How tall the island's columns may grow before they start to scroll.
 public enum ColumnHeight {
-    /// Left free under the island, so it never reaches the bottom of the screen.
-    public static let screenMargin: Double = 40
+    /// The most of the screen the whole island takes.
+    public static let screenShare: Double = 0.7
+    /// The columns never get less than this, however tall the rest of the island is.
+    public static let minimum: Double = 240
 
-    /// Everything the screen has left after the rest of the island (`chrome`: header, numbers, footer), and never
-    /// less than half the screen.
+    /// The island's share of the screen minus the rest of it (`chrome`: header, numbers, footer).
     public static func maximum(screen: Double, chrome: Double) -> Double {
-        max(screen * 0.5, screen - chrome - screenMargin)
+        max(minimum, screen * screenShare - chrome)
     }
 }

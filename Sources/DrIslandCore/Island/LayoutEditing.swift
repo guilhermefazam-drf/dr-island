@@ -60,7 +60,7 @@ public enum LayoutEditing {
         case .heldOutside:
             switch block {
             case .music: return "no rodapé"
-            case .alerts: return "na faixa de eventos"
+            case .alerts: return "no sino"
             default: return "na faixa de números"
             }
         }

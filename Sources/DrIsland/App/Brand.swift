@@ -2,9 +2,8 @@ import AppKit
 import DrIslandCore
 import SwiftUI
 
-/// The Doutor Finanças blue and the macOS window-button colours used across the island.
+/// The macOS window-button colours used across the island; the Doutor Finanças blue is `ThemeColor.brandBlue`.
 enum Brand {
-    static let blue = Color(red: 0x00 / 255, green: 0xA6 / 255, blue: 0xE5 / 255)
     static let green = Color(red: 0x28 / 255, green: 0xC8 / 255, blue: 0x40 / 255)
     static let amber = Color(red: 0xFE / 255, green: 0xBC / 255, blue: 0x2E / 255)
     static let red = Color(red: 0xFF / 255, green: 0x5F / 255, blue: 0x57 / 255)

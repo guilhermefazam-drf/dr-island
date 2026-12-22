@@ -47,7 +47,7 @@ import Testing
         #expect(LayoutEditing.caption(.empty, block: .jira) == "vazio")
         #expect(LayoutEditing.caption(.disabled, block: .focus) == "desligado")
         #expect(LayoutEditing.caption(.heldOutside, block: .music) == "no rodapé")
-        #expect(LayoutEditing.caption(.heldOutside, block: .alerts) == "na faixa de eventos")
+        #expect(LayoutEditing.caption(.heldOutside, block: .alerts) == "no sino")
         #expect(LayoutEditing.caption(.heldOutside, block: .claude) == "na faixa de números")
     }
 

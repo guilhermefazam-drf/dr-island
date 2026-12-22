@@ -22,24 +22,15 @@
 - **Avisos com a ilha aberta**: um aviso que chega com a ilha completa aberta (hover, atalho) aparece logo dentro dela, num aviso flutuante por baixo do notch (`IslandView.openNotice`): as mesmas linhas da mini ilha (origem, referência, título, etiqueta), fundo opaco e contorno na cor do aviso mais forte, máx. 4 sem duplicados. Desaparece ao fim de 5 s (+0,5 s por linha a mais), ao clicar nele ou ao fechar a ilha, e não volta a aparecer na mini ilha depois de fechar. Antes ficava guardado e só aparecia quando a ilha fechava, o que parecia não haver aviso. Durante a pré-visualização do efeito, ou sobre ecrã inteiro com a ilha fechada, continua guardado (`IslandInstance.heldPeek`) e a mini ilha mostra-o depois. A decisão está em `PeekRoute` (DrIslandCore). Vale em Camadas e Bento.
 - **Nova sessão na mini ilha**: com a mini ilha visível (Mini ilha e aviso de nova sessão ligados), o cometa e o brilho verde percorrem o CONTORNO da mini ilha (`miniSessionAnimation`, usa `IslandShape` com `outlineOnly`), os dois brilhos (sparkles) aparecem ao lado dela e a mini ilha abre logo (atraso de 0,15 s em vez de 1,4 s à espera da volta do cometa). Sem mini ilha, continua no anel do notch.
 
-**Onde se veem os avisos na ilha aberta**
+**Onde se veem os avisos na ilha aberta:** no **sino** do cabeçalho, nos dois temas. Não há bloco, faixa de eventos nem número «Avisos».
 
-| Onde | Tema | Quando |
-|---|---|---|
-| Bloco «Avisos recentes» (nas colunas; em Bento com 3 colunas) | Clássico | com o bloco ligado (`showAlertsBlock`, desligado por omissão), com avisos e sem o Resumo do dia ativo |
-| Faixa de eventos (Bento, menos de 3 colunas) | Clássico | as mesmas condições |
-| Número «Avisos» (Bento, 3 colunas) | Clássico | com o bloco ligado |
-| Sino no cabeçalho | Neutro | sempre, ligado ou não o bloco |
-
-No Clássico, com o bloco desligado, a ilha aberta não tem lista de avisos; os outros canais e o histórico continuam.
-
-**Sino** (só no Neutro; `AlertsBell`, `AlertsPopover`)
+**Sino** (`AlertsBell`, `AlertsPopover`)
 - No canto superior direito do cabeçalho, com o número de avisos de hoje por ler. O cabeçalho agrupa da esquerda para a direita: estado («ao vivo»), sino, um separador e as ações (gestão, editar, atualizar, definições). Com a ilha abaixo de 700 pt de largura, o estado é só o ponto.
 - Clicar abre, dentro da ilha, a lista dos últimos 8 avisos, por baixo do sino e por cima das colunas, com fundo opaco. Sem avisos diz «Sem avisos».
-- Cada linha: origem (PRs ou Jira), texto curto sem o prefixo da origem (`AlertEntry.shortMessage`) e há quanto tempo, com ponto azul ou vermelho como nas outras linhas. A dica mostra o texto completo.
+- Cada linha é a mesma do histórico (`EntryRow`): um ponto na cor do tipo de aviso, a mensagem completa («GIT - CI passou: #2649») e há quanto tempo. As já lidas ficam esbatidas.
 - Clicar numa linha abre o PR ou a task; «Ver histórico» abre o histórico completo.
 - Fecha ao clicar fora dela (noutro ponto da ilha, que só fecha a lista, ou noutra app), ao clicar de novo no sino, em «Ver histórico» ou ao fechar a ilha.
-- Com avisos por ler, o sino fica cheio e na cor de destaque, e dá um salto ao abrir a ilha e a cada aviso que chega com ela aberta (sem salto com «reduzir movimento»). Fechar a lista, ou a ilha, marca-os como lidos (`alertsReadAt`): o número desaparece, os pontos da lista apagam-se e as etiquetas das linhas também.
+- Com avisos por ler, o sino fica cheio e na cor de destaque, e dá um salto ao abrir a ilha e a cada aviso que chega com ela aberta (sem salto com «reduzir movimento»). Fechar a lista, ou a ilha, marca-os como lidos (`alertsReadAt`): o número desaparece, as linhas da lista ficam esbatidas e as etiquetas das linhas limpam-se.
 - Não é um popover do sistema: a ilha é uma janela que não fica ativa, e um popover fecharia sozinho.
 
 **Exemplos na mini ilha**
@@ -59,7 +50,7 @@ No Clássico, com o bloco desligado, a ilha aberta não tem lista de avisos; os 
 
 **Origem do aviso**
 - Todas as mensagens começam pela origem, no formato `ORIGEM - texto`: `GIT - PR aprovado: #n`, `JIRA - Novo comentário em TEP-1`. Outras origens: `CLAUDE` (nova sessão), `REDE` (offline/online), `RESUMO` (briefing, só o título).
-- Vale para a notificação do macOS, a mini ilha (marca pequena com a origem antes do código), o bloco "Avisos recentes", o histórico (Definições → Avisos e Dia) e a linha do tempo.
+- Vale para a notificação do macOS, a mini ilha (marca pequena com a origem antes do código), a lista do sino, o histórico (Definições → Avisos e Dia) e a linha do tempo.
 - As entradas antigas do histórico foram gravadas sem origem: ao mostrar, o app junta-a (`AlertEntry.displayMessage`); os dados guardados não mudaram.
 
 **Avisos simulados**
@@ -80,7 +71,7 @@ No Clássico, com o bloco desligado, a ilha aberta não tem lista de avisos; os 
 - 30 dias, máx. 300, mais recentes primeiro. O mesmo alerta (mesmo PR + tipo) repetido nas últimas 12h não duplica.
 - Só PRs e Jira (offline/online, nova sessão e briefing nunca entram). Entradas de tipos antigos removidos são ignoradas ao ler.
 - Filtro por origem (Tudo / PRs / Jira); clicar abre o PR/task.
-- Acesso: menu da barra "Histórico de avisos…", Definições, bloco «Avisos recentes» ou faixa de eventos («ver tudo»), sino («Ver histórico»).
+- Acesso: menu da barra "Histórico de avisos…", Definições, sino («Ver histórico»).
 
 **Cópia de segurança do histórico** (`HistorySyncStore`, `HistorySync`; Definições → Histórico → "Guardar em")
 - O histórico fica sempre neste Mac (UserDefaults); a cópia só acrescenta. Uma falha de sincronização mostra o erro na página e no registo de erros, sem perder nada.

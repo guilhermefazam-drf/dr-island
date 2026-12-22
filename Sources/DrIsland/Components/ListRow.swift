@@ -30,10 +30,7 @@ struct ListRow<Leading: View, Trailing: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 8) {
-            if palette.quietChrome {
-                Circle().fill(mark ?? .clear).frame(width: 6, height: 6).accessibilityHidden(true)
-            }
+        HStack(spacing: palette.quietChrome ? 6 : 8) {
             leading
             if let key {
                 Text(key)
@@ -60,6 +57,12 @@ struct ListRow<Leading: View, Trailing: View>: View {
             trailing
         }
         .frame(height: CGFloat(metrics.rowHeight))
+        // The calm look's dot sits in the card's own side padding, so it takes no room from the row.
+        .overlay(alignment: .leading) {
+            if palette.quietChrome {
+                Circle().fill(mark ?? .clear).frame(width: 5, height: 5).offset(x: -8).accessibilityHidden(true)
+            }
+        }
         .background {
             // Inset 1 pt top and bottom: two tinted rows in a row keep a 2 pt gap instead of merging into one block,
             // and the row's height (which the card sizes count on) does not change.

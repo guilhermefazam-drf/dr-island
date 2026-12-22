@@ -62,7 +62,7 @@ enum Settings {
             SettingsKey.quietEnd: 8 * 60,
             SettingsKey.quietFocus: true,
             SettingsKey.quietMuted: false,
-            SettingsKey.showAlertsBlock: false,
+            
             SettingsKey.alertHistory: "[]",
             SettingsKey.historySyncMode: HistorySyncMode.gist.rawValue,
             SettingsKey.historyClearedAt: 0.0,

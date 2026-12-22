@@ -59,7 +59,6 @@ struct IslandView: View {
     @AppStorage(SettingsKey.showFocus) private var showFocus = false
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = false
     @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
@@ -494,7 +493,7 @@ struct IslandView: View {
     /// state instead of leaving a gap that moves the others. Avisos is left out while the alerts block is off (the
     /// default) and in the calm look, where the alerts live under the header bell.
     private var kpiAvailable: Set<BentoLayout.KPI> {
-        showAlertsBlock && !islandPalette.quietChrome ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
+        Set(BentoLayout.KPI.allCases).subtracting([.alerts])
     }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
@@ -523,9 +522,12 @@ struct IslandView: View {
         BentoLayout.kpis(columns: layout.columnCount, available: kpiAvailable, order: layout.kpiOrder).map { kpiModel($0, now: now) }
     }
 
+    /// Every number there is; the alerts have none, they live under the header bell.
+    private var kpiChoices: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases).subtracting([.alerts]) }
+
     /// The numbers the «Editar» mode lets the user order: every one shown at this column count, even if its source is off.
     private var editableKPIs: [BentoLayout.KPI] {
-        isBento ? BentoLayout.kpis(columns: layout.columnCount, available: Set(BentoLayout.KPI.allCases), order: layout.kpiOrder) : []
+        isBento ? BentoLayout.kpis(columns: layout.columnCount, available: kpiChoices, order: layout.kpiOrder) : []
     }
 
     private func kpiModel(_ kpi: BentoLayout.KPI, now: Date) -> KPITile.Model {
@@ -641,15 +643,8 @@ struct IslandView: View {
                 id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
                 value: "\(tasks)", unit: "tasks",
                 detail: tasks == 0 && approvalCount == 0 ? "nada por fazer" : "\(approvalCount) aprovações")
-        case .alerts:
-            guard showAlertsBlock else {
-                return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "avisos desligados", settings: .content)
-            }
-            let today = todayCounts.reduce(0, +)
-            let latest = recentAlerts.first.map { "último: " + AlertsBlock.relative($0.date, now: now) } ?? "sem avisos"
-            return .init(
-                id: kpi.rawValue, title: "Avisos", icon: "bell", source: .alerts,
-                value: "\(today)", unit: "hoje", detail: latest, tip: "Ver o histórico", action: openHistory)
+        case .alerts:  // never offered (see `kpiAvailable`); the switch has to cover it
+            return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "no sino", settings: .alerts)
         }
     }
 
@@ -661,18 +656,6 @@ struct IslandView: View {
         let rows = CGFloat(kpiRows)
         guard rows > 0 else { return 0 }
         return rows * kpiTileHeight + (rows - 1) * CGFloat(islandMetrics.cardGap) + CGFloat(islandMetrics.sectionSpacing)
-    }
-
-    /// The events strip (Bento, under three columns; with three the alerts are a column card).
-    private var showsEventStrip: Bool {
-        isBento && layout.columnCount < 3 && showAlertsBlock && !recentAlerts.isEmpty && !briefingActive
-            && !islandPalette.quietChrome
-    }
-    private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
-    private var stripExtra: CGFloat {
-        showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing)
-                + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
@@ -733,18 +716,17 @@ struct IslandView: View {
     }
     /// Ink for the header strip (logo, greeting, buttons): it sits on the collar, which stays black on light themes.
     private var headerInk: Color { islandPalette.isLight ? Color.white : Color(islandPalette.text) }
-    private var islandMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity) }
+    private var islandMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity, theme: islandTheme) }
     /// The gap between two columns (no divider: the cards already separate them).
-    private var columnGap: CGFloat { CGFloat(islandMetrics.cardGap) * 2 }
-    private static let sidePadding: CGFloat = 24
+    private var columnGap: CGFloat { CGFloat(islandMetrics.columnGap) }
+    private var sidePadding: CGFloat { CGFloat(islandMetrics.sideMargin) }
 
     private var columnWidth: CGFloat {
         let n = CGFloat(layout.columnCount)
-        return (layoutWidth - 2 * Self.sidePadding - (n - 1) * columnGap) / n
+        return (layoutWidth - 2 * sidePadding - (n - 1) * columnGap) / n
     }
 
-    /// The newest alerts (only the few shown are decoded from the stored history).
-    private var recentAlerts: [AlertEntry] { Array(alertHistory.prefix(AlertsBlock.maxRows)) }
+    /// The stored history, decoded once per change.
     private var alertHistory: [AlertEntry] { cache.alerts.value(for: historyJSON) { AlertLog.decode($0) } }
 
     /// Today's events per hour, and what changed since the briefing's start, newest first.
@@ -776,8 +758,7 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .music: return true  // shown disabled when nothing is playing
-        // The briefing lists the same entries; the calm look has them under the header bell instead.
-        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive && !islandPalette.quietChrome
+        case .alerts: return false  // under the header bell, in both themes
         case .briefing: return briefingActive
         case .timeline: return showTimeline
         }
@@ -792,15 +773,14 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .timeline: return showTimeline
-        case .alerts: return showAlertsBlock
-        case .claude, .pullRequests, .music, .briefing: return true
+        case .claude, .pullRequests, .music, .briefing, .alerts: return true
         }
     }
 
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
         LayoutEditing.tileState(
             enabled: isEnabled(block), shown: isVisible(block),
-            heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount), hidden: layout.isHidden(block))
+            heldOutside: block == .alerts || (isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount)), hidden: layout.isHidden(block))
     }
 
     private func height(of block: IslandBlock) -> CGFloat {
@@ -828,7 +808,7 @@ struct IslandView: View {
         case .focus: return card(FocusBlock.contentHeight(m))
         case .history: return card(UsageHistoryChart.contentHeight(m))
         case .music: return card(MusicBlock.contentHeight(musicStore.nowPlaying, m))
-        case .alerts: return card(AlertsBlock.contentHeight(rows: min(recentAlerts.count, AlertsBlock.maxRows), metrics: m))
+        case .alerts: return 0
         case .briefing: return card(BriefingBlock.contentHeight(rows: min(briefingEntries.count, BriefingBlock.maxRows), metrics: m))
         case .timeline: return card(TimelineBlock.contentHeight(m))
         }
@@ -846,9 +826,9 @@ struct IslandView: View {
         return total + CGFloat(max(column.count - 1, 0)) * CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// What the screen has left under the rest of the island; only a taller column scrolls inside it.
+    /// What the island's share of the screen leaves to the columns; a taller column scrolls inside it.
     private var maxColumnHeight: CGFloat {
-        let chrome = metrics.height + 6 + kpiExtra + stripExtra + dockExtra + 10
+        let chrome = metrics.height + 6 + kpiExtra + dockExtra + 10
         return CGFloat(ColumnHeight.maximum(screen: Double(screenHeight), chrome: Double(chrome)))
     }
 
@@ -862,7 +842,7 @@ struct IslandView: View {
     private static let columnTop = "column-top"
     /// Air around each column's scroll view so its clip edge falls outside the cards' borders.
     private static let clipBleed: CGFloat = 4
-    /// The calm look's alerts list, open under the header bell.
+    /// The alerts list, open under the header bell.
     @State private var alertsOpen = false
     /// When the alerts were last read (the list closed, or the island). Shared by every screen's island.
     @AppStorage(SettingsKey.alertsReadAt) private var alertsReadAt = 0.0
@@ -889,7 +869,7 @@ struct IslandView: View {
         if state.editingLayout {
             return top + LayoutEditor.height(layout: layout, metrics: islandMetrics, highlights: !editableKPIs.isEmpty) + bottom
         }
-        return top + kpiExtra + columnsHeight + stripExtra + dockExtra + bottom
+        return top + kpiExtra + columnsHeight + dockExtra + bottom
     }
 
     /// Cards side by side from two columns on; capped like the overview's columns, and they scroll beyond it.
@@ -1381,16 +1361,14 @@ struct IslandView: View {
                 // Three groups, left to right: the connection's state, the alerts, and the island's actions.
                 HStack(alignment: .top, spacing: narrowHeader ? 3 : 6) {
                     liveBadge
-                    if islandPalette.quietChrome {
-                        AlertsBell(
-                            unreadCount: unreadCount, isOpen: alertsOpen, height: metrics.height, ink: headerInk,
-                            accent: Color(islandPalette.accent),
-                            // Changes when the island opens with something new and when an alert arrives while it is open.
-                            ring: showContent && unreadCount > 0 && !reduceMotion ? prStore.alertTick + 1 : 0
-                        ) { alertsOpen.toggle() }
-                        .opacity(showContent ? 1 : 0)
-                        .allowsHitTesting(showContent)
-                    }
+                    AlertsBell(
+                        unreadCount: unreadCount, isOpen: alertsOpen, height: metrics.height, ink: headerInk,
+                        accent: Color(islandPalette.accent),
+                        // Changes when the island opens with something new and when an alert arrives while it is open.
+                        ring: showContent && unreadCount > 0 && !reduceMotion ? prStore.alertTick + 1 : 0
+                    ) { alertsOpen.toggle() }
+                    .opacity(showContent ? 1 : 0)
+                    .allowsHitTesting(showContent)
                     headerDivider
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
@@ -1420,13 +1398,13 @@ struct IslandView: View {
             }
             // Under the list: a click anywhere else on the island (the bell included) only closes it.
             .overlay {
-                if alertsOpen, islandPalette.quietChrome, showContent {
+                if alertsOpen, showContent {
                     Color.clear.contentShape(Rectangle()).onTapGesture { alertsOpen = false }
                 }
             }
             // Above the columns, so the cards never show through the list.
             .overlay(alignment: .topTrailing) {
-                if alertsOpen, islandPalette.quietChrome, showContent {
+                if alertsOpen, showContent {
                     AlertsPopover(entries: Array(alertHistory.prefix(8)), unreadSince: unreadSince) {
                         alertsOpen = false
                         openHistory()
@@ -1695,7 +1673,7 @@ struct IslandView: View {
         case .focus: FocusBlock(store: focusStore)
         case .history: if showHistory { UsageHistoryChart(history: store.history, amber: amber, red: red) }
         case .music: MusicBlock(store: musicStore)
-        case .alerts: AlertsBlock(entries: recentAlerts, openAll: openHistory)
+        case .alerts: EmptyView()
         case .briefing:
             BriefingBlock(entries: briefingEntries, since: Date(timeIntervalSince1970: briefingSince), dismiss: { Briefing.dismiss() })
         case .timeline: TimelineBlock(counts: todayCounts, showBriefing: { Briefing.activate() }, openDetails: { openSettingsPage(.day) })
@@ -1714,7 +1692,7 @@ struct IslandView: View {
                 overviewContent
             }
         }
-        .padding(.horizontal, Self.sidePadding)
+        .padding(.horizontal, sidePadding)
         .padding(.top, metrics.height + 6)
         .padding(.bottom, 10)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -1759,9 +1737,6 @@ struct IslandView: View {
             }
         }
         .frame(height: columnsHeight, alignment: .top)
-        if showsEventStrip {
-            BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
-        }
         if bottomRowHeight > 0 {
             ZStack {
                 if hasDockContent {
@@ -1777,7 +1752,7 @@ struct IslandView: View {
     /// The second page: the manager's burndown, in the same side padding as the overview.
     private var managementPage: some View {
         ManagementPage(store: managementStore, columns: managementColumns, gridHeight: managementGridHeight)
-            .padding(.horizontal, Self.sidePadding)
+            .padding(.horizontal, sidePadding)
             .padding(.top, metrics.height + 6)
             .padding(.bottom, 10)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -1818,7 +1793,7 @@ struct IslandView: View {
             }
         }
         .frame(height: metrics.height)
-        .padding(.leading, Self.sidePadding)
+        .padding(.leading, sidePadding)
         .allowsHitTesting(false)
     }
 

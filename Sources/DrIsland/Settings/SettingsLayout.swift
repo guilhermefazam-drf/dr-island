@@ -45,7 +45,7 @@ struct LayoutPage: View {
                     if column.isEmpty {
                         Text("Vazia. Move blocos para aqui com o menu de cada bloco.").font(.caption).foregroundStyle(.secondary)
                     }
-                    ForEach(column, id: \.self) { block in row(block, in: column) }
+                    ForEach(column.filter { $0 != .alerts }, id: \.self) { block in row(block, in: column) }
                 }
             }
             Section {
@@ -56,7 +56,7 @@ struct LayoutPage: View {
                 }
             } footer: {
                 Text(
-                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo, o rodapé e a faixa de eventos seguem as suas próprias opções."
+                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo e o rodapé seguem as suas próprias opções. Os avisos estão sempre no sino do cabeçalho."
                 )
             }
         }

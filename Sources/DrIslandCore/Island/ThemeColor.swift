@@ -19,6 +19,11 @@ public struct ThemeColor: Equatable, Sendable {
         self.init(r: Double((hex >> 16) & 0xFF) / 255, g: Double((hex >> 8) & 0xFF) / 255, b: Double(hex & 0xFF) / 255, a: alpha)
     }
 
+    /// The Doutor Finanças blue, as in the logo. Every blue in the app is this one or comes from it.
+    public static let brandBlue = ThemeColor(0x0099CC)
+    /// The brand blue greyed a little, for the calm look.
+    public static let calmBlue = brandBlue.mixed(with: ThemeColor(0x9A9AA0), amount: 0.35)
+
     /// This colour painted over `base` (source-over), as an opaque colour when `base` is opaque.
     public func over(_ base: ThemeColor) -> ThemeColor {
         let outA = a + base.a * (1 - a)

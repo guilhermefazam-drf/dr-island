@@ -12,7 +12,8 @@ struct BlockCardStyle: ViewModifier {
         let radius = CGFloat(metrics.cardRadius)
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
-            .padding(CGFloat(metrics.cardPadding))
+            .padding(.vertical, CGFloat(metrics.cardPadding))
+            .padding(.horizontal, CGFloat(metrics.cardSidePadding))
             .background {
                 shape.fill(active ? Color(palette.accent).opacity(0.14) : Color(palette.surface))
                     .shadow(color: .black.opacity(palette.isLight ? 0.05 : 0), radius: 14, y: 4)

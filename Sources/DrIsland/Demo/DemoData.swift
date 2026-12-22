@@ -17,7 +17,6 @@ enum DemoData {
         domain[SettingsKey.jiraEnabled] = true
         domain[SettingsKey.showSprint] = true
         // The README images show the defaults, not this Mac's saved choice (the Avisos block is off by default).
-        if domain[SettingsKey.showAlertsBlock] == nil { domain[SettingsKey.showAlertsBlock] = false }
         domain[SettingsKey.alertHistory] = AlertLog.encode(alerts(now: now))
         UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
     }

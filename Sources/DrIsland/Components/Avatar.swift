@@ -13,7 +13,7 @@ struct Avatar: View {
     private static let hues: [Color] = [
         Color(red: 0.49, green: 0.36, blue: 1.00), Color(red: 0.88, green: 0.38, blue: 0.17),
         Color(red: 0.12, green: 0.62, blue: 0.55), Color(red: 0.76, green: 0.25, blue: 0.48),
-        Color(red: 0.23, green: 0.51, blue: 0.96), Color(red: 0.80, green: 0.55, blue: 0.10),
+        Color(ThemeColor.brandBlue), Color(red: 0.80, green: 0.55, blue: 0.10),
         Color(red: 0.36, green: 0.62, blue: 0.24), Color(red: 0.55, green: 0.40, blue: 0.80),
     ]
 
