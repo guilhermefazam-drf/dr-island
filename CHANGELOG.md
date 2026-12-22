@@ -4,6 +4,11 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.1.1] — 2026-12-22
+
+### Corrigido
+- As colunas cortavam o fundo do último card; agora crescem com o conteúdo e só fazem scroll quando não cabem no ecrã.
+
 ## [1.1.0] — 2026-12-22
 
 ### Adicionado

@@ -1,4 +1,4 @@
-# Dr Island — documentação por funcionalidade (v1.1.0)
+# Dr Island — documentação por funcionalidade (v1.1.1)
 
 Este índice organiza as regras de negócio, os comportamentos e as limitações da Dr Island por tema. O conteúdo detalhado foi separado por funcionalidade para facilitar consulta e manutenção; as páginas preservam o inventário factual anterior.
 

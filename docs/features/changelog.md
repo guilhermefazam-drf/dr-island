@@ -4,6 +4,10 @@
 
 ## Por lançar
 
+## v1.1.1 (22/dez/2026)
+
+- Corrigido: as colunas cortavam o fundo do último card; agora crescem com o conteúdo e só fazem scroll quando não cabem no ecrã.
+
 ## v1.1.0 (22/dez/2026)
 
 - «A rever»: um PR onde te pediram review fica na lista até o aprovares (também se só o comentaste ou a review foi descartada); os aprovados saem.
