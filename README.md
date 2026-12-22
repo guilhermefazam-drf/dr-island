@@ -69,7 +69,7 @@ O ícone na barra de menu dá acesso às Definições (⌘,), ao histórico de a
 | [**Resumo do dia**](docs/features/daily-summary-and-timeline.md) | Novidades desde o resumo anterior, anunciadas no máximo uma vez por dia depois da primeira leitura das fontes; resumo manual e linha do tempo dos eventos de hoje. |
 | [**Música**](docs/features/music.md) | Spotify, Música e o que toca no browser, com capa, progresso e controlos. |
 | [**Foco**](docs/features/focus-timer.md) | Temporizador Pomodoro com rondas, também visível na barra de menu. |
-| [**Atalhos**](docs/features/shortcuts.md) | Dock de apps por baixo da ilha, com pasta opcional para abrir um projeto diretamente no editor. |
+| [**Atalhos**](docs/features/shortcuts.md) | Atalhos de apps no rodapé da ilha, com pasta opcional para abrir um projeto diretamente no editor. |
 | [**Aparência**](docs/features/layout-and-appearance.md) | Estilos Camadas e Bento, quatro temas, tamanho Normal ou Compacto, 1 a 3 colunas, efeitos de abrir e fechar; respeita Reduzir movimento, Aumentar contraste e Reduzir transparência. |
 | [**Sincronização**](docs/features/alerts.md) | Histórico de avisos no gist secreto do GitHub ou no OneDrive; as definições só são copiadas para o gist do GitHub. |
 
@@ -149,7 +149,7 @@ Exemplos de uso no dia a dia:
 - **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint e no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
-Por baixo das colunas fica o dock de **atalhos de apps** (Definições → Atalhos), com pasta opcional para abrir um projeto diretamente no editor.
+No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Atalhos), com pasta opcional para abrir um projeto diretamente no editor.
 
 ### Avisos
 
@@ -169,7 +169,7 @@ Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos
 
 ### Aparência e movimento
 
-Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no dock), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
+Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no rodapé), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
 
 Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 

@@ -1,7 +1,7 @@
 import DrIslandCore
 import SwiftUI
 
-/// The calm look's shortcuts: small, grey icons at the footer's left end (in place of the centred dock), in colour
+/// The shortcuts, in both themes: small, grey icons at the footer's left end, in colour
 /// under the pointer. In Bento what is playing comes first, as a small cover with play/pause.
 struct FooterShortcuts: View {
     let shortcuts: [DevShortcut]

@@ -56,7 +56,7 @@ struct LayoutPage: View {
                 }
             } footer: {
                 Text(
-                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo, a dock e a faixa de eventos seguem as suas próprias opções."
+                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo, o rodapé e a faixa de eventos seguem as suas próprias opções."
                 )
             }
         }

@@ -847,11 +847,10 @@ struct IslandView: View {
     /// Half of the screen at most; a taller column scrolls inside the island.
     private var maxColumnHeight: CGFloat { screenHeight * 0.5 }
 
-    /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
-    /// bottom-right corner. It is always last, so it adds to the height on its own.
+    /// The bottom row under the columns: small shortcuts (and Bento's «a tocar») on the left, the Doutor Finanças
+    /// logo on the right, in both themes. It is always last, so it adds to the height on its own.
     private var bottomRowHeight: CGFloat {
-        if hasDockContent, !footerHoldsShortcuts { return ShortcutsDock.height(islandMetrics) }
-        if footerHoldsShortcuts { return Self.footerShortcutsHeight }
+        if hasDockContent { return Self.footerShortcutsHeight }
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
@@ -861,10 +860,8 @@ struct IslandView: View {
     /// The calm look's alerts list, open under the header bell.
     @State private var alertsOpen = false
     private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
-    /// The calm look's footer row: small shortcuts on the left, the logo on the right.
+    /// Height of the footer row with the shortcuts.
     private static let footerShortcutsHeight: CGFloat = 18
-    /// The calm look swaps the dock for small shortcuts (and Bento's «a tocar») at the footer's left end.
-    private var footerHoldsShortcuts: Bool { islandPalette.quietChrome && hasDockContent }
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
@@ -1729,8 +1726,7 @@ struct IslandView: View {
         }
         if bottomRowHeight > 0 {
             ZStack {
-                if hasDockContent, !footerHoldsShortcuts { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
-                if footerHoldsShortcuts {
+                if hasDockContent {
                     FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

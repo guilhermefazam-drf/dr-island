@@ -41,7 +41,7 @@ struct ThemeAndSizeSection: View {
             .pickerStyle(.segmented)
             Text(
                 IslandStyle(stored: style) == .bento
-                    ? "Bento: números grandes em cima (Claude, PRs, sprint, foco), as listas por baixo, os avisos numa faixa e a música no dock."
+                    ? "Bento: números grandes em cima (Claude, PRs, sprint, foco), as listas por baixo, os avisos numa faixa e a música no rodapé."
                     : "Camadas: os teus blocos nas colunas que escolheste em «Layout»."
             )
             .font(.caption).foregroundStyle(.secondary)

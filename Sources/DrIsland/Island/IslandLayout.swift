@@ -53,7 +53,7 @@ enum IslandLayout {
         let claude = card(CGFloat(m.cardHeader) + 8 + max(claudeBarBody + forecastExtra, CGFloat(m.ringSize)) + costExtra)
         let blocks =
             claude + card(FocusBlock.contentHeight(m)) + card(MusicBlock.maxContentHeight(m)) + card(UsageHistoryChart.contentHeight(m))
-            + ShortcutsDock.height(m)
+            + 18  // the footer row with the shortcuts
             + card(AlertsBlock.contentHeight(rows: AlertsBlock.maxRows, metrics: m))
             + card(BriefingBlock.contentHeight(rows: BriefingBlock.maxRows, metrics: m)) + card(TimelineBlock.contentHeight(m))
         let lists = 4 * (prHeaderHeight + CGFloat(expandedRowLimit + 2) * prRowHeight)
