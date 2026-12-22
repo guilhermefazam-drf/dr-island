@@ -31,3 +31,32 @@ import Testing
         #expect(DayBriefing.readingCounts(usable: false, failingSince: at(1), now: at(5, 30), calendar: cal))
     }
 }
+
+@Suite struct DayBriefingEmptyRetryTests {
+    private let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Lisbon")!
+        return c
+    }()
+    // 22/12/2026 is a Tuesday, 21 a Monday, 20 a Sunday.
+    private func day(_ d: Int, _ h: Int = 9) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: d, hour: h))!
+    }
+
+    @Test func emptyAfterAWorkdayIsRetriedOnce() {
+        #expect(DayBriefing.retriesEmpty(lastRetry: nil, now: day(22), calendar: cal))
+    }
+
+    @Test func notRetriedTwiceTheSameDay() {
+        #expect(!DayBriefing.retriesEmpty(lastRetry: day(22, 8), now: day(22, 9), calendar: cal))
+    }
+
+    @Test func aRetryFromAnotherDayDoesNotCount() {
+        #expect(DayBriefing.retriesEmpty(lastRetry: day(21), now: day(22), calendar: cal))
+    }
+
+    @Test func emptyAfterAWeekendDayIsAccepted() {
+        // Monday: the day before is Sunday, so an empty briefing is believable.
+        #expect(!DayBriefing.retriesEmpty(lastRetry: nil, now: day(21), calendar: cal))
+    }
+}

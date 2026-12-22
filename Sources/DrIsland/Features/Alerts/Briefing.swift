@@ -40,14 +40,19 @@ enum Briefing {
     /// The daily briefing, called whenever a source finishes a reading (`refreshes`: the last completed reading of each).
     /// On the first refresh of the day it lists what changed since the previous day's briefing and returns the summary
     /// for the mini island ("3 PRs · 2 Jira"). The day is used up even when nothing changed, so a later reading,
-    /// relaunch or wake never runs it again until tomorrow.
+    /// relaunch or wake never runs it again until tomorrow; except once: an empty one after a workday is left for the
+    /// island's next reading (`DayBriefing.retriesEmpty`), in case the overnight changes were not in the log yet.
     static func runDailyIfDue(refreshes: [Date], now: Date = Date()) -> String? {
         guard defaults.bool(forKey: SettingsKey.briefingAuto),
             DayBriefing.isDailyDue(lastShown: lastShown, refreshes: refreshes, now: now)
         else { return nil }
         let since = DayBriefing.dailySince(lastShown: lastShown, now: now)
-        defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingLastShown)
         let entries = DayBriefing.entries(AlertLog.decode(defaults.string(forKey: SettingsKey.alertHistory)), since: since)
+        if entries.isEmpty, DayBriefing.retriesEmpty(lastRetry: date(SettingsKey.briefingEmptyRetry), now: now) {
+            defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingEmptyRetry)
+            return nil
+        }
+        defaults.set(now.timeIntervalSince1970, forKey: SettingsKey.briefingLastShown)
         guard !entries.isEmpty else { return nil }
         defaults.set(since.timeIntervalSince1970, forKey: SettingsKey.briefingSince)
         defaults.set(true, forKey: SettingsKey.briefingActive)

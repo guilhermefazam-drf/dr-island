@@ -78,6 +78,7 @@ enum Settings {
             SettingsKey.briefingActive: false,
             SettingsKey.briefingSince: 0.0,
             SettingsKey.briefingLastShown: 0.0,
+            SettingsKey.briefingEmptyRetry: 0.0,
             SettingsKey.briefingLastSeen: 0.0,
             SettingsKey.claudeGauge: "bar",
             SettingsKey.islandLayout: IslandLayoutConfig.vertical.encoded(),

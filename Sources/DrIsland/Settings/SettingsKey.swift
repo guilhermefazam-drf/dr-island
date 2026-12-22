@@ -74,6 +74,7 @@ enum SettingsKey {
     static let briefingActive = "briefingActive"  // the briefing block is showing (until dismissed)
     static let briefingSince = "briefingSince"  // timeIntervalSince1970 the showing briefing counts from
     static let briefingLastShown = "briefingLastShown"  // when the daily briefing last ran (first refresh of the day)
+    static let briefingEmptyRetry = "briefingEmptyRetry"  // when an empty daily briefing was last left for the next reading
     static let briefingLastSeen = "briefingLastSeen"  // when the island was last looked at (closed)
     static let claudeGauge = "claudeGauge"  // "bar" | "ring": how the session is drawn in the Claude block
     static let islandLayout = "islandLayout"  // JSON IslandLayoutConfig

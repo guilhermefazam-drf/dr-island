@@ -13,4 +13,13 @@ extension DayBriefing {
         let dayStart = calendar.date(bySettingHour: autoFromHour, minute: 0, second: 0, of: now) ?? now
         return now.timeIntervalSince(max(failingSince, dayStart)) >= giveUpAfter
     }
+
+    /// Whether an empty daily briefing should be tried again on the island's next reading instead of using up the day:
+    /// after a workday (the day before was not a weekend day) an empty log more likely means the overnight changes were
+    /// not in yet. Only once per day (`lastRetry`: when it was last retried).
+    public static func retriesEmpty(lastRetry: Date?, now: Date, calendar: Calendar = .current) -> Bool {
+        if let lastRetry, calendar.isDate(lastRetry, inSameDayAs: now) { return false }
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: now) else { return false }
+        return !calendar.isDateInWeekend(yesterday)
+    }
 }
