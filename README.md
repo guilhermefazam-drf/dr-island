@@ -4,7 +4,7 @@ App nativa para macOS que transforma o notch do MacBook (ou uma pílula, em ecr�
 
 Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação detalhada de cada funcionalidade, com imagens, está em [docs/features.md](docs/features.md).
 
-**Release atual: [1.1.1](https://github.com/guilhermefazam-drf/dr-island/releases/tag/v1.1.1)** (22 de dezembro de 2026) · [descarregar o DMG](https://github.com/guilhermefazam-drf/dr-island/releases/download/v1.1.1/DrIsland-1.1.1.dmg) · [o que mudou](CHANGELOG.md)
+**Release atual: [1.1.2](https://github.com/guilhermefazam-drf/dr-island/releases/tag/v1.1.2)** (22 de dezembro de 2026) · [descarregar o DMG](https://github.com/guilhermefazam-drf/dr-island/releases/download/v1.1.2/DrIsland-1.1.2.dmg) · [o que mudou](CHANGELOG.md)
 
 **Neste guia:** [Requisitos](#requisitos) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Funcionalidades](#funcionalidades) · [Configurar](#configurar) · [Usar a ilha](#usar-a-ilha) · [Problemas comuns](#problemas-comuns) · [Desenvolvimento](#desenvolvimento)
 
@@ -139,7 +139,7 @@ Nenhuma é obrigatória; sem elas, só a funcionalidade indicada fica de fora.
 
 Uma borda à volta do notch enche à medida que gastas a sessão do Claude (fica vermelha sem internet). Com o rato por cima, ou com o atalho global (⌃⌥I por omissão, configurável em **Definições → Geral**), a ilha abre no ecrã onde está o rato.
 
-No topo da ilha ficam a saudação e a data e, à direita, três grupos: o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline; numa ilha estreita é só o ponto), o **sino** dos avisos (só no tema Neutro) e, depois de um separador, os botões **gráficos** (abre a página Gestão), **editar layout**, **atualizar** e **definições**.
+No topo da ilha ficam a saudação e a data e, à direita, três grupos: o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline; numa ilha estreita é só o ponto), o **sino** dos avisos e, depois de um separador, os botões **gráficos** (abre a página Gestão), **editar layout**, **atualizar** e **definições**.
 
 Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Layout** ou arrastado no modo **Editar layout**:
 
@@ -148,7 +148,8 @@ Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **D
 - **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo.
 - **Música** — Spotify, Música e o que toca no browser.
 - **Foco** — temporizador Pomodoro (também na barra de menu).
-- **Avisos recentes** e **Gráfico de eventos do dia** (ambos desligados por omissão; liga em Definições → Conteúdo) e **Resumo do dia**. No tema Neutro, os avisos estão no sino do cabeçalho: o número conta os de hoje por ler, a lista fecha ao clicar fora dela, e fechá-la marca-os como lidos.
+- **Gráfico de eventos do dia** (desligado por omissão; liga em Definições → Conteúdo) e **Resumo do dia**.
+- **Avisos:** estão no sino do cabeçalho, nos dois temas. O número conta os de hoje por ler, a lista fecha ao clicar fora dela, e fechá-la marca-os como lidos.
 - **Sprint** e **Backlog** — as tuas tasks da sprint ativa, as que esperam a tua aprovação e o que está planeado para a próxima sprint.
 
 Exemplos de uso no dia a dia:
@@ -194,7 +195,7 @@ Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos
 
 ### Aparência e movimento
 
-Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, a música no rodapé e, no Clássico com os avisos ligados, uma faixa de avisos), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
+Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo e a música no rodapé), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
 
 Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 

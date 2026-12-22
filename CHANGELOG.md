@@ -4,6 +4,14 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.1.2] — 2026-12-22
+
+### Alterado
+- A ilha ocupa no máximo 70% da altura do ecrã; acima disso as colunas fazem scroll.
+- No Neutro, cards e linhas têm menos espaço à volta, para caber mais.
+- Os azuis partem do azul da Doutor Finanças (`#0099CC`), mais fosco no Neutro.
+- Os avisos estão no sino do cabeçalho nos dois temas, com as linhas do histórico; saem o bloco «Avisos recentes», a faixa de eventos e o número «Avisos».
+
 ## [1.1.1] — 2026-12-22
 
 ### Corrigido

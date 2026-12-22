@@ -4,6 +4,13 @@
 
 ## Por lançar
 
+## v1.1.2 (22/dez/2026)
+
+- A ilha ocupa no máximo 70% da altura do ecrã; acima disso as colunas fazem scroll.
+- No Neutro, cards e linhas têm menos espaço à volta, para caber mais.
+- Os azuis partem do azul da Doutor Finanças (`#0099CC`), mais fosco no Neutro.
+- Os avisos estão no sino do cabeçalho nos dois temas, com as linhas do histórico; saem o bloco «Avisos recentes», a faixa de eventos e o número «Avisos».
+
 ## v1.1.1 (22/dez/2026)
 
 - Corrigido: as colunas cortavam o fundo do último card; agora crescem com o conteúdo e só fazem scroll quando não cabem no ecrã.
