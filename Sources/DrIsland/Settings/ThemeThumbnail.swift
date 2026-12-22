@@ -9,7 +9,7 @@ struct ThemeThumbnail: View {
     var body: some View {
         let palette = theme.palette
         let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
-        IslandBackground(theme: theme, palette: palette, collarHeight: 7, reduceTransparency: false)
+        IslandBackground(palette: palette, collarHeight: 7, reduceTransparency: false)
             .frame(width: 64, height: 40)
             .overlay(alignment: .bottomLeading) {
                 RoundedRectangle(cornerRadius: 4, style: .continuous)

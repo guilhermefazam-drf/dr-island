@@ -15,6 +15,6 @@ import Testing
     }
 
     @Test func themesHaveTheirPortugueseTitle() {
-        #expect(IslandTheme.allCases.map(\.title) == ["Calma", "Grafite", "Meia-noite", "Aurora", "Claro"])
+        #expect(IslandTheme.allCases.map(\.title) == ["Clássico", "Neutro"])
     }
 }

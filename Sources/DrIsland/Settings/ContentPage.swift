@@ -12,7 +12,7 @@ struct ContentPage: View {
     @AppStorage(SettingsKey.showHistory) private var showHistory = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
     @AppStorage(SettingsKey.showAlertsBlock) private var showAlerts = false
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
+    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showOwner) private var showOwner = true
     @AppStorage(SettingsKey.briefingAuto) private var briefingAuto = true
@@ -56,9 +56,9 @@ struct ContentPage: View {
                         "No topo do card Jira: nome, datas e uma barra com o tempo decorrido da sprint ativa. Só aparece com o Jira ligado e uma sprint ativa.",
                     isOn: $showSprint)
                 ToggleRow(
-                    "Linha do tempo",
+                    "Gráfico de eventos do dia",
                     detail:
-                        "Um gráfico de linha com os eventos de hoje por hora, com os botões «resumo» e «detalhes» (página Dia). Só mostra o que a ilha já regista (PRs e Jira).",
+                        "Desligado por omissão. O bloco «Hoje»: os eventos de hoje por hora, com os botões «resumo» e «detalhes» (página Dia). Só mostra o que a ilha já regista (PRs e Jira).",
                     isOn: $showTimeline)
                 ToggleRow(
                     "Resumo do dia automático",

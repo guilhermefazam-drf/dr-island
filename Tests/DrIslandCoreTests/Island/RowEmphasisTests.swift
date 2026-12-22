@@ -12,7 +12,7 @@ import Testing
     }
 
     @Test func calmToneHasNoMark() {
-        let p = IslandTheme.calma.palette
+        let p = IslandTheme.neutro.palette
         #expect(p.mark(for: RowEmphasis(tone: .success)) == nil)
         #expect(p.mark(for: RowEmphasis(tone: .neutral)) == nil)
     }
@@ -23,13 +23,13 @@ import Testing
     }
 
     @Test func markColours() {
-        let p = IslandTheme.calma.palette
+        let p = IslandTheme.neutro.palette
         #expect(p.mark(for: .danger) == p.red)
         #expect(p.mark(for: .attention) == p.accent)
     }
 
     @Test func quietToneColoursUseTheAccent() {
-        let p = IslandTheme.calma.palette
+        let p = IslandTheme.neutro.palette
         #expect(p.toneColor(.warning) == p.accent)
         #expect(p.toneColor(.info) == p.accent)
         #expect(p.toneColor(.critical) == p.red)
@@ -38,7 +38,7 @@ import Testing
     }
 
     @Test func otherThemesKeepTheirToneColours() {
-        let p = IslandTheme.grafite.palette
+        let p = IslandTheme.classico.palette
         #expect(p.toneColor(.warning) == p.amber)
         #expect(p.toneColor(.info) == p.info)
         #expect(p.toneColor(.critical) == p.red)

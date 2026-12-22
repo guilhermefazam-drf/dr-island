@@ -65,7 +65,7 @@ final class PullRequestStore {
                 self.inFlight = true
                 let delay = await self.refresh()
                 self.inFlight = false
-                NotificationCenter.default.post(name: .sourceRefreshed, object: "github")
+                NotificationCenter.default.post(name: .sourceRefreshed, object: "github", userInfo: ["usable": self.readingUsable])
                 await ActivityGate.shared.sleep(for: delay)
             }
         }
@@ -78,6 +78,13 @@ final class PullRequestStore {
     }
 
     /// Ignored while a fetch is running: cancelling it midway would leave two fetches racing on the same state.
+    /// The last reading can be trusted to hold what changed: it worked, or there is nothing to read (GitHub off, `gh`
+    /// missing or logged out). A failure (no network, a timeout) is not.
+    private var readingUsable: Bool {
+        if case .error = status { return false }
+        return status != .loading
+    }
+
     func refreshNow() { guard !inFlight else { return }; start() }
 
     private func refresh() async -> TimeInterval {

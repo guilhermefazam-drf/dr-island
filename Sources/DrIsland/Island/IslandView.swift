@@ -60,7 +60,7 @@ struct IslandView: View {
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
     @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = false
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
+    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
     private var gaugeIsRing: Bool { claudeGauge == "ring" }
@@ -669,7 +669,8 @@ struct IslandView: View {
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
         showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
+            ? CGFloat(islandMetrics.sectionSpacing)
+                + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
@@ -710,7 +711,8 @@ struct IslandView: View {
 
     // MARK: Theme and density
 
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.calma.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.classico.rawValue
+    @AppStorage(SettingsKey.islandGlass) private var glassOn = false
     @AppStorage(SettingsKey.islandDensity) private var densityName = IslandDensity.regular.rawValue
     private var islandTheme: IslandTheme { IslandOverrides.theme ?? IslandTheme(stored: themeName) }
     private var islandDensity: IslandDensity { IslandOverrides.density ?? IslandDensity(stored: densityName) }
@@ -724,7 +726,7 @@ struct IslandView: View {
     /// background, so those keep Grafite's (with the same accessibility adjustments).
     private var notchPalette: IslandPalette {
         islandPalette.isLight
-            ? IslandTheme.grafite.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
+            ? IslandTheme.classico.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
             : islandPalette
     }
     /// Ink for the header strip (logo, greeting, buttons): it sits on the collar, which stays black on light themes.
@@ -845,11 +847,10 @@ struct IslandView: View {
     /// Half of the screen at most; a taller column scrolls inside the island.
     private var maxColumnHeight: CGFloat { screenHeight * 0.5 }
 
-    /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
-    /// bottom-right corner. It is always last, so it adds to the height on its own.
+    /// The bottom row under the columns: small shortcuts (and Bento's «a tocar») on the left, the Doutor Finanças
+    /// logo on the right, in both themes. It is always last, so it adds to the height on its own.
     private var bottomRowHeight: CGFloat {
-        if hasDockContent, !footerHoldsShortcuts { return ShortcutsDock.height(islandMetrics) }
-        if footerHoldsShortcuts { return Self.footerShortcutsHeight }
+        if hasDockContent { return Self.footerShortcutsHeight }
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
@@ -859,10 +860,8 @@ struct IslandView: View {
     /// The calm look's alerts list, open under the header bell.
     @State private var alertsOpen = false
     private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
-    /// The calm look's footer row: small shortcuts on the left, the logo on the right.
+    /// Height of the footer row with the shortcuts.
     private static let footerShortcutsHeight: CGFloat = 18
-    /// The calm look swaps the dock for small shortcuts (and Bento's «a tocar») at the footer's left end.
-    private var footerHoldsShortcuts: Bool { islandPalette.quietChrome && hasDockContent }
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
@@ -1356,8 +1355,8 @@ struct IslandView: View {
             .animation(resizeAnimation, value: layoutWidth)
             .background(alignment: .top) {
                 IslandBackground(
-                    theme: islandTheme, palette: islandPalette, collarHeight: metrics.height + 6,
-                    reduceTransparency: reduceTransparency
+                    palette: islandPalette, collarHeight: metrics.height + 6,
+                    reduceTransparency: reduceTransparency, glass: glassOn
                 )
                 .clipShape(shape)
             }
@@ -1691,33 +1690,33 @@ struct IslandView: View {
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
                 ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
-                        Color.clear.frame(height: 0).id(Self.columnTop)
-                        ForEach(column, id: \.self) { block in
-                            blockView(block)
-                                .environment(\.listKeyCharacters, keyCharacters(for: block))
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                            Color.clear.frame(height: 0).id(Self.columnTop)
+                            ForEach(column, id: \.self) { block in
+                                blockView(block)
+                                    .environment(\.listKeyCharacters, keyCharacters(for: block))
+                            }
                         }
+                        .frame(width: columnWidth, alignment: .topLeading)
+                        // Room to scroll the last card above the fade (only when the column overflows).
+                        .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                        .padding(.vertical, Self.clipBleed)
                     }
-                    .frame(width: columnWidth, alignment: .topLeading)
-                    // Room to scroll the last card above the fade (only when the column overflows).
-                    .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
-                    .padding(.vertical, Self.clipBleed)
-                }
-                .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
-                // Every opening starts each column at its top (scroll 0), not where it was left last time.
-                .onChange(of: state.expanded, initial: true) { _, expanded in
-                    if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
-                }
-                // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
-                // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
-                .frame(
-                    width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
-                    alignment: .top
-                )
-                .padding(.vertical, -Self.clipBleed)
-                .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
-                .environment(\.islandColumnWidth, columnWidth)
+                    .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
+                    // Every opening starts each column at its top (scroll 0), not where it was left last time.
+                    .onChange(of: state.expanded, initial: true) { _, expanded in
+                        if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
+                    }
+                    // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
+                    // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
+                    .frame(
+                        width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
+                        alignment: .top
+                    )
+                    .padding(.vertical, -Self.clipBleed)
+                    .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
+                    .environment(\.islandColumnWidth, columnWidth)
                 }
             }
         }
@@ -1727,8 +1726,7 @@ struct IslandView: View {
         }
         if bottomRowHeight > 0 {
             ZStack {
-                if hasDockContent, !footerHoldsShortcuts { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
-                if footerHoldsShortcuts {
+                if hasDockContent {
                     FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

@@ -6,6 +6,19 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ### Adicionado
 - Ocultar e voltar a mostrar blocos da ilha: o olho em cada card no modo «Editar» e um interruptor por bloco em Definições → Layout, com o mesmo estado (guardado no layout e no gist). O bloco oculto mantém o lugar.
+- Interruptor **Liquid Glass** (macOS 26+) em Aparência.
+- Sino de avisos no cabeçalho do tema Neutro.
+- Bloco Claude: etiquetas «redefinida» e «promoção», semana por produto e créditos de uso na dica.
+- `scripts/test.sh`: compila e testa só com as Command Line Tools, sem o Xcode.
+
+### Alterado
+- Só dois temas: **Clássico** (padrão) e **Neutro**; saem Meia-noite, Aurora e Claro.
+- Atalhos no rodapé; sai o dock centrado.
+- Bloco «Avisos recentes» e gráfico de eventos do dia desligados por omissão.
+- O resumo do dia espera por leituras bem-sucedidas do GitHub e do Jira.
+- O Jira não faz pedidos quando nada na ilha o usa.
+- Splash de arranque e ícone da app novos.
+- Registo de erros com menos ruído.
 
 ## [1.0.1] — 2026-12-18
 

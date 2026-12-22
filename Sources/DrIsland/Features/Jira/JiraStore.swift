@@ -84,14 +84,28 @@ final class JiraStore {
                 self.inFlight = true
                 let delay = await self.refresh()
                 self.inFlight = false
-                NotificationCenter.default.post(name: .sourceRefreshed, object: "jira")
+                NotificationCenter.default.post(name: .sourceRefreshed, object: "jira", userInfo: ["usable": self.readingUsable])
                 await ActivityGate.shared.sleep(for: delay)
             }
         }
     }
 
     /// Ignored while a fetch is running: cancelling it midway would leave two fetches racing on the same state.
-    func refreshNow() { guard !inFlight else { return }; start() }
+    func refreshNow() { guard !inFlight else { return }; forceNext = true; start() }
+    /// «Atualizar agora» reads once even while nothing uses Jira.
+    private var forceNext = false
+    private static let idleCheck: TimeInterval = 15
+    /// Not read because nothing uses Jira (`Settings.jiraNeeded`).
+    private var idle = false
+    /// The last reading can be trusted to hold what changed: it worked, or there is nothing to read (Jira off, not set
+    /// up, refused or unused). No network, a rate limit or a server error is not.
+    private var readingUsable: Bool {
+        if idle { return true }
+        switch status {
+        case .ok, .disabled, .notConfigured, .unauthorized, .invalidSite: return true
+        case .loading, .offline, .rateLimited, .error: return false
+        }
+    }
 
     /// Reads the Keychain once and keeps the token in memory, so a locked or prompting Keychain is not hit every cycle.
     /// The read runs off the main thread: a slow or prompting Keychain froze the whole island for seconds.
@@ -191,6 +205,11 @@ final class JiraStore {
             backlog = []
             return 5
         }
+        // Nothing shows or alerts on Jira: keep what was read and check again shortly, without a request, so it
+        // resumes within seconds once a Jira card, the Bento style or the Jira alerts come back.
+        guard Settings.jiraNeeded || forceNext else { idle = true; return Self.idleCheck }
+        idle = false
+        forceNext = false
         let interval = Settings.jiraRefreshSeconds
         let config = Settings.jiraConfig(token: await token())
         guard config.isComplete else {

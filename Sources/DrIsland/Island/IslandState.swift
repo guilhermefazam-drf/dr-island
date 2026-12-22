@@ -35,7 +35,7 @@ final class IslandState {
     var fullscreen = false
     /// The launch splash has not played yet: the border and the dots wait for it. Cleared when the mini island folds back
     /// (or by `IslandInstance` if the splash never shows).
-    var splashPending = Brand.logo != nil
+    var splashPending = IslandOverrides.showsSplash
     /// The page the island has settled on. `pageProgress` (0 = overview, 1 = management) follows the fingers while swiping.
     var page: IslandPage = .overview
     var pageProgress: Double = 0
