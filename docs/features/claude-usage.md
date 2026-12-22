@@ -6,6 +6,9 @@
 - Token OAuth do Claude Code lido do Keychain (`Claude Code-credentials`, via `/usr/bin/security`; aceita hex). Fica em memória (`ClaudeTokenCache`) e só volta a ser lido quando falta, quando expira dentro de 1 min (`expiresAt`, em ms) ou quando a API o recusa (401/403). Um token guardado que é recusado é lido de novo e o pedido repete uma vez, porque o Claude Code pode tê-lo renovado; um token recusado nunca fica guardado. O «Testar» das Definições lê sempre do Keychain.
 - `GET https://api.anthropic.com/api/oauth/usage` com header `anthropic-beta: oauth-2025-04-20`, timeout 15s.
 - Janelas `five_hour` (sessão) e `seven_day` (semana): `utilization` 0–100 + `resets_at` (o parser tolera 6 casas decimais).
+- Extras (`UsageExtras`): créditos de uso (`extra_usage.is_enabled`, gasto em `spend.used`), a semana por produto (`seven_day_breakdown.rows`, só os acima de 0%) e promoções: qualquer campo de topo com «promo» no nome ou acabado em «_offer» que venha preenchido (hoje vêm todos `null`, mesmo com o limite 2x ativo; a API não diz o multiplicador). `DR_ISLAND_USAGE_TRACE=1` escreve a resposta crua no stderr, para ver campos novos.
+- **Semana redefinida** (`WeeklyReset.isEarly`): se a semana da leitura anterior ainda não tinha chegado à data de reset e a nova leitura aponta para outra data (mais de 1 h de diferença), a Anthropic redefiniu-a antes do tempo. A hora fica guardada (`usageWeeklyEarlyResetAt`) e, durante esse dia, a linha «Semana» do bloco Claude mostra «redefinida». Um reset normal (data já passada) não conta.
+- Linha «Semana» do bloco Claude: etiquetas «redefinida» (acento) e «promoção» (âmbar); a dica diz quando foi redefinida, que campos de promoção vieram, a semana por produto e se os créditos de uso estão ligados (com o gasto).
 - O token nunca é guardado nem registado.
 
 > [!warning] Endpoint não documentado

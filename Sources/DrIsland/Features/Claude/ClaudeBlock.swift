@@ -84,7 +84,9 @@ struct ClaudeBlock: View {
                         Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
                             Color(palette.textSecondary))
                         if columnWidth >= islandWideColumn { resetLabel(store.weeklyResetsAt, prefix: "·") }
+                        weeklyBadges
                     }
+                    .help(weeklyHelp)
                 }
             }
             Spacer(minLength: 0)
@@ -123,7 +125,9 @@ struct ClaudeBlock: View {
                     )
                     .frame(width: 30, alignment: .trailing)
                     resetLabel(store.weeklyResetsAt, prefix: "·")
+                    weeklyBadges
                 }
+                .help(weeklyHelp)
             }
         }
     }
@@ -206,6 +210,42 @@ struct ClaudeBlock: View {
         case .offline: return ("sem ligação · último valor", Color(palette.amber))
         case .rateLimited: return ("API limitada\(store.retryHint)", Color(palette.amber))
         }
+    }
+
+    /// «redefinida» when Anthropic restarted the week early today, and «promoção» when the usage response carries
+    /// a filled-in promotion field.
+    @ViewBuilder private var weeklyBadges: some View {
+        if store.weeklyResetToday { badge("redefinida", color: palette.accent) }
+        if !store.extras.promotions.isEmpty { badge("promoção", color: palette.amber) }
+    }
+
+    private func badge(_ text: String, color: ThemeColor) -> some View {
+        Text(text).font(.caption2.weight(.medium)).foregroundStyle(Color(color))
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(Capsule().fill(Color(color).opacity(0.16)))
+            .fixedSize()
+    }
+
+    /// The week's tooltip: the early reset, promotions, usage by product and extra-usage credits.
+    private var weeklyHelp: String {
+        var lines: [String] = []
+        if store.weeklyResetToday, let at = store.weeklyEarlyResetAt {
+            lines.append("A semana foi redefinida hoje (\(at.formatted(date: .omitted, time: .shortened))), antes da data prevista.")
+        }
+        if !store.extras.promotions.isEmpty {
+            lines.append("Promoção na resposta de uso: \(store.extras.promotions.joined(separator: ", ")).")
+        }
+        if !store.extras.weeklyByProduct.isEmpty {
+            let parts = store.extras.weeklyByProduct.map { "\($0.name) \(Int($0.percentOfLimit.rounded()))%" }
+            lines.append("Semana por produto: \(parts.joined(separator: " · ")).")
+        }
+        if store.extras.creditsEnabled {
+            let used = store.extras.creditsUsed.map {
+                $0.formatted(.currency(code: store.extras.currency ?? "EUR"))
+            }
+            lines.append("Créditos de uso ligados" + (used.map { ": \($0) gastos neste período." } ?? "."))
+        }
+        return lines.joined(separator: "\n")
     }
 
     @ViewBuilder private func resetLabel(_ date: Date?, prefix: String) -> some View {
