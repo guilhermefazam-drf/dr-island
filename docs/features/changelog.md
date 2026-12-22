@@ -4,10 +4,11 @@
 
 ## Por lançar
 
-## v1.1.2 (22/dez/2026)
+## v1.1.3 (22/dez/2026)
 
-Junta as versões 1.1.0 e 1.1.1, que foram retiradas.
+Junta as versões 1.1.0, 1.1.1 e 1.1.2, que foram retiradas.
 
+- Corrigido: o botão «resumo» aparecia quase sempre vazio; agora mostra o dia de hoje.
 - Sino de avisos no cabeçalho, nos dois temas: o número conta os avisos de hoje por ler e, havendo, o sino muda para a cor de destaque e dá um salto; a lista mostra os últimos 8, com as linhas do histórico, fecha ao clicar fora e fechá-la (ou fechar a ilha) marca-os como lidos. Saem o bloco «Avisos recentes», a faixa de eventos e o número «Avisos».
 - Ocultar e voltar a mostrar blocos da ilha, no modo «Editar» e em Definições → Layout.
 - A ilha ocupa no máximo 70% da altura do ecrã; acima disso as colunas fazem scroll.

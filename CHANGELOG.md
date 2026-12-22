@@ -4,9 +4,9 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
-## [1.1.2] — 2026-12-22
+## [1.1.3] — 2026-12-22
 
-Junta as versões 1.1.0 e 1.1.1, que foram retiradas.
+Junta as versões 1.1.0, 1.1.1 e 1.1.2, que foram retiradas.
 
 ### Adicionado
 - Sino de avisos no cabeçalho, nos dois temas: conta os avisos de hoje por ler, destaca-se e dá um salto; a lista fecha ao clicar fora e fechá-la marca-os como lidos.
@@ -30,6 +30,7 @@ Junta as versões 1.1.0 e 1.1.1, que foram retiradas.
 - Registo de erros com menos ruído.
 
 ### Corrigido
+- O botão «resumo» aparecia quase sempre vazio; agora mostra o dia de hoje.
 - As colunas cortavam o fundo do último card; agora crescem com o conteúdo.
 
 ### Removido
