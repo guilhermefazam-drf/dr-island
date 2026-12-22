@@ -4,6 +4,7 @@
 
 ## Por lançar
 
+- O gráfico de eventos do dia (bloco «Hoje», antes «Linha do tempo» nas Definições) passa a vir desligado; liga-se em Definições → Conteúdo.
 - Os atalhos ficam no rodapé, pequenos e à esquerda, também no tema Clássico; sai o dock centrado.
 - Bloco Claude: a linha «Semana» marca «redefinida» no dia em que a Anthropic reinicia a semana antes do tempo e «promoção» quando a resposta de uso trouxer uma; a dica mostra a semana por produto e os créditos de uso.
 - Ficam só dois temas: **Clássico** (as cores originais, o padrão) e **Neutro** (o antigo Calma). Meia-noite, Aurora e Claro saem; quem os tinha passa a Clássico. Novo interruptor **Liquid Glass** (macOS 26+) em Aparência: o corpo da ilha fica em vidro e a faixa do notch continua preta.

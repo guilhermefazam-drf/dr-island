@@ -32,7 +32,7 @@
 | `showMusic` | ligado |
 | `showFocus` | desligado |
 | Foco / curta / longa / rondas | 25 / 5 / 15 / 4 |
-| `showTimeline` | ligado |
+| `showTimeline` | desligado |
 | `briefingAuto` | ligado |
 | `alertComments` / merged / `alertJira` | ligados |
 | `alertOnClose` | desligado |

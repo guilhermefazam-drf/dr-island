@@ -60,7 +60,7 @@ struct IslandView: View {
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
     @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = false
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
+    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
     private var gaugeIsRing: Bool { claudeGauge == "ring" }

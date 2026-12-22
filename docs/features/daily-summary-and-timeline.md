@@ -2,7 +2,7 @@
 
 *[← Índice das funcionalidades](../features.md)*
 
-**Linha do tempo** (bloco, `showTimeline` ligado)
+**Linha do tempo** (bloco «Hoje», `showTimeline` desligado por omissão; Definições → Conteúdo → «Gráfico de eventos do dia» ou o olho no modo «Editar»)
 - Eventos de hoje por ordem cronológica.
 - Gráfico de eventos por hora em colunas (`HourlyColumnChart`, também em Definições → Dia): intervalo desde a 1ª atividade ou 08h, mínimo 6h, até à hora atual. Horas sem eventos ficam com um traço discreto; as colunas ficam esbatidas exceto a hora atual e a de pico, acesas com brilho; a coluna mais alta mostra o número; a hora atual aparece como «agora». Passar o rato numa coluna diz a hora e o total. Hora de pico = a mais cedo em caso de empate.
 - "detalhes" abre Definições → Dia, com seletor de dia (30 dias) e "Em números".

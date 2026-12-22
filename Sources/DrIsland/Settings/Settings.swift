@@ -72,7 +72,7 @@ enum Settings {
             SettingsKey.showSprint: true,
             SettingsKey.showManagement: true,
             SettingsKey.jiraSprintBoards: "",
-            SettingsKey.showTimeline: true,
+            SettingsKey.showTimeline: false,
             SettingsKey.showOwner: true,
             SettingsKey.briefingAuto: true,
             SettingsKey.briefingActive: false,
