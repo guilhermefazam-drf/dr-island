@@ -17,6 +17,8 @@ final class IslandController {
     private var monitors: [Any] = []
     /// When each alert source last finished a reading, for the daily briefing.
     private var lastRefresh: [String: Date] = [:]
+    /// When each briefing source began failing (cleared by a reading that works).
+    private var failingSince: [String: Date] = [:]
     private static let briefingSources = ["github", "jira"]
 
     init(
@@ -70,13 +72,19 @@ final class IslandController {
                 self?.peekTargets(splash: changes.allSatisfy { $0.kind == .splash }).forEach { $0.peek(changes) }
             }
         }
-        // The daily briefing: what changed since the previous day, once a day, on the first refresh of the day (once
-        // GitHub and Jira have both finished a reading, so what changed overnight is already in the log).
+        // The daily briefing: what changed since the previous day, once a day, once GitHub and Jira have both read
+        // successfully today, so what changed overnight is already in the log. A failed reading (no network right after
+        // a wake) does not count; a source failing for half an hour is given up on (`DayBriefing.readingCounts`).
         NotificationCenter.default.addObserver(forName: .sourceRefreshed, object: nil, queue: .main) { [weak self] note in
             let source = note.object as? String
             MainActor.assumeIsolated {
                 guard let self, let source else { return }
-                self.lastRefresh[source] = Date()
+                let now = Date()
+                let usable = note.userInfo?["usable"] as? Bool ?? true
+                if usable { self.failingSince[source] = nil } else if self.failingSince[source] == nil { self.failingSince[source] = now }
+                if DayBriefing.readingCounts(usable: usable, failingSince: self.failingSince[source], now: now) {
+                    self.lastRefresh[source] = now
+                }
                 self.openBriefingIfDue()
             }
         }
