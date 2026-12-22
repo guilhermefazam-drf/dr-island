@@ -6,19 +6,15 @@
 
 ## v1.1.2 (22/dez/2026)
 
+Junta as versões 1.1.0 e 1.1.1, que foram retiradas.
+
+- Sino de avisos no cabeçalho, nos dois temas: o número conta os avisos de hoje por ler e, havendo, o sino muda para a cor de destaque e dá um salto; a lista mostra os últimos 8, com as linhas do histórico, fecha ao clicar fora e fechá-la (ou fechar a ilha) marca-os como lidos. Saem o bloco «Avisos recentes», a faixa de eventos e o número «Avisos».
+- Ocultar e voltar a mostrar blocos da ilha, no modo «Editar» e em Definições → Layout.
 - A ilha ocupa no máximo 70% da altura do ecrã; acima disso as colunas fazem scroll.
+- Corrigido: as colunas cortavam o fundo do último card; agora crescem com o conteúdo.
 - No Neutro, cards e linhas têm menos espaço à volta, para caber mais.
 - Os azuis partem do azul da Doutor Finanças (`#0099CC`), mais fosco no Neutro.
-- Os avisos estão no sino do cabeçalho nos dois temas, com as linhas do histórico; saem o bloco «Avisos recentes», a faixa de eventos e o número «Avisos».
-
-## v1.1.1 (22/dez/2026)
-
-- Corrigido: as colunas cortavam o fundo do último card; agora crescem com o conteúdo e só fazem scroll quando não cabem no ecrã.
-
-## v1.1.0 (22/dez/2026)
-
 - «A rever»: um PR onde te pediram review fica na lista até o aprovares (também se só o comentaste ou a review foi descartada); os aprovados saem.
-- Sino (tema Neutro): o número conta os avisos de hoje por ler e, havendo, o sino muda para a cor de destaque e dá um salto; fechar a lista ou a ilha marca-os como lidos. A lista fecha ao clicar fora dela.
 - Cabeçalho em três grupos (estado, sino, ações) com mais espaço; numa ilha estreita o «ao vivo» é só o ponto.
 - O resumo do dia só corre depois de o GitHub e o Jira lerem com sucesso (com rede), para vir completo; uma fonte que falhe durante 30 min deixa de ser esperada. Se sair vazio depois de um dia útil, volta a ser calculado uma vez na leitura seguinte.
 - O Jira deixa de fazer pedidos quando nada na ilha o usa (cards Jira, Sprint, Backlog e Git escondidos, estilo Camadas e avisos do Jira desligados).
@@ -27,14 +23,11 @@
 - Bloco Claude: a linha «Semana» marca «redefinida» no dia em que a Anthropic reinicia a semana antes do tempo e «promoção» quando a resposta de uso trouxer uma; a dica mostra a semana por produto e os créditos de uso.
 - Ficam só dois temas: **Clássico** (as cores originais, o padrão) e **Neutro** (o antigo Calma). Meia-noite, Aurora e Claro saem; quem os tinha passa a Clássico. Novo interruptor **Liquid Glass** (macOS 26+) em Aparência: o corpo da ilha fica em vidro e a faixa do notch continua preta.
 - Novo tema **Neutro** (no início chamado Calma): cinzento com um acento azul para o que precisa de ti e vermelho para o que está partido; verde e âmbar ficam onde têm significado (anel do Claude, aprovações, CI, sprint goal, bugs e features). As linhas trocam os fundos coloridos por um ponto à esquerda.
-- O bloco **Avisos recentes** passa a vir desligado (em Bento sai também o número Avisos e a faixa de eventos). Os avisos continuam: pulso, mini ilha, banner, notificações e histórico. Liga-se em Definições → Conteúdo.
-- No tema Neutro os avisos passam a um sino no cabeçalho (com o número de hoje) que abre a lista dos últimos 8 dentro da ilha; sem faixa nem bloco de avisos.
 - Splash de arranque novo, baseado no preloader da Doutor Finanças, e ícone da app novo.
 - Bento: os números de uma linha única esticam para a ocupar; as colunas voltam ao topo a cada abertura e o topo dos cards já não é cortado na animação.
 - Registo de erros com menos ruído: a mesma mensagem só a cada 30 min, sem falhas de rede logo depois de o Mac acordar e com o traço de abrir/fechar só com `DR_ISLAND_TRACE_ISLAND=1`.
 - Compila, testa e instala só com as Command Line Tools (`scripts/test.sh`), sem o Xcode.
 - `DR_ISLAND_NO_SPLASH=1` salta o splash do arranque em desenvolvimento e nas imagens da documentação.
-- Ocultar e voltar a mostrar blocos da ilha, no modo «Editar» e em Definições → Layout.
 
 ## v1.0.1 (18/dez/2026)
 
