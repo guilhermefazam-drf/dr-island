@@ -169,7 +169,7 @@ Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos
 
 ### Aparência e movimento
 
-Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no dock), o tema (Calma, o padrão, em cinzento com um só acento; Grafite, Meia-noite, Aurora ou Claro) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
+Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no dock), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
 
 Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 

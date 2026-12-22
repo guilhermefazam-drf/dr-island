@@ -22,7 +22,6 @@
 - Cabeçalho da ilha na faixa do notch: com 2+ colunas em Normal, a saudação («Bom dia» 05–11h, «Boa tarde» 12–19h, «Boa noite» no resto) e a data.
 - Linhas de PR só com o título, sem segunda linha de detalhes: o repositório e, nos teus PRs, as threads por resolver vão na dica da linha (por cima do título), e o autor na dica do avatar; as de task só têm o título, porque os ícones já mostram o tipo, a prioridade e o dono. O estado vai num pill colorido pela categoria (as tasks bloqueadas não o têm). O dono aparece como avatar com as iniciais e uma cor estável por nome.
 - **Abas nos cards Git e Jira**: Git «Meus N» / «A rever N»; Jira «Tasks N» / «Aprovações N». O card da Sprint não tem abas: mostra «As minhas · N» e «Aprovações · N» uma por baixo da outra, com os totais reais. Só há abas quando a 2.ª lista está ligada e as duas têm conteúdo; senão o card mostra uma só lista. Ao abrir a ilha, muda para a outra aba se a atual não tiver itens e a outra tiver, ou se a outra tiver novidades por ver e a atual não tiver nenhuma (`TabChoice`, DrIslandCore). As novidades por aba seguem o canal «linha destacada» dos avisos.
-- Tudo o que é desenhado sobre o preto do notch (mini ilha, borda, pontos) usa cores para fundo escuro, mesmo no tema Claro.
 
 **Estilo: Camadas ou Bento** (Definições → Aparência → «Tema e tamanho» → «Estilo»; `islandStyle`, default Camadas)
 - **Camadas**: os blocos nas colunas escolhidas em «Layout».
@@ -36,14 +35,11 @@
 ![Estilo Bento: números grandes em cima e listas por baixo](../images/island-bento.png)
 
 **Temas** (Definições → Aparência → «Tema e tamanho», miniaturas)
-- Calma (default: cinzento com um acento azul para o que precisa de ti, vermelho para o que está partido, e verde/âmbar onde têm significado: anel do Claude, PR aprovado, CI ok/a correr, tarefa concluída, estrela do sprint goal; dos ícones de tipo só o bug (vermelho) e a feature (verde) mantêm cor; sem quadrados coloridos nos ícones, sem pílulas nem fundos tingidos nas linhas, que passam a ter um ponto à esquerda), Grafite (as cores originais), Meia-noite (gradiente azul-escuro), Aurora (dois brilhos, violeta e verde-azulado) e Claro (fundo claro com uma faixa preta de altura notch + 6 pt, para se fundir com o notch; cabeçalho em branco).
+- Clássico (default: as cores originais) e Neutro (cinzento com um acento azul para o que precisa de ti, vermelho para o que está partido, e verde/âmbar onde têm significado: anel do Claude, PR aprovado, CI ok/a correr, tarefa concluída, estrela do sprint goal; dos ícones de tipo só o bug (vermelho) e a feature (verde) mantêm cor; sem quadrados coloridos nos ícones, sem pílulas nem fundos tingidos nas linhas, que passam a ter um ponto à esquerda; atalhos no rodapé e avisos num sino no cabeçalho). Os valores guardados continuam a ser `grafite` (Clássico) e `calma` (Neutro), para quem já escolheu um tema o manter; os temas retirados (Meia-noite, Aurora, Claro) passam a Clássico.
+- **Liquid Glass** (interruptor em «Tema e tamanho», `islandGlass`, desligado por omissão; macOS 26+): o corpo da ilha expandida fica em vidro com um tom escuro, e a faixa por baixo do notch continua preta e esbate-se no vidro, para a ilha se fundir com o notch. Com «Reduzir transparência», ou em macOS 14–15, fica o fundo sólido do tema.
 - A mini ilha e a borda do notch continuam pretas em todos os temas; só as cores de destaque seguem o tema.
 - Cantos côncavos no topo (`IslandShoulders`), como os do notch do MacBook: duas curvas para fora ligam o topo da ilha à borda do ecrã, na ilha fechada, na mini ilha e na ilha expandida. Seguem a largura do topo durante a animação (incluindo o efeito génio) e crescem com a abertura: 6 pt fechada, até 12 pt expandida (10 pt na mini ilha). Cor do colarinho do tema na ilha, preto na mini ilha; não recebem cliques.
-- «Aumentar contraste» do macOS aproxima os textos secundários do principal e reforça bordas e cards; «Reduzir transparência» torna os cards opacos e tira os brilhos da Aurora (`IslandPalette.adjusted`).
-
-| Meia-noite | Aurora | Claro |
-|---|---|---|
-| ![Tema Meia-noite](../images/theme-midnight.png) | ![Tema Aurora](../images/theme-aurora.png) | ![Tema Claro](../images/theme-light.png) |
+- «Aumentar contraste» do macOS aproxima os textos secundários do principal e reforça bordas e cards; «Reduzir transparência» torna os cards opacos e desliga o Liquid Glass (`IslandPalette.adjusted`).
 
 **Tamanho: Normal e Compacto**
 - Compacto: cards mais pequenos (cantos 12 pt, padding 9), linhas de uma só linha (22 pt, sem detalhes), anel do Claude de 52 pt, ícones do dock de 22 pt, texto 11,5 pt; nunca fica mais alto do que a ilha antiga.

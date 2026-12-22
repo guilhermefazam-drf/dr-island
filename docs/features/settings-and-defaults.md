@@ -42,7 +42,7 @@
 | Atraso ao fechar | 0,2s |
 | Efeito / velocidade / elasticidade | Mola / 1,6× / 0,55 |
 | Atalho global | ⌃⌥I |
-| Tema / tamanho / estilo | Calma / Normal / Camadas |
+| Tema / Liquid Glass / tamanho / estilo | Clássico / desligado / Normal / Camadas |
 | Atalho para alternar o tamanho | desligado |
 | `alertConfetti` | ligado |
 | `alertCIStarted` («CI a correr») | desligado |

@@ -669,7 +669,8 @@ struct IslandView: View {
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
         showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
+            ? CGFloat(islandMetrics.sectionSpacing)
+                + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
@@ -710,7 +711,8 @@ struct IslandView: View {
 
     // MARK: Theme and density
 
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.calma.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.classico.rawValue
+    @AppStorage(SettingsKey.islandGlass) private var glassOn = false
     @AppStorage(SettingsKey.islandDensity) private var densityName = IslandDensity.regular.rawValue
     private var islandTheme: IslandTheme { IslandOverrides.theme ?? IslandTheme(stored: themeName) }
     private var islandDensity: IslandDensity { IslandOverrides.density ?? IslandDensity(stored: densityName) }
@@ -724,7 +726,7 @@ struct IslandView: View {
     /// background, so those keep Grafite's (with the same accessibility adjustments).
     private var notchPalette: IslandPalette {
         islandPalette.isLight
-            ? IslandTheme.grafite.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
+            ? IslandTheme.classico.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
             : islandPalette
     }
     /// Ink for the header strip (logo, greeting, buttons): it sits on the collar, which stays black on light themes.
@@ -1356,8 +1358,8 @@ struct IslandView: View {
             .animation(resizeAnimation, value: layoutWidth)
             .background(alignment: .top) {
                 IslandBackground(
-                    theme: islandTheme, palette: islandPalette, collarHeight: metrics.height + 6,
-                    reduceTransparency: reduceTransparency
+                    palette: islandPalette, collarHeight: metrics.height + 6,
+                    reduceTransparency: reduceTransparency, glass: glassOn
                 )
                 .clipShape(shape)
             }
@@ -1691,33 +1693,33 @@ struct IslandView: View {
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
                 ScrollViewReader { proxy in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
-                        Color.clear.frame(height: 0).id(Self.columnTop)
-                        ForEach(column, id: \.self) { block in
-                            blockView(block)
-                                .environment(\.listKeyCharacters, keyCharacters(for: block))
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                            Color.clear.frame(height: 0).id(Self.columnTop)
+                            ForEach(column, id: \.self) { block in
+                                blockView(block)
+                                    .environment(\.listKeyCharacters, keyCharacters(for: block))
+                            }
                         }
+                        .frame(width: columnWidth, alignment: .topLeading)
+                        // Room to scroll the last card above the fade (only when the column overflows).
+                        .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                        .padding(.vertical, Self.clipBleed)
                     }
-                    .frame(width: columnWidth, alignment: .topLeading)
-                    // Room to scroll the last card above the fade (only when the column overflows).
-                    .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
-                    .padding(.vertical, Self.clipBleed)
-                }
-                .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
-                // Every opening starts each column at its top (scroll 0), not where it was left last time.
-                .onChange(of: state.expanded, initial: true) { _, expanded in
-                    if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
-                }
-                // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
-                // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
-                .frame(
-                    width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
-                    alignment: .top
-                )
-                .padding(.vertical, -Self.clipBleed)
-                .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
-                .environment(\.islandColumnWidth, columnWidth)
+                    .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
+                    // Every opening starts each column at its top (scroll 0), not where it was left last time.
+                    .onChange(of: state.expanded, initial: true) { _, expanded in
+                        if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
+                    }
+                    // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
+                    // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
+                    .frame(
+                        width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
+                        alignment: .top
+                    )
+                    .padding(.vertical, -Self.clipBleed)
+                    .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
+                    .environment(\.islandColumnWidth, columnWidth)
                 }
             }
         }

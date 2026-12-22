@@ -4,9 +4,10 @@
 
 ## Por lançar
 
-- Novo tema **Calma**, agora o padrão: cinzento com um acento azul para o que precisa de ti e vermelho para o que está partido; verde e âmbar ficam onde têm significado (anel do Claude, aprovações, CI, sprint goal, bugs e features). As linhas trocam os fundos coloridos por um ponto à esquerda. Os outros temas ficam iguais; quem já tinha escolhido um tema mantém-no.
+- Ficam só dois temas: **Clássico** (as cores originais, o padrão) e **Neutro** (o antigo Calma). Meia-noite, Aurora e Claro saem; quem os tinha passa a Clássico. Novo interruptor **Liquid Glass** (macOS 26+) em Aparência: o corpo da ilha fica em vidro e a faixa do notch continua preta.
+- Novo tema **Neutro** (no início chamado Calma): cinzento com um acento azul para o que precisa de ti e vermelho para o que está partido; verde e âmbar ficam onde têm significado (anel do Claude, aprovações, CI, sprint goal, bugs e features). As linhas trocam os fundos coloridos por um ponto à esquerda.
 - O bloco **Avisos recentes** passa a vir desligado (em Bento sai também o número Avisos e a faixa de eventos). Os avisos continuam: pulso, mini ilha, banner, notificações e histórico. Liga-se em Definições → Conteúdo.
-- No tema Calma a dock dá lugar a atalhos pequenos no rodapé, alinhados à esquerda (em cinzento, com cor ao passar o rato); em Bento, «a tocar» vai para o mesmo sítio. Os avisos passam a um sino no cabeçalho (com o número de hoje) que abre a lista dos últimos 8 dentro da ilha; sem faixa nem bloco de avisos.
+- No tema Neutro a dock dá lugar a atalhos pequenos no rodapé, alinhados à esquerda (em cinzento, com cor ao passar o rato); em Bento, «a tocar» vai para o mesmo sítio. Os avisos passam a um sino no cabeçalho (com o número de hoje) que abre a lista dos últimos 8 dentro da ilha; sem faixa nem bloco de avisos.
 
 ## v1.0.1 (18/dez/2026)
 

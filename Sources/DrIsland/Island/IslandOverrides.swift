@@ -7,7 +7,7 @@ enum IslandOverrides {
     // Read once: the environment does not change while the app runs, and views read these on every render.
     private static let env: [String: String] = ProcessInfo.processInfo.environment
 
-    static let theme: IslandTheme? = env["DR_ISLAND_THEME"].flatMap(IslandTheme.init(rawValue:))
+    static let theme: IslandTheme? = env["DR_ISLAND_THEME"].map(IslandTheme.init(stored:))
     static let density: IslandDensity? = env["DR_ISLAND_DENSITY"].flatMap(IslandDensity.init(rawValue:))
     static let style: IslandStyle? = env["DR_ISLAND_STYLE"].flatMap(IslandStyle.init(rawValue:))
     static let columns: Int? = env["DR_ISLAND_COLUMNS"].flatMap(Int.init).map { min(max($0, 1), IslandLayoutConfig.maxColumns) }

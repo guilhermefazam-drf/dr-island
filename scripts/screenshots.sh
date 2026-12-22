@@ -24,12 +24,9 @@ shot() {
     [[ -f "$OUT/$name.png" ]] || { echo "  falhou: $name" >&2; return 1; }
 }
 
-shot island-layers       14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=calma DR_ISLAND_COLUMNS=3
-shot island-bento         14 DR_ISLAND_STYLE=bento DR_ISLAND_THEME=calma
+shot island-layers       14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=neutro DR_ISLAND_COLUMNS=3
+shot island-bento         14 DR_ISLAND_STYLE=bento DR_ISLAND_THEME=neutro
 shot island-compact      14 DR_ISLAND_STYLE=camadas DR_ISLAND_DENSITY=compact DR_ISLAND_COLUMNS=2
-shot theme-midnight    14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=meia-noite DR_ISLAND_COLUMNS=3
-shot theme-aurora        14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=aurora DR_ISLAND_COLUMNS=3
-shot theme-light         14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=claro DR_ISLAND_COLUMNS=3
 # Alerts in the mini island: the same tests as Definições → Avisos («Testar avisos»/«Testar confetti») and
 # Definições → Claude, fired only after the launch logo (splash) has gone, so it is not in the picture.
 for kind in ciFailed ciPassed approved reviewApproved changesRequested conflicts reviewRequested newComment claudeSession; do

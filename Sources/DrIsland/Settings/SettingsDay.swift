@@ -35,7 +35,7 @@ struct DayPage: View {
                     labelStride: 2
                 )
                 // Settings follow the system appearance, not the island's theme.
-                .environment(\.islandPalette, (colorScheme == .dark ? IslandTheme.grafite : IslandTheme.claro).palette)
+                .environment(\.islandPalette, (colorScheme == .dark ? IslandTheme.classico.palette : IslandPalette.settingsLight))
                 .padding(.vertical, 6)
                 .overlay { if entries.isEmpty { Text("Sem eventos neste dia").foregroundStyle(.secondary).padding(.bottom, 16) } }
             }

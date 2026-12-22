@@ -5,7 +5,7 @@ import Testing
 
 @Suite struct IslandPaletteTests {
     @Test func everyBlockHasASourceColourFromThePalette() {
-        let p = IslandTheme.grafite.palette
+        let p = IslandTheme.classico.palette
         #expect(p.source(.claude) == p.orange)
         #expect(p.source(.pullRequests) == p.purple)
         #expect(p.source(.jira) == p.accent)
@@ -43,20 +43,20 @@ import Testing
     }
 
     @Test func quietSourcesAreGrey() {
-        let p = IslandTheme.calma.palette
+        let p = IslandTheme.neutro.palette
         for block in IslandBlock.allCases {
             #expect(p.source(block) == p.textSecondary, "\(block)")
         }
     }
 
     @Test func adjustedKeepsQuietChrome() {
-        #expect(IslandTheme.calma.palette.adjusted(increaseContrast: true, reduceTransparency: true).quietChrome)
+        #expect(IslandTheme.neutro.palette.adjusted(increaseContrast: true, reduceTransparency: true).quietChrome)
     }
 
     @Test func tileFillIsQuietOnlyInCalma() {
-        let calma = IslandTheme.calma.palette
+        let calma = IslandTheme.neutro.palette
         #expect(calma.tileFill(for: .music) == calma.surfaceRaised)
-        let grafite = IslandTheme.grafite.palette
+        let grafite = IslandTheme.classico.palette
         #expect(grafite.tileFill(for: .music) == grafite.pink.withAlpha(0.2))
     }
 }
