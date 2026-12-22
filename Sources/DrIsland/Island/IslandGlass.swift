@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Liquid Glass for the expanded island's body (macOS 26+). The collar under the notch stays black and fades into
-/// the glass, so the island still blends with the physical notch; a dark tint keeps the light text readable on any
+/// the glass, so the island still blends with the physical notch; a light dark tint keeps the light text readable on most
 /// wallpaper.
 struct IslandGlass: View {
     /// Height of the black band under the notch.
@@ -14,7 +14,7 @@ struct IslandGlass: View {
     var body: some View {
         if #available(macOS 26, *) {
             ZStack(alignment: .top) {
-                Color.clear.glassEffect(.regular.tint(Color.black.opacity(0.45)), in: .rect)
+                Color.clear.glassEffect(.regular.tint(Color.black.opacity(0.18)), in: .rect)
                 LinearGradient(
                     stops: [
                         .init(color: .black, location: 0),

@@ -10,6 +10,9 @@ public enum UsageError: Error, Equatable {
 }
 
 public struct UsageClient: Sendable {
+    /// `DR_ISLAND_USAGE_TRACE=1`: every usage response body is printed to stderr (development aid, to see fields the
+    /// parser does not read yet; the token is never printed).
+    static let traces = ProcessInfo.processInfo.environment["DR_ISLAND_USAGE_TRACE"] != nil
     public typealias TokenProvider = @Sendable () async throws -> String
 
     public static let defaultEndpoint = URL(string: "https://api.anthropic.com/api/oauth/usage")!
@@ -74,6 +77,9 @@ public struct UsageClient: Sendable {
         let data: Data
         let response: URLResponse
         do { (data, response) = try await session.data(for: request) } catch { throw UsageError.network }
+        if Self.traces, let body = String(data: data, encoding: .utf8) {
+            FileHandle.standardError.write(Data("[usage] \(body)\n".utf8))
+        }
         guard let http = response as? HTTPURLResponse else { throw UsageError.invalidResponse }
 
         switch http.statusCode {
