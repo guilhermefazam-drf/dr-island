@@ -59,7 +59,7 @@ struct IslandView: View {
     @AppStorage(SettingsKey.showFocus) private var showFocus = false
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = true
+    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = false
     @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
@@ -204,7 +204,10 @@ struct IslandView: View {
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
         .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
         .onChange(of: state.expanded) { _, expanded in
-            if !expanded { tips.tip = nil }
+            if !expanded {
+                tips.tip = nil
+                alertsOpen = false
+            }
             let motion = motion(opening: expanded)
             withAnimation(motion.width) { widthProgress = expanded ? 1 : 0 }
             withAnimation(motion.height) { heightProgress = expanded ? 1 : 0 }
@@ -486,8 +489,11 @@ struct IslandView: View {
     private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
 
     /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
-    /// state instead of leaving a gap that moves the others.
-    private var kpiAvailable: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases) }
+    /// state instead of leaving a gap that moves the others. Avisos is left out while the alerts block is off (the
+    /// default) and in the calm look, where the alerts live under the header bell.
+    private var kpiAvailable: Set<BentoLayout.KPI> {
+        showAlertsBlock && !islandPalette.quietChrome ? Set(BentoLayout.KPI.allCases) : Set(BentoLayout.KPI.allCases).subtracting([.alerts])
+    }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
     private func emptyKPI(
@@ -566,7 +572,10 @@ struct IslandView: View {
                 id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
                 value: "\(mine + review)", unit: "abertos",
                 detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
-                gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
+                gauge: .stack([
+                    (Double(mine), Color(p.quietChrome ? p.textSecondary : p.green)),
+                    (Double(review), Color(p.quietChrome ? p.accent : p.purple)),
+                ]))
         case .sprint:
             guard showSprint else {
                 return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
@@ -655,11 +664,12 @@ struct IslandView: View {
     /// The events strip (Bento, under three columns; with three the alerts are a column card).
     private var showsEventStrip: Bool {
         isBento && layout.columnCount < 3 && showAlertsBlock && !recentAlerts.isEmpty && !briefingActive
+            && !islandPalette.quietChrome
     }
     private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
     private var stripExtra: CGFloat {
         showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
+            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics, quiet: islandPalette.quietChrome)))) : 0
     }
 
     @ViewBuilder private var kpiGrid: some View {
@@ -667,12 +677,14 @@ struct IslandView: View {
         TimelineView(.animation(minimumInterval: running ? 1 : 30, paused: !showContent)) { context in
             let models = kpiModels(now: context.date)
             let per = BentoLayout.perRow(columns: layout.columnCount)
+            let rows = BentoLayout.kpiRows(count: models.count, columns: layout.columnCount)
             VStack(spacing: CGFloat(islandMetrics.cardGap)) {
-                ForEach(0..<BentoLayout.kpiRows(count: models.count, columns: layout.columnCount), id: \.self) { row in
+                ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: CGFloat(islandMetrics.cardGap)) {
                         ForEach(models[(row * per)..<min((row + 1) * per, models.count)]) { KPITile(model: $0) }
-                        // A short last row keeps the tiles one width.
-                        let missing = per - (min((row + 1) * per, models.count) - row * per)
+                        // A short last row under a full one keeps the tiles one width; a single row (e.g. five numbers
+                        // with Avisos off) stretches to fill the width instead of leaving a gap.
+                        let missing = rows > 1 ? per - (min((row + 1) * per, models.count) - row * per) : 0
                         ForEach(0..<max(missing, 0), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                     }
                     .frame(height: kpiTileHeight)
@@ -698,7 +710,7 @@ struct IslandView: View {
 
     // MARK: Theme and density
 
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.grafite.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.calma.rawValue
     @AppStorage(SettingsKey.islandDensity) private var densityName = IslandDensity.regular.rawValue
     private var islandTheme: IslandTheme { IslandOverrides.theme ?? IslandTheme(stored: themeName) }
     private var islandDensity: IslandDensity { IslandOverrides.density ?? IslandDensity(stored: densityName) }
@@ -760,7 +772,8 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .music: return true  // shown disabled when nothing is playing
-        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive  // the briefing lists the same entries
+        // The briefing lists the same entries; the calm look has them under the header bell instead.
+        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive && !islandPalette.quietChrome
         case .briefing: return briefingActive
         case .timeline: return showTimeline
         }
@@ -835,10 +848,21 @@ struct IslandView: View {
     /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
     /// bottom-right corner. It is always last, so it adds to the height on its own.
     private var bottomRowHeight: CGFloat {
-        if !shortcuts.isEmpty || dockMusic != nil { return ShortcutsDock.height(islandMetrics) }
+        if hasDockContent, !footerHoldsShortcuts { return ShortcutsDock.height(islandMetrics) }
+        if footerHoldsShortcuts { return Self.footerShortcutsHeight }
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    private static let columnTop = "column-top"
+    /// Air around each column's scroll view so its clip edge falls outside the cards' borders.
+    private static let clipBleed: CGFloat = 4
+    /// The calm look's alerts list, open under the header bell.
+    @State private var alertsOpen = false
+    private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
+    /// The calm look's footer row: small shortcuts on the left, the logo on the right.
+    private static let footerShortcutsHeight: CGFloat = 18
+    /// The calm look swaps the dock for small shortcuts (and Bento's «a tocar») at the footer's left end.
+    private var footerHoldsShortcuts: Bool { islandPalette.quietChrome && hasDockContent }
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
@@ -869,7 +893,7 @@ struct IslandView: View {
     @ViewBuilder private var attentionDot: some View {
         if !state.expanded, !state.fullscreen, !state.splashPending, prStore.attention != .none {
             Circle()
-                .fill(prStore.attention == .critical ? Color(notchPalette.red) : Color(notchPalette.amber))
+                .fill(Color(notchPalette.toneColor(prStore.attention == .critical ? .critical : .warning)))
                 .frame(width: 7, height: 7)
                 .offset(x: metrics.width / 2 + CGFloat(thickness) + 9, y: metrics.height / 2 - 3.5)
                 .transition(.opacity)
@@ -1340,6 +1364,13 @@ struct IslandView: View {
             .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
                 HStack(alignment: .top, spacing: 2) {
+                    if islandPalette.quietChrome {
+                        AlertsBell(
+                            todayCount: todayCounts.reduce(0, +), isOpen: alertsOpen, height: metrics.height, ink: headerInk
+                        ) { alertsOpen.toggle() }
+                        .opacity(showContent ? 1 : 0)
+                        .allowsHitTesting(showContent)
+                    }
                     liveBadge
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
@@ -1367,6 +1398,19 @@ struct IslandView: View {
                 .allowsHitTesting(showContent)
                 .environment(\.islandContentHidden, !showContent)
             }
+            // Above the columns, so the cards never show through the list.
+            .overlay(alignment: .topTrailing) {
+                if alertsOpen, islandPalette.quietChrome, showContent {
+                    AlertsPopover(entries: Array(alertHistory.prefix(8))) {
+                        alertsOpen = false
+                        openHistory()
+                    }
+                    .padding(.top, metrics.height + 2)
+                    .padding(.trailing, 14)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .topTrailing)))
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: alertsOpen)
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
@@ -1646,8 +1690,10 @@ struct IslandView: View {
         if kpiRows > 0 { kpiGrid }
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
+                ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                        Color.clear.frame(height: 0).id(Self.columnTop)
                         ForEach(column, id: \.self) { block in
                             blockView(block)
                                 .environment(\.listKeyCharacters, keyCharacters(for: block))
@@ -1656,11 +1702,23 @@ struct IslandView: View {
                     .frame(width: columnWidth, alignment: .topLeading)
                     // Room to scroll the last card above the fade (only when the column overflows).
                     .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                    .padding(.vertical, Self.clipBleed)
                 }
                 .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
-                .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
+                // Every opening starts each column at its top (scroll 0), not where it was left last time.
+                .onChange(of: state.expanded, initial: true) { _, expanded in
+                    if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
+                }
+                // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
+                // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
+                .frame(
+                    width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
+                    alignment: .top
+                )
+                .padding(.vertical, -Self.clipBleed)
                 .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
                 .environment(\.islandColumnWidth, columnWidth)
+                }
             }
         }
         .frame(height: columnsHeight, alignment: .top)
@@ -1669,7 +1727,11 @@ struct IslandView: View {
         }
         if bottomRowHeight > 0 {
             ZStack {
-                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                if hasDockContent, !footerHoldsShortcuts { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                if footerHoldsShortcuts {
+                    FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: bottomRowHeight)

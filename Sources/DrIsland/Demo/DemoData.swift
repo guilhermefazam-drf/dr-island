@@ -11,11 +11,13 @@ enum DemoData {
     private static func issue(_ key: String) -> URL { URL(string: site + key)! }
     private static func pr(_ repo: String, _ number: Int) -> URL { URL(string: "https://github.com/exemplo/\(repo)/pull/\(number)")! }
 
-    /// Settings the demo needs on (Jira, sprint, approvals) plus a day of alerts, without touching the saved preferences.
+    /// Settings the demo needs on (Jira, sprint, approvals), the Avisos block off as by default, plus a day of alerts, without touching the saved preferences.
     static func applySettings(now: Date = Date()) {
         var domain = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
         domain[SettingsKey.jiraEnabled] = true
         domain[SettingsKey.showSprint] = true
+        // The README images show the defaults, not this Mac's saved choice (the Avisos block is off by default).
+        if domain[SettingsKey.showAlertsBlock] == nil { domain[SettingsKey.showAlertsBlock] = false }
         domain[SettingsKey.alertHistory] = AlertLog.encode(alerts(now: now))
         UserDefaults.standard.setVolatileDomain(domain, forName: UserDefaults.argumentDomain)
     }

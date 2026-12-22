@@ -3,7 +3,7 @@ import SwiftUI
 
 /// «Aparência» › «Tema e tamanho»: the island's colour theme, its size (Normal / Compacto) and the shortcut that switches it.
 struct ThemeAndSizeSection: View {
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.grafite.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.calma.rawValue
     @AppStorage(SettingsKey.islandDensity) private var density = IslandDensity.regular.rawValue
     @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.camadas.rawValue
     @AppStorage(SettingsKey.densityHotKey) private var densityHotKey = HotKeyOption.off.rawValue

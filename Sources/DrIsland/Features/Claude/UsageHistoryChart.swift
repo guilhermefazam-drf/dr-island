@@ -29,7 +29,12 @@ struct UsageHistoryChart: View {
                 ForEach(Array(days.enumerated()), id: \.element.date) { index, entry in
                     let peak = entry.usage?.sessionPeak
                     let isToday = index == days.count - 1
-                    let color = peak.map { Brand.color(forFraction: $0, amber: amber, red: red, palette: palette) }
+                    // The calm look keeps the green for the ring only: a normal day here is grey.
+                    let level = peak.map { UsageLevel.level(forFraction: $0, amber: amber, red: red) }
+                    let color = peak.map {
+                        palette.quietChrome && level == .normal
+                            ? Color(palette.textSecondary) : Brand.color(forFraction: $0, amber: amber, red: red, palette: palette)
+                    }
                     VStack(spacing: 0) {
                         Spacer(minLength: 0)
                         // Square on the baseline, rounded at the top; a day without data is a faint stub.

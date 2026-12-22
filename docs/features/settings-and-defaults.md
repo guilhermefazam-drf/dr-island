@@ -17,6 +17,7 @@
 | `costEnabled` | ligado |
 | `showCost` | desligado |
 | Bloco Histórico | desligado |
+| Bloco Avisos recentes (e, em Bento, o número Avisos e a faixa de eventos) | desligado |
 | Jira | desligado |
 | `jiraApproverEnabled` | ligado |
 | `jiraBacklogEnabled` | ligado |
@@ -41,7 +42,7 @@
 | Atraso ao fechar | 0,2s |
 | Efeito / velocidade / elasticidade | Mola / 1,6× / 0,55 |
 | Atalho global | ⌃⌥I |
-| Tema / tamanho / estilo | Grafite / Normal / Camadas |
+| Tema / tamanho / estilo | Calma / Normal / Camadas |
 | Atalho para alternar o tamanho | desligado |
 | `alertConfetti` | ligado |
 | `alertCIStarted` («CI a correr») | desligado |

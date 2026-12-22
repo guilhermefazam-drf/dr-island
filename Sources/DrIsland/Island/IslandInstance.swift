@@ -315,8 +315,12 @@ final class IslandInstance {
         }
     }
 
-    /// One line per open/close in errors.log, so a island that stays open leaves the reason behind.
+    /// With `DR_ISLAND_TRACE_ISLAND=1`, one line per open/close in errors.log, so an island that stays open leaves the
+    /// reason behind. Off by default: on every hover it buried the real errors.
+    private static let tracesTransitions = ProcessInfo.processInfo.environment["DR_ISLAND_TRACE_ISLAND"] == "1"
+
     private func logTransition(_ expanded: Bool, reason: String) {
+        guard Self.tracesTransitions else { return }
         let point = NSEvent.mouseLocation
         var text =
             "\(expanded ? "abre" : "fecha") motivo=\(reason) rato=(\(Int(point.x)),\(Int(point.y))) pinned=\(pinned) briefingPinned=\(briefingPinned)"

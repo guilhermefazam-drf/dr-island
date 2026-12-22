@@ -26,10 +26,18 @@ public struct IslandPalette: Equatable, Sendable {
     /// Alerts and tags with no tone of their own.
     public var neutral: ThemeColor
     public var isLight: Bool
+    /// The calm look: shared views drop their coloured tiles, capsules and row tints (only the Calma theme).
+    public var quietChrome: Bool = false
+
+    /// The fill behind a block's icon tile: the source colour at 20 %, or a plain raised surface in the calm look.
+    public func tileFill(for block: IslandBlock) -> ThemeColor {
+        quietChrome ? surfaceRaised : source(block).withAlpha(0.2)
+    }
 
     /// The colour that identifies where a block's data comes from (its tile, alert dot and pulse).
     public func source(_ block: IslandBlock) -> ThemeColor {
-        switch block {
+        if quietChrome { return textSecondary }
+        return switch block {
         case .claude: orange
         case .pullRequests: purple
         case .sprint, .jira, .backlog, .history, .timeline: accent

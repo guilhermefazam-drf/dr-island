@@ -15,7 +15,7 @@ struct PullRequestRow: View {
         Button {
             NSWorkspace.shared.open(pr.url)
         } label: {
-            ListRow(key: "#\(pr.number)", title: pr.title, tint: tint) {
+            ListRow(key: "#\(pr.number)", title: pr.title, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
                 checksIcon.frame(width: 14)
                 ReviewIcon(pr: pr).frame(width: 18)
                 // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
@@ -30,7 +30,9 @@ struct PullRequestRow: View {
             } trailing: {
                 // At the right end, so a conflict does not push this row's key and title out of line with the others.
                 if pr.hasConflicts {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color(palette.amber)).islandTip(
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(
+                        Color(palette.quietChrome ? palette.accent : palette.amber)
+                    ).islandTip(
                         "Conflitos com a branch base")
                 }
                 if let change {
@@ -63,6 +65,13 @@ struct PullRequestRow: View {
             parts.append("\(comments) thread\(comments == 1 ? "" : "s") por resolver")
         }
         return parts.joined(separator: " · ") + "\n" + pr.title
+    }
+
+    /// The calm look's dot (see `RowEmphasis.pullRequest`).
+    private var emphasis: RowEmphasis {
+        RowEmphasis.pullRequest(
+            flagged: rabbitFlagged, ciFailing: pr.ci == .failing, change: change?.tone,
+            reviewReason: pr.role == .reviewRequested ? attentionReason?.tone : nil)
     }
 
     /// CodeRabbit's open comments or rejection paint the row red (an unseen change still shows in its pill); otherwise an
@@ -154,7 +163,9 @@ struct PullRequestRow: View {
         }
     }
 
+    /// In the calm look only a failing CI has a colour; passing and running are grey.
     private static func ciColor(_ ci: CIState, _ palette: IslandPalette) -> Color {
+        if palette.quietChrome, ci != .failing { return Color(palette.textTertiary) }
         switch ci {
         case .passing: return Color(palette.green)
         case .failing: return Color(palette.red)

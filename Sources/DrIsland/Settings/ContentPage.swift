@@ -11,7 +11,7 @@ struct ContentPage: View {
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     @AppStorage(SettingsKey.showHistory) private var showHistory = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlerts = true
+    @AppStorage(SettingsKey.showAlertsBlock) private var showAlerts = false
     @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showOwner) private var showOwner = true

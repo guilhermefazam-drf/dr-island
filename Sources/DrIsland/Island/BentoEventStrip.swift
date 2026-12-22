@@ -14,17 +14,24 @@ struct BentoEventStrip: View {
 
     nonisolated private static let chipHeight: CGFloat = 40
 
-    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat {
-        m.rowHasMeta ? CGFloat(m.cardHeader) + 4 + chipHeight : CGFloat(m.rowHeight)
+    /// The calm look is always one line; otherwise a header and a row of chips (one line at Compacto).
+    nonisolated static func contentHeight(_ m: IslandMetrics, quiet: Bool = false) -> CGFloat {
+        m.rowHasMeta && !quiet ? CGFloat(m.cardHeader) + 4 + chipHeight : CGFloat(m.rowHeight)
     }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             Group {
-                if metrics.rowHasMeta { regular(now: context.date) } else { compact(now: context.date) }
+                if palette.quietChrome {
+                    quiet(now: context.date)
+                } else if metrics.rowHasMeta {
+                    regular(now: context.date)
+                } else {
+                    compact(now: context.date)
+                }
             }
         }
-        .frame(height: Self.contentHeight(metrics), alignment: .top)
+        .frame(height: Self.contentHeight(metrics, quiet: palette.quietChrome), alignment: .top)
         .blockCard()
     }
 
@@ -47,7 +54,7 @@ struct BentoEventStrip: View {
         let content = VStack(alignment: .leading, spacing: 2) {
             HStack {
                 Text(entry.source.title.uppercased())
-                    .foregroundStyle(entry.tone.color(in: palette))
+                    .foregroundStyle(palette.quietChrome ? Color(palette.textTertiary) : entry.tone.color(in: palette))
                 Spacer(minLength: 4)
                 Text(AlertsBlock.relative(entry.date, now: now)).foregroundStyle(Color(palette.textTertiary)).monospacedDigit()
             }
@@ -73,6 +80,39 @@ struct BentoEventStrip: View {
                 content
             }
         }
+    }
+
+    /// The calm look: one line, no chips. A bell, the latest events («CI passou: #2649 · 1 h») with a dot only when
+    /// one needs the user or something broke, and «ver tudo».
+    private func quiet(now: Date) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: "bell")
+                .font(.system(size: CGFloat(metrics.metaSize)))
+                .foregroundStyle(Color(palette.textTertiary))
+            ForEach(entries.prefix(slots)) { entry in
+                let item = HStack(spacing: 6) {
+                    if let mark = palette.mark(for: RowEmphasis(tone: entry.tone)) {
+                        Circle().fill(Color(mark)).frame(width: 5, height: 5)
+                    }
+                    Text(entry.shortMessage).foregroundStyle(Color(palette.textSecondary))
+                        .lineLimit(1).truncationMode(.tail)
+                    Text(AlertsBlock.relative(entry.date, now: now)).foregroundStyle(Color(palette.textTertiary))
+                        .monospacedDigit().fixedSize()
+                }
+                .font(.system(size: CGFloat(metrics.metaSize)))
+                .islandTip(entry.displayMessage)
+                if let url = entry.destination {
+                    Button { NSWorkspace.shared.open(url) } label: { item }.buttonStyle(.plain).pointingHandCursor()
+                } else {
+                    item
+                }
+            }
+            Spacer(minLength: 4)
+            Button(action: openAll) { Text("ver tudo").foregroundStyle(Color(palette.textSecondary)) }
+                .buttonStyle(.plain).pointingHandCursor()
+                .font(.system(size: CGFloat(metrics.metaSize)))
+        }
+        .frame(height: CGFloat(metrics.rowHeight))
     }
 
     private func compact(now: Date) -> some View {

@@ -1,19 +1,22 @@
 import Foundation
 
-/// The island's colour themes. Grafite keeps the island's original colours.
+/// The island's colour themes. Calma is the default (grey with one accent, green/amber/red only where they mean
+/// something); Grafite keeps the original colours.
 public enum IslandTheme: String, CaseIterable, Codable, Sendable {
+    case calma
     case grafite
     case meiaNoite = "meia-noite"
     case aurora
     case claro
 
-    /// The stored setting, or Grafite when it is missing or unknown.
+    /// The stored setting, or Calma when it is missing or unknown.
     public init(stored: String?) {
-        self = stored.flatMap(IslandTheme.init(rawValue:)) ?? .grafite
+        self = stored.flatMap(IslandTheme.init(rawValue:)) ?? .calma
     }
 
     public var title: String {
         switch self {
+        case .calma: "Calma"
         case .grafite: "Grafite"
         case .meiaNoite: "Meia-noite"
         case .aurora: "Aurora"
@@ -23,6 +26,15 @@ public enum IslandTheme: String, CaseIterable, Codable, Sendable {
 
     public var palette: IslandPalette {
         switch self {
+        case .calma:
+            IslandPalette(
+                base: [ThemeColor(0x000000)], collar: ThemeColor(0x000000),
+                surface: ThemeColor(0xFFFFFF, alpha: 0.045), surfaceRaised: ThemeColor(0xFFFFFF, alpha: 0.075),
+                border: ThemeColor(0xFFFFFF, alpha: 0.06), highlight: ThemeColor(0xFFFFFF, alpha: 0.04),
+                text: ThemeColor(0xF2F2F3), textSecondary: ThemeColor(0x9A9AA0), textTertiary: ThemeColor(0x76767D),
+                accent: ThemeColor(0x7AAFE0), green: ThemeColor(0x6FB886), amber: ThemeColor(0xD6AE62), red: ThemeColor(0xE0716A),
+                purple: ThemeColor(0x8E8E8E), pink: ThemeColor(0x8E8E8E), orange: ThemeColor(0x8E8E8E), info: ThemeColor(0x8E8E8E),
+                neutral: ThemeColor(0x8E8E8E), isLight: false, quietChrome: true)
         case .grafite:
             IslandPalette(
                 base: [ThemeColor(0x000000)], collar: ThemeColor(0x000000),

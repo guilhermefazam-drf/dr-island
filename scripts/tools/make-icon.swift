@@ -1,60 +1,63 @@
-// Generates Packaging/Resources/AppIcon.icns: a Doutor Finanças blue macOS tile with the notch island and a gauge.
+// Generates Packaging/Resources/AppIcon.icns: the Doutor Finanças speech bubble (taken from the logo SVG, with its
+// chart line cut out) in white on a diagonal DF-blue tile, with the notch island as a small black pill at the top.
 // Usage: swift scripts/tools/make-icon.swift   (run once; bundle.sh copies the result into the app)
 import AppKit
+
+func rgb(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
+    NSColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+}
+
+/// The bubble: the logo's first path (its mark), alone in a view box that fits it.
+let bubble: NSImage = {
+    let svg = try! String(contentsOfFile: "Packaging/Resources/DoutorFinancasLogo.svg", encoding: .utf8)
+    let start = svg.range(of: "<path d=\"")!.upperBound
+    let d = svg[start...].prefix { $0 != "\"" }
+    let mark = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"544\" height=\"420\" viewBox=\"0 0 54.4 42\">"
+        + "<path d=\"\(d)\" fill=\"#FFFFFF\" fill-rule=\"evenodd\"/></svg>"
+    return NSImage(data: Data(mark.utf8))!
+}()
 
 func draw(size s: CGFloat) -> NSBitmapImageRep {
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(s), pixelsHigh: Int(s), bitsPerSample: 8, samplesPerPixel: 4,
                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    NSGraphicsContext.current!.imageInterpolation = .high
     let ctx = NSGraphicsContext.current!.cgContext
-    let rect = CGRect(x: 0, y: 0, width: s, height: s).insetBy(dx: s * 0.05, dy: s * 0.05)   // room for the macOS shadow margin
+    let rect = CGRect(x: 0, y: 0, width: s, height: s).insetBy(dx: s * 0.1, dy: s * 0.1)  // Apple's grid: 824 of 1024
+    let radius = rect.width * 0.2237
 
-    // Tile in the Doutor Finanças blue (#00A6E5, lighter at the top, darker at the bottom).
-    let tile = NSBezierPath(roundedRect: rect, xRadius: rect.width * 0.2237, yRadius: rect.width * 0.2237)
+    // Tile: DF blue on a diagonal, light top-left to deep bottom-right, with the usual soft drop shadow.
+    let tile = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.012), blur: s * 0.03, color: NSColor.black.withAlphaComponent(0.35).cgColor)
-    NSColor.black.setFill(); tile.fill()
+    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.01), blur: s * 0.025, color: NSColor.black.withAlphaComponent(0.3).cgColor)
+    rgb(0x0099CC).setFill(); tile.fill()
     ctx.restoreGState()
+    ctx.saveGState()
     tile.addClip()
-    NSGradient(colors: [NSColor(red: 0x4D/255, green: 0xC3/255, blue: 0xF0/255, alpha: 1),
-                        NSColor(red: 0x00/255, green: 0xA6/255, blue: 0xE5/255, alpha: 1),
-                        NSColor(red: 0x00/255, green: 0x86/255, blue: 0xBA/255, alpha: 1)])!.draw(in: rect, angle: -90)
-
-    // Gauge: a 240° arc, white where it is "filled" and translucent after, with a needle.
-    let center = CGPoint(x: rect.midX, y: rect.minY + rect.height * 0.38)
-    let radius = rect.width * 0.28
-    let start = 210.0, end = -30.0   // degrees, clockwise through the top
-    let fill = 0.62                  // how much of the arc is lit
-    func arc(from t0: Double, to t1: Double, color: NSColor) {
-        let path = NSBezierPath()
-        path.appendArc(withCenter: center, radius: radius, startAngle: start + (end - start) * t0, endAngle: start + (end - start) * t1, clockwise: true)
-        path.lineWidth = rect.width * 0.07
-        path.lineCapStyle = .round
-        color.setStroke(); path.stroke()
-    }
-    arc(from: 0, to: 1, color: NSColor.white.withAlphaComponent(0.28))
-    arc(from: 0, to: fill, color: .white)
-    let angle = (start + (end - start) * fill) * .pi / 180
-    let needle = NSBezierPath()
-    needle.move(to: center)
-    needle.line(to: CGPoint(x: center.x + cos(angle) * radius * 0.78, y: center.y + sin(angle) * radius * 0.78))
-    needle.lineWidth = rect.width * 0.04
-    needle.lineCapStyle = .round
-    NSColor.white.setStroke(); needle.stroke()
-    NSColor.white.setFill()
-    NSBezierPath(ovalIn: CGRect(x: center.x - rect.width * 0.04, y: center.y - rect.width * 0.04, width: rect.width * 0.08, height: rect.width * 0.08)).fill()
-
-    // The island: a black pill hanging from the top edge with a thin white ring.
-    let pill = CGRect(x: rect.midX - rect.width * 0.28, y: rect.maxY - rect.height * 0.215, width: rect.width * 0.56, height: rect.height * 0.19)
-    let island = NSBezierPath(roundedRect: pill, xRadius: pill.height * 0.5, yRadius: pill.height * 0.5)
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.01), blur: s * 0.03, color: NSColor.black.withAlphaComponent(0.45).cgColor)
-    NSColor.black.setFill(); island.fill()
+    NSGradient(colors: [rgb(0x6AD6F7), rgb(0x0FA8DE), rgb(0x0079B3)], atLocations: [0, 0.5, 1], colorSpace: .deviceRGB)!
+        .draw(in: rect, angle: -55)
+    // A faint sheen across the top half, and a hairline inner edge.
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.18), NSColor.white.withAlphaComponent(0)])!
+        .draw(in: CGRect(x: rect.minX, y: rect.midY, width: rect.width, height: rect.height / 2), angle: -90)
     ctx.restoreGState()
-    NSColor.white.withAlphaComponent(0.9).setStroke()
-    island.lineWidth = rect.width * 0.012
-    island.stroke()
+    let edge = NSBezierPath(roundedRect: rect.insetBy(dx: s * 0.002, dy: s * 0.002), xRadius: radius, yRadius: radius)
+    edge.lineWidth = max(s * 0.004, 0.5)
+    NSColor.white.withAlphaComponent(0.22).setStroke(); edge.stroke()
+
+    // The island: a small black pill hanging just under the top edge.
+    let pill = CGRect(x: rect.midX - rect.width * 0.18, y: rect.maxY - rect.height * 0.15, width: rect.width * 0.36, height: rect.height * 0.095)
+    NSColor.black.withAlphaComponent(0.88).setFill()
+    NSBezierPath(roundedRect: pill, xRadius: pill.height / 2, yRadius: pill.height / 2).fill()
+
+    // The bubble, centred a little low, with a soft shadow so it lifts off the tile.
+    let width = rect.width * 0.6
+    let height = width * 42 / 54.4
+    let frame = CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2 - rect.height * 0.05, width: width, height: height)
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -s * 0.012), blur: s * 0.03, color: rgb(0x00395A, 0.35).cgColor)
+    bubble.draw(in: frame)
+    ctx.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep

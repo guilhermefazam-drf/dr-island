@@ -24,8 +24,8 @@ shot() {
     [[ -f "$OUT/$name.png" ]] || { echo "  falhou: $name" >&2; return 1; }
 }
 
-shot island-layers       14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=grafite DR_ISLAND_COLUMNS=3
-shot island-bento         14 DR_ISLAND_STYLE=bento DR_ISLAND_THEME=grafite
+shot island-layers       14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=calma DR_ISLAND_COLUMNS=3
+shot island-bento         14 DR_ISLAND_STYLE=bento DR_ISLAND_THEME=calma
 shot island-compact      14 DR_ISLAND_STYLE=camadas DR_ISLAND_DENSITY=compact DR_ISLAND_COLUMNS=2
 shot theme-midnight    14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=meia-noite DR_ISLAND_COLUMNS=3
 shot theme-aurora        14 DR_ISLAND_STYLE=camadas DR_ISLAND_THEME=aurora DR_ISLAND_COLUMNS=3

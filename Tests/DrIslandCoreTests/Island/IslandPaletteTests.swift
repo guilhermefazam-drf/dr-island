@@ -41,4 +41,22 @@ import Testing
             #expect(a.surface.a >= p.surface.a, "\(theme)")
         }
     }
+
+    @Test func quietSourcesAreGrey() {
+        let p = IslandTheme.calma.palette
+        for block in IslandBlock.allCases {
+            #expect(p.source(block) == p.textSecondary, "\(block)")
+        }
+    }
+
+    @Test func adjustedKeepsQuietChrome() {
+        #expect(IslandTheme.calma.palette.adjusted(increaseContrast: true, reduceTransparency: true).quietChrome)
+    }
+
+    @Test func tileFillIsQuietOnlyInCalma() {
+        let calma = IslandTheme.calma.palette
+        #expect(calma.tileFill(for: .music) == calma.surfaceRaised)
+        let grafite = IslandTheme.grafite.palette
+        #expect(grafite.tileFill(for: .music) == grafite.pink.withAlpha(0.2))
+    }
 }
