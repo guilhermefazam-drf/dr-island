@@ -20,7 +20,7 @@ Obrigado por ajudares a melhorar a Dr Island. Este guia é curto de propósito.
 ```bash
 xcrun swift-format format -i -r Sources Tests Package.swift   # formata
 xcrun swift-format lint -r Sources Tests Package.swift        # tem de sair sem avisos
-swift test                                                    # testes do DrIslandCore
+scripts/test.sh                                               # testes do DrIslandCore (swift test simples falha sem o Xcode)
 scripts/bundle.sh debug                                       # a app tem de compilar sem avisos
 ```
 

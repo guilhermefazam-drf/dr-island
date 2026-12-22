@@ -137,6 +137,9 @@ final class IslandInstance {
         panel = nil
     }
 
+    /// Pixels per point of the screen this island is on.
+    var scale: CGFloat { panel?.backingScaleFactor ?? 1 }
+
     /// Development aid: opens the island and writes what the panel renders to a PNG (no screen-recording permission needed).
     func writeSnapshot(to path: String) {
         if ProcessInfo.processInfo.environment["DR_ISLAND_COLLAPSED"] == nil {

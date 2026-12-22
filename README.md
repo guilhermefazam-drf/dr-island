@@ -66,11 +66,11 @@ O ícone na barra de menu dá acesso às Definições (⌘,), ao histórico de a
 | [**Jira**](docs/features/jira.md) (só leitura) | As tuas tasks, as que esperam a tua aprovação, a sprint ativa de cada stream com o tempo que falta e o backlog das próximas sprints. A app nunca cria, edita nem comenta nada no Jira. |
 | [**Gestão da sprint**](docs/features/sprint-management.md) | Segunda página da ilha com % concluída, dias úteis, ritmo, bloqueadas, burndown com previsão, fluxo por estado, bugs das últimas 8 semanas e velocity. |
 | [**Avisos**](docs/features/alerts.md) | Review pedido, CI passou/falhou, quem aprovou o teu PR, aprovado, alterações pedidas, conflitos, comentários, novidades no Jira e nova sessão do Claude, pela mini ilha, borda, animações, notificação do macOS e som. O aviso de CI a correr é opcional. Não incomodar, horário silencioso e histórico de 30 dias. |
-| [**Resumo do dia**](docs/features/daily-summary-and-timeline.md) | Novidades desde o resumo anterior, anunciadas no máximo uma vez por dia depois da primeira leitura das fontes; resumo manual e linha do tempo dos eventos de hoje. |
+| [**Resumo do dia**](docs/features/daily-summary-and-timeline.md) | Novidades desde o resumo anterior, anunciadas no máximo uma vez por dia depois da primeira leitura das fontes; resumo manual e gráfico dos eventos de hoje. |
 | [**Música**](docs/features/music.md) | Spotify, Música e o que toca no browser, com capa, progresso e controlos. |
 | [**Foco**](docs/features/focus-timer.md) | Temporizador Pomodoro com rondas, também visível na barra de menu. |
 | [**Atalhos**](docs/features/shortcuts.md) | Atalhos de apps no rodapé da ilha, com pasta opcional para abrir um projeto diretamente no editor. |
-| [**Aparência**](docs/features/layout-and-appearance.md) | Estilos Camadas e Bento, quatro temas, tamanho Normal ou Compacto, 1 a 3 colunas, efeitos de abrir e fechar; respeita Reduzir movimento, Aumentar contraste e Reduzir transparência. |
+| [**Aparência**](docs/features/layout-and-appearance.md) | Estilos Camadas e Bento, dois temas, tamanho Normal ou Compacto, 1 a 3 colunas, efeitos de abrir e fechar; respeita Reduzir movimento, Aumentar contraste e Reduzir transparência. |
 | [**Sincronização**](docs/features/alerts.md) | Histórico de avisos no gist secreto do GitHub ou no OneDrive; as definições só são copiadas para o gist do GitHub. |
 
 O [índice da documentação detalhada](docs/features.md) liga às páginas por funcionalidade, com regras, intervalos de leitura, valores por omissão e limitações conhecidas.
@@ -134,12 +134,12 @@ No topo da ilha ficam a saudação e a data, o indicador **ao vivo** (verde com 
 
 Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Layout** ou arrastado no modo **Editar layout**:
 
-- **Claude** — uso da sessão e da semana, e histórico.
+- **Claude** — uso da sessão e da semana, e histórico. A linha «Semana» marca «redefinida» ou «promoção» quando for o caso; a dica mostra a semana por produto e os créditos de uso.
 - **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Menu de contexto para abrir, copiar o link ou silenciar um PR.
 - **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo.
 - **Música** — Spotify, Música e o que toca no browser.
 - **Foco** — temporizador Pomodoro (também na barra de menu).
-- **Avisos recentes**, **Resumo do dia** e **Linha do tempo** dos eventos de hoje.
+- **Avisos recentes** e **Gráfico de eventos do dia** (ambos desligados por omissão; liga em Definições → Conteúdo) e **Resumo do dia**. No tema Neutro, os avisos estão no sino do cabeçalho.
 - **Sprint** e **Backlog** — as tuas tasks da sprint ativa, as que esperam a tua aprovação e o que está planeado para a próxima sprint.
 
 Exemplos de uso no dia a dia:
@@ -161,7 +161,7 @@ Quando algo muda (review pedido, CI, aprovação, comentário, conflito, nova ta
 
 O aviso **CI a correr** é opcional e vem desligado por omissão (**Definições → Avisos → O que avisar**). Quando ativado, avisa quando o CI de um PR teu começa; enquanto houver CI pendente num PR teu, a app consulta o GitHub até a cada 30 segundos para detetar quando passa ou falha.
 
-O **resumo do dia** automático é verificado quando GitHub e Jira terminam a primeira leitura do dia, depois das 05:00. Se houver novidades desde o resumo anterior, a mini ilha anuncia-as; só é apresentado uma vez por dia. Também podes pedir um resumo manual do que mudou desde a última vez que viste a ilha.
+O **resumo do dia** automático é verificado depois das 05:00, quando o GitHub e o Jira já fizeram uma leitura que funcionou (uma fonte que falhe durante 30 min deixa de ser esperada). Se houver novidades desde o resumo anterior, a mini ilha anuncia-as; só é apresentado uma vez por dia. Se sair vazio depois de um dia útil, volta a ser calculado uma vez na leitura seguinte. Também podes pedir um resumo manual do que mudou desde a última vez que viste a ilha.
 
 ### Gestão da sprint
 
@@ -169,11 +169,11 @@ Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos
 
 ### Aparência e movimento
 
-Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, os avisos numa faixa e a música no rodapé), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
+Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo, a música no rodapé e, no Clássico com os avisos ligados, uma faixa de avisos), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
 
 Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 
-Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibilidade → Ecrã), a ilha usa um fade curto em vez dos efeitos, e o cometa, os brilhos, as faíscas, o confetti, o crescimento dos ícones do dock e o texto a deslizar ficam desligados. **Aumentar contraste** e **Reduzir transparência** também são respeitados.
+Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibilidade → Ecrã), a ilha usa um fade curto em vez dos efeitos, e o cometa, os brilhos, as faíscas, o confetti, o crescimento dos ícones e o texto a deslizar ficam desligados. **Aumentar contraste** e **Reduzir transparência** também são respeitados.
 
 ## Problemas comuns
 
@@ -200,7 +200,7 @@ scripts/test.sh --filter SprintTests
 
 - `swift build` simples falha por falta do plugin de macros do SwiftUI no SDK 27; o `scripts/bundle.sh` fixa o SDK 26 (muda com `SDKROOT_OVERRIDE`).
 - A verificação estrita de concorrência está ligada: a build deve sair sem avisos.
-- Para depurar: `DR_ISLAND_SNAPSHOT=<png>` grava um render da ilha, `DR_ISLAND_FAKE=0..1` força a % do Claude sem rede e `DR_ISLAND_COLLAPSED` mantém-na fechada; `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` e `DR_ISLAND_SNAPSHOT_DELAY` forçam o tema, o tamanho, o estilo, as colunas e o atraso do render.
+- Para depurar: `DR_ISLAND_SNAPSHOT=<png>` grava um render da ilha, `DR_ISLAND_FAKE=0..1` força a % do Claude sem rede e `DR_ISLAND_COLLAPSED` mantém-na fechada; `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` e `DR_ISLAND_SNAPSHOT_DELAY` forçam o tema, o tamanho, o estilo, as colunas e o atraso do render; `DR_ISLAND_NO_SPLASH=1` salta o splash do arranque (o `dev.sh` e o `screenshots.sh` já o usam).
 - `DR_ISLAND_DEMO=1` preenche todos os cards com dados fictícios (sem rede, sem tocar nas tuas definições guardadas).
 - **Iterar na interface:** `scripts/dev.sh` corre uma cópia de desenvolvimento (`.build/DrIsland-dev.app`, dados demo) e reconstrói-a e relança-a a cada alteração em `Sources/` ou `Packaging/`; aceita variáveis da app (`scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`) e `--real` para dados reais. Em alternativa, abre o `Package.swift` no Xcode: `Sources/DrIsland/Island/IslandPreviews.swift` tem previews da ilha aberta e fechada com dados demo.
 - **Imagens da documentação:** `scripts/screenshots.sh` faz a build, abre a app em modo demo em cada configuração (estilos, temas, cada tipo de aviso, Gestão), corta e guarda os PNG em `docs/images/`. Corre-o depois de mudar a interface.

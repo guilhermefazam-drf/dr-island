@@ -12,7 +12,13 @@
 - Ficam só dois temas: **Clássico** (as cores originais, o padrão) e **Neutro** (o antigo Calma). Meia-noite, Aurora e Claro saem; quem os tinha passa a Clássico. Novo interruptor **Liquid Glass** (macOS 26+) em Aparência: o corpo da ilha fica em vidro e a faixa do notch continua preta.
 - Novo tema **Neutro** (no início chamado Calma): cinzento com um acento azul para o que precisa de ti e vermelho para o que está partido; verde e âmbar ficam onde têm significado (anel do Claude, aprovações, CI, sprint goal, bugs e features). As linhas trocam os fundos coloridos por um ponto à esquerda.
 - O bloco **Avisos recentes** passa a vir desligado (em Bento sai também o número Avisos e a faixa de eventos). Os avisos continuam: pulso, mini ilha, banner, notificações e histórico. Liga-se em Definições → Conteúdo.
-- No tema Neutro a dock dá lugar a atalhos pequenos no rodapé, alinhados à esquerda (em cinzento, com cor ao passar o rato); em Bento, «a tocar» vai para o mesmo sítio. Os avisos passam a um sino no cabeçalho (com o número de hoje) que abre a lista dos últimos 8 dentro da ilha; sem faixa nem bloco de avisos.
+- No tema Neutro os avisos passam a um sino no cabeçalho (com o número de hoje) que abre a lista dos últimos 8 dentro da ilha; sem faixa nem bloco de avisos.
+- Splash de arranque novo, baseado no preloader da Doutor Finanças, e ícone da app novo.
+- Bento: os números de uma linha única esticam para a ocupar; as colunas voltam ao topo a cada abertura e o topo dos cards já não é cortado na animação.
+- Registo de erros com menos ruído: a mesma mensagem só a cada 30 min, sem falhas de rede logo depois de o Mac acordar e com o traço de abrir/fechar só com `DR_ISLAND_TRACE_ISLAND=1`.
+- Compila, testa e instala só com as Command Line Tools (`scripts/test.sh`), sem o Xcode.
+- `DR_ISLAND_NO_SPLASH=1` salta o splash do arranque em desenvolvimento e nas imagens da documentação.
+- Ocultar e voltar a mostrar blocos da ilha, no modo «Editar» e em Definições → Layout.
 
 ## v1.0.1 (18/dez/2026)
 

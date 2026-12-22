@@ -39,7 +39,8 @@ final class IslandController {
         sync()
         if let path = ProcessInfo.processInfo.environment["DR_ISLAND_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + IslandOverrides.snapshotDelay) { [weak self] in
-                self?.instances.values.first?.writeSnapshot(to: path)
+                // The sharpest screen, so a render does not come out at 1x when an external monitor is picked.
+                self?.instances.values.max { $0.scale < $1.scale }?.writeSnapshot(to: path)
             }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {

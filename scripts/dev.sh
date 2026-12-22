@@ -3,7 +3,8 @@
 # Sources/ or Packaging/ changes. Usage: scripts/dev.sh [--real] [ENV=value …]
 #
 # By default it runs with made-up data (DR_ISLAND_DEMO=1: no network, settings only for that run), so it can sit
-# next to your everyday Dr Island without touching it. Extra arguments are environment variables for the app,
+# next to your everyday Dr Island without touching it, and without the launch splash (DR_ISLAND_NO_SPLASH=0 brings
+# it back). Extra arguments are environment variables for the app,
 # e.g. `scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`. `--real` drops the made-up data
 # (quit the everyday app first: they share the same settings). Ctrl-C stops it.
 set -euo pipefail
@@ -12,7 +13,7 @@ cd "$(dirname "$0")/.."
 APP=".build/DrIsland-dev.app"
 STAMP="$(mktemp)"
 PID=""
-ENVS=(DR_ISLAND_DEMO=1)
+ENVS=(DR_ISLAND_DEMO=1 DR_ISLAND_NO_SPLASH=1)
 if [ "${1:-}" = "--real" ]; then ENVS=(); shift; fi
 ENVS+=("$@")
 
