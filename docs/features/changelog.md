@@ -4,6 +4,8 @@
 
 ## Por lançar
 
+## v1.1.0 (22/dez/2026)
+
 - «A rever»: um PR onde te pediram review fica na lista até o aprovares (também se só o comentaste ou a review foi descartada); os aprovados saem.
 - Sino (tema Neutro): o número conta os avisos de hoje por ler e, havendo, o sino muda para a cor de destaque e dá um salto; fechar a lista ou a ilha marca-os como lidos. A lista fecha ao clicar fora dela.
 - Cabeçalho em três grupos (estado, sino, ações) com mais espaço; numa ilha estreita o «ao vivo» é só o ponto.

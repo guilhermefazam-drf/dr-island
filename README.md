@@ -4,12 +4,15 @@ App nativa para macOS que transforma o notch do MacBook (ou uma pílula, em ecr�
 
 Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação detalhada de cada funcionalidade, com imagens, está em [docs/features.md](docs/features.md).
 
+**Release atual: [1.1.0](https://github.com/guilhermefazam-drf/dr-island/releases/tag/v1.1.0)** (22 de dezembro de 2026) · [descarregar o DMG](https://github.com/guilhermefazam-drf/dr-island/releases/download/v1.1.0/DrIsland-1.1.0.dmg) · [o que mudou](CHANGELOG.md)
+
 **Neste guia:** [Requisitos](#requisitos) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Funcionalidades](#funcionalidades) · [Configurar](#configurar) · [Usar a ilha](#usar-a-ilha) · [Problemas comuns](#problemas-comuns) · [Desenvolvimento](#desenvolvimento)
 
 ## Requisitos
 
-- macOS 14 ou superior (funciona em ecrãs sem notch, com uma pílula no topo).
-- Cada integração é opcional e só precisa do que está descrito abaixo.
+- macOS 14 ou superior. Funciona em ecrãs sem notch, com uma pílula no topo.
+- Para o DMG: um Mac com **Apple Silicon** (a app publicada não corre em Macs Intel).
+- Cada integração é opcional:
 
 | Integração | O que precisas |
 |---|---|
@@ -19,13 +22,19 @@ Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação det
 
 ## Instalar
 
-Podes descarregar o DMG da versão mais recente na página de [Releases](https://github.com/guilhermefazam-drf/dr-island/releases/latest) (se o repositório for privado, precisas de ter a sessão iniciada no GitHub) ou compilar a app a partir do código.
+### Com o DMG
 
-O DMG é ad-hoc assinado e não está notarizado. Na primeira abertura noutro Mac, clica com o botão direito na app e escolhe **Abrir**.
+1. Descarrega o DMG da [release mais recente](https://github.com/guilhermefazam-drf/dr-island/releases/latest).
+2. Abre o DMG e arrasta a **DrIsland** para **Aplicações**.
+3. A app não está notarizada pela Apple, por isso o macOS bloqueia a primeira abertura:
+   - **macOS 15 ou superior:** tenta abrir, depois vai a **Definições do Sistema → Privacidade e segurança** e escolhe **Abrir mesmo assim**.
+   - **macOS 14:** clica com o botão direito na app e escolhe **Abrir**.
 
 ### Compilar a partir do código
 
-Precisas do Git e das Command Line Tools do Xcode (`xcode-select --install`); o Xcode completo não é preciso:
+Traz o ramo `main`, que pode ter alterações ainda não publicadas (ver «Por publicar» no [CHANGELOG](CHANGELOG.md)).
+
+Precisas do Git e das Command Line Tools (`xcode-select --install`) com o SDK do macOS 26; o Xcode completo não é preciso.
 
 ```bash
 git clone https://github.com/guilhermefazam-drf/dr-island.git
@@ -41,7 +50,7 @@ Para **atualizar**, dentro da pasta `dr-island`:
 git pull && scripts/install.sh
 ```
 
-Em **Definições → Geral** podes ligar o arranque no login.
+Depois de instalar, podes ligar **Definições → Geral → Abrir no login**.
 
 ## Primeiros passos
 
@@ -89,7 +98,7 @@ Não há nada a configurar. A app lê o token do Claude Code que já está no te
 
 ### GitHub
 
-A app usa o `gh`; não guarda tokens.
+A app usa o `gh` com a tua sessão, só para leitura; não guarda tokens. A única escrita é o gist com o histórico e as definições, se a sincronização por gist estiver ligada.
 
 ```bash
 brew install gh
@@ -153,15 +162,31 @@ No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Atalhos)
 
 ### Avisos
 
-Os avisos aparecem normalmente na **mini ilha**, por baixo do notch, durante alguns segundos. Se a ilha completa já estiver aberta, aparecem nela; sobre uma app em ecrã inteiro ficam retidos até o ecrã deixar de estar em ecrã inteiro (a menos que essa opção esteja ligada). Exemplos de cada aviso (CI, alterações pedidas, conflitos, comentários, aprovações, nova sessão do Claude) em [Avisos e alertas](docs/features/alerts.md).
+Quando algo muda (review pedido, CI, aprovação, comentário, conflito, novidade no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, confetti, notificação do macOS e som. Em **Definições → O que avisar** escolhes que acontecimentos contam.
 
-Para ver cada aviso no teu Mac: **Definições → Avisos → Testar avisos** (cada clique mostra outro tipo), **Testar confetti** e **Testar aprovação de review**; **Definições → Claude → Testar animação de nova sessão**.
+**Onde aparecem**
 
-Quando algo muda (review pedido, CI, aprovação, comentário, conflito, nova task no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, celebrações (confetti e o cometa da aprovação), notificação do macOS e som. Cada review que aprova um PR teu avisa com o nome de quem aprovou; quando o PR fica aprovado por todos (o CodeRabbit e 1 pessoa, ou 2 se a task do Jira tiver a label `2nd_review`), o aviso é «PR aprovado». Cada linha de PR começa por um coelho na cor do CI (cheio quando o CodeRabbit aprovou) e quantas pessoas já aprovaram das necessárias; aprovado e ainda aberto, diz «falta merge». O **Não incomodar** (manual, horário silencioso ou Focus do macOS) silencia o som e as notificações. O histórico dos últimos 30 dias está no menu da barra → **Histórico de avisos…** e em **Definições → Dia**, com cópia num gist secreto do GitHub (ou no OneDrive). Com o gist, as **definições** também vão para lá, sem o token do Jira: num Mac novo, basta ter o `gh` com a mesma conta para recuperar tudo.
+- Na **mini ilha**, por baixo do notch, durante alguns segundos.
+- Dentro da ilha, se já estiver aberta.
+- Sobre uma app em ecrã inteiro ficam retidos até saíres do ecrã inteiro, a menos que ligues a opção para os mostrar.
 
-O aviso **CI a correr** é opcional e vem desligado por omissão (**Definições → Avisos → O que avisar**). Quando ativado, avisa quando o CI de um PR teu começa; enquanto houver CI pendente num PR teu, a app consulta o GitHub até a cada 30 segundos para detetar quando passa ou falha.
+**Aprovações**
 
-O **resumo do dia** automático é verificado depois das 05:00, quando o GitHub e o Jira já fizeram uma leitura que funcionou (uma fonte que falhe durante 30 min deixa de ser esperada). Se houver novidades desde o resumo anterior, a mini ilha anuncia-as; só é apresentado uma vez por dia. Se sair vazio depois de um dia útil, volta a ser calculado uma vez na leitura seguinte. Também podes pedir um resumo manual do que mudou desde a última vez que viste a ilha.
+- Um PR está **aprovado** com o CodeRabbit e 1 pessoa, ou 2 pessoas se a task do Jira tiver a label `2nd_review`.
+- Cada aprovação num PR teu avisa com o nome de quem aprovou. A que completa a regra avisa «PR aprovado».
+- Cada linha de PR mostra um coelho na cor do CI (cheio quando o CodeRabbit aprovou) e quantas pessoas já aprovaram das necessárias. Aprovado e ainda aberto, diz «falta merge».
+
+**Silêncio e histórico**
+
+- **Não incomodar** (manual, horário silencioso ou Focus do macOS) corta o som e as notificações.
+- O histórico dos últimos 30 dias está no menu da barra → **Histórico de avisos…** e em **Definições → Dia**.
+- Há cópia num gist secreto do GitHub ou no OneDrive. Só o gist leva também as **definições** (sem o token do Jira): num Mac novo, basta o `gh` com a mesma conta para as recuperar.
+
+**CI a correr** vem desligado. Ligado, avisa quando o CI de um PR teu começa. Enquanto houver CI pendente num PR teu, a app consulta o GitHub de 30 em 30 segundos.
+
+**Resumo do dia:** é calculado depois das 05:00, quando o GitHub e o Jira fizerem uma leitura com sucesso (uma fonte que falhe durante 30 min deixa de ser esperada), e é anunciado no máximo uma vez por dia, se houver novidades. Também o podes pedir à mão. Regras completas em [Resumo do dia](docs/features/daily-summary-and-timeline.md).
+
+**Experimentar:** os botões de teste em **Definições → Avisos** e **Definições → Claude** mostram cada aviso no teu Mac. Há imagens em [Avisos e alertas](docs/features/alerts.md).
 
 ### Gestão da sprint
 
@@ -199,7 +224,7 @@ scripts/test.sh --filter SprintTests
 ```
 
 - `swift build` simples falha por falta do plugin de macros do SwiftUI no SDK 27; o `scripts/bundle.sh` fixa o SDK 26 (muda com `SDKROOT_OVERRIDE`).
-- A verificação estrita de concorrência está ligada: a build deve sair sem avisos.
+- A verificação estrita de concorrência está ligada; a build mostra hoje alguns avisos de concorrência, não acrescentes novos.
 - Para depurar: `DR_ISLAND_SNAPSHOT=<png>` grava um render da ilha, `DR_ISLAND_FAKE=0..1` força a % do Claude sem rede e `DR_ISLAND_COLLAPSED` mantém-na fechada; `DR_ISLAND_THEME`, `DR_ISLAND_DENSITY`, `DR_ISLAND_STYLE`, `DR_ISLAND_COLUMNS` e `DR_ISLAND_SNAPSHOT_DELAY` forçam o tema, o tamanho, o estilo, as colunas e o atraso do render; `DR_ISLAND_NO_SPLASH=1` salta o splash do arranque (o `dev.sh` e o `screenshots.sh` já o usam).
 - `DR_ISLAND_DEMO=1` preenche todos os cards com dados fictícios (sem rede, sem tocar nas tuas definições guardadas).
 - **Iterar na interface:** `scripts/dev.sh` corre uma cópia de desenvolvimento (`.build/DrIsland-dev.app`, dados demo) e reconstrói-a e relança-a a cada alteração em `Sources/` ou `Packaging/`; aceita variáveis da app (`scripts/dev.sh DR_ISLAND_PAGE=management DR_ISLAND_FAKE_MANAGEMENT=1`) e `--real` para dados reais. Em alternativa, abre o `Package.swift` no Xcode: `Sources/DrIsland/Island/IslandPreviews.swift` tem previews da ilha aberta e fechada com dados demo.

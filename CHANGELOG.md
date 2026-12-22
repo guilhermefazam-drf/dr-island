@@ -4,14 +4,19 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.1.0] — 2026-12-22
+
 ### Adicionado
 - Ocultar e voltar a mostrar blocos da ilha: o olho em cada card no modo «Editar» e um interruptor por bloco em Definições → Layout, com o mesmo estado (guardado no layout e no gist). O bloco oculto mantém o lugar.
 - Interruptor **Liquid Glass** (macOS 26+) em Aparência.
 - Sino de avisos no cabeçalho do tema Neutro.
 - Bloco Claude: etiquetas «redefinida» e «promoção», semana por produto e créditos de uso na dica.
 - `scripts/test.sh`: compila e testa só com as Command Line Tools, sem o Xcode.
+- O sino conta os avisos de hoje por ler, destaca-se e dá um salto; a lista fecha ao clicar fora e fechá-la marca-os como lidos.
 
 ### Alterado
+- «A rever» mantém os PRs onde te pediram review até os aprovares; os aprovados saem.
+- Cabeçalho em três grupos (estado, sino, ações).
 - Só dois temas: **Clássico** (padrão) e **Neutro**; saem Meia-noite, Aurora e Claro.
 - Atalhos no rodapé; sai o dock centrado.
 - Bloco «Avisos recentes» e gráfico de eventos do dia desligados por omissão.
