@@ -16,12 +16,10 @@ enum Briefing {
         return t > 0 ? Date(timeIntervalSince1970: t) : nil
     }
 
-    /// Where a briefing starts counting: the last time the island was looked at, or a day back when never.
-    private static func start(now: Date) -> Date { lastSeen ?? now.addingTimeInterval(-86_400) }
-
-    /// Shows the briefing block from the «resumo» button: what changed since the island was last looked at.
+    /// Shows the briefing block from the «resumo» button: today, or since the island was last looked at if that is older.
     static func activate(now: Date = Date()) {
-        defaults.set(start(now: now).timeIntervalSince1970, forKey: SettingsKey.briefingSince)
+        defaults.set(
+            DayBriefing.manualSince(lastSeen: lastSeen, now: now).timeIntervalSince1970, forKey: SettingsKey.briefingSince)
         defaults.set(true, forKey: SettingsKey.briefingActive)
     }
 

@@ -68,8 +68,15 @@ public enum DayBriefing {
         lastShown ?? now.addingTimeInterval(-86_400)
     }
 
-    /// "Desde ontem · 18:12", "Desde as 09:30", or the day for older ones.
+    /// Where the «resumo» button counts from: the whole of today, and further back when the island has not been seen
+    /// since before today. The last look alone is too recent: it moves every time the island closes.
+    public static func manualSince(lastSeen: Date?, now: Date, calendar: Calendar = .current) -> Date {
+        min(lastSeen ?? now.addingTimeInterval(-86_400), calendar.startOfDay(for: now))
+    }
+
+    /// "Hoje", "Desde ontem · 18:12", "Desde as 09:30", or the day for older ones.
     public static func sinceLabel(_ since: Date, now: Date, calendar: Calendar = .current) -> String {
+        if since == calendar.startOfDay(for: now) { return "Hoje" }
         let time = since.formatted(.dateTime.hour().minute().locale(Locale(identifier: "pt_PT")))
         if calendar.isDate(since, inSameDayAs: now) { return "Desde as \(time)" }
         // Relative to `now`, not the wall clock (`isDateInYesterday` would ignore it).

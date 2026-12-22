@@ -60,3 +60,27 @@ import Testing
         #expect(!DayBriefing.retriesEmpty(lastRetry: nil, now: day(21), calendar: cal))
     }
 }
+
+@Suite struct DayBriefingManualTests {
+    private let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Lisbon")!
+        return c
+    }()
+    private func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))!
+    }
+
+    @Test func theButtonShowsTheWholeDayEvenRightAfterTheIslandWasSeen() {
+        #expect(DayBriefing.manualSince(lastSeen: at(22, 19, 4), now: at(22, 19, 5), calendar: cal) == at(22, 0))
+    }
+
+    @Test func itGoesFurtherBackWhenTheIslandWasNotSeenToday() {
+        #expect(DayBriefing.manualSince(lastSeen: at(18, 18), now: at(22, 9), calendar: cal) == at(18, 18))
+        #expect(DayBriefing.manualSince(lastSeen: nil, now: at(22, 9), calendar: cal) == at(21, 9))
+    }
+
+    @Test func theStartOfTodayReadsAsToday() {
+        #expect(DayBriefing.sinceLabel(at(22, 0), now: at(22, 19), calendar: cal) == "Hoje")
+    }
+}
