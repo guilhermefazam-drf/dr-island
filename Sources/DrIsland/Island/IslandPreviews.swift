@@ -1,4 +1,6 @@
-#if DEBUG
+// Only with `-Xswiftc -DENABLE_PREVIEWS` (e.g. in Xcode): `#Preview` needs Xcode's SwiftUI macro plugin, which the
+// Command Line Tools lack.
+#if DEBUG && ENABLE_PREVIEWS
 import SwiftUI
 import DrIslandCore
 

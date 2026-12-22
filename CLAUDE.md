@@ -13,19 +13,19 @@ User-facing text, README and `docs/` are in European Portuguese; code and commen
 Pure SwiftPM, no Xcode project.
 
 ```bash
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer scripts/bundle.sh release   # build DrIsland.app (ad-hoc signed); also `debug`
+scripts/bundle.sh release   # build DrIsland.app (ad-hoc signed); also `debug`
 scripts/dev.sh                     # dev copy with demo data, rebuilt + relaunched on every save (--real for real data)
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer scripts/dmg.sh # release build + versioned DMG
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter SprintTests
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test --filter "SprintTests/progressIsClampedAndLinear"
+scripts/dmg.sh # release build + versioned DMG
+swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing --filter SprintTests
+swift test --sdk /Library/Developer/CommandLineTools/SDKs/MacOSX26.sdk -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing --filter "SprintTests/progressIsClampedAndLinear"
 open DrIsland.app
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swift-format lint -r Sources Tests Package.swift   # style in .swift-format; `format -i` fixes it
+xcrun swift-format lint -r Sources Tests Package.swift   # style in .swift-format; `format -i` fixes it
 ```
 
-- Plain `swift build` fails: the macOS 27 SDK in the Command Line Tools lacks the SwiftUI macro plugin, so `bundle.sh` pins `MacOSX26.sdk` (override with `SDKROOT_OVERRIDE`). Always build the app through `bundle.sh`; `swift test` with `DEVELOPER_DIR` set to Xcode works directly.
+- Plain `swift build` fails: the macOS 27 SDK in the Command Line Tools lacks the SwiftUI macro plugin, so `bundle.sh` pins `MacOSX26.sdk` (override with `SDKROOT_OVERRIDE`). Always build the app through `bundle.sh`. No Xcode is needed: tests take the same SDK 26 plus the Command Line Tools' Swift Testing plugin path (commands above). Avoid SwiftUI macros that need Xcode's plugin (`@Entry`; `#Preview` only behind `ENABLE_PREVIEWS`).
 - The app must run as the bundled `.app` for notifications, Keychain "Always Allow" and login-item behaviour.
-- Version lives in `VERSION`. Signing for distribution: `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer CODESIGN_IDENTITY=… NOTARY_PROFILE=… scripts/dmg.sh`.
+- Version lives in `VERSION`. Signing for distribution: `CODESIGN_IDENTITY=… NOTARY_PROFILE=… scripts/dmg.sh`.
 - Debug env vars: `DR_ISLAND_SNAPSHOT=<png>` writes a render of the island (and `.menubar.png`), `DR_ISLAND_FAKE=0..1` forces the Claude % without network, `DR_ISLAND_COLLAPSED` keeps it collapsed (add `DR_ISLAND_PEEK=1`, or a `PRChange.Kind` raw value such as `ciFailed` or `claudeSession`, to fire that sample alert, the same as the settings «Testar» buttons, so the mini island is in the render), `DR_ISLAND_EDIT=1` renders the island in its «Editar» layout mode (with `DR_ISLAND_COLUMNS` or `DR_ISLAND_DEMO` on, its drags last for that run only and never touch the saved layout), `DR_ISLAND_PAGE=management` renders the «Gestão» page and `DR_ISLAND_FAKE_MANAGEMENT=1` fills it with a made-up sprint (no Jira). `DR_ISLAND_DEMO=1` fills every card with made-up data (`DemoData`; no network, settings only in the volatile argument domain); `scripts/screenshots.sh` uses it to regenerate the README images in `docs/images/`. `DR_ISLAND_THEME=classico|neutro` (also the stored `grafite`|`calma`), `DR_ISLAND_DENSITY=regular|compact`, `DR_ISLAND_STYLE=camadas|bento` and `DR_ISLAND_COLUMNS=1..3` override the settings for that run, and `DR_ISLAND_SNAPSHOT_DELAY=<s>` (default 3) waits before the snapshot (e.g. while the Keychain prompt is answered). `DR_ISLAND_JIRA_TRACE=1` prints every Jira read to stderr with its time and size (paths only, no query strings). `DR_ISLAND_TRACE_ISLAND=1` writes one line per island open/close (reason, pointer, sizes) to the error log.
 
 ## Project layout

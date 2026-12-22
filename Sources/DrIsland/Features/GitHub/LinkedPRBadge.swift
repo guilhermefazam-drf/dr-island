@@ -3,8 +3,17 @@ import DrIslandCore
 import SwiftUI
 
 /// Jira key → the open PRs that name it, for the task rows (set once by `IslandView`, so the lists need not pass it).
+/// (A plain key rather than `@Entry`: that macro needs Xcode's SwiftUI plugin, and the app builds with the Command
+/// Line Tools alone.)
+private struct LinkedPullRequestsKey: EnvironmentKey {
+    static let defaultValue: [String: [PullRequest]] = [:]
+}
+
 extension EnvironmentValues {
-    @Entry var linkedPullRequests: [String: [PullRequest]] = [:]
+    var linkedPullRequests: [String: [PullRequest]] {
+        get { self[LinkedPullRequestsKey.self] }
+        set { self[LinkedPullRequestsKey.self] = newValue }
+    }
 }
 
 /// The PR of a Jira task on its row: the PR icon and number (or how many), coloured by the worst state among them.
