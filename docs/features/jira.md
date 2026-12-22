@@ -11,6 +11,7 @@
 - JQL (editável): `assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, updated DESC`.
 - Máx. tasks 1–20 (default 20; a API suporta até 50).
 - Refresh default 180s (60–900); backoff até 900s; mantém a última lista em erro.
+- Sem nada que use o Jira, não há leituras (`JiraDemand`): com os cards Jira, Sprint, Backlog e Git escondidos (ou Sprint/Backlog desligados), o estilo Camadas e os avisos do Jira desligados, a app guarda o que já leu e só volta a ver a cada 15 s se algo passou a precisar dele (sem pedido). «Atualizar agora» lê uma vez na mesma. O GitHub e o Claude leem sempre: os avisos de review pedida, CI falhado e conflitos não se desligam, e a ilha fechada mostra o Claude.
 - Estados: disabled, notConfigured, loading, ok, unauthorized, invalidSite, offline, rateLimited, error(code).
 
 **Ordenação**: as bloqueadas saem para a sua própria lista (no topo do card Jira, no fim do card da sprint; ver **Bloqueadas**); dentro de cada lista (Bloqueadas, Restantes, Aprovações; e, no card da sprint, primeiro as minhas e depois as que passei a outros), Sprint Goal primeiro (label `Sprint_Goal`, qualquer capitalização, tolera `-`/`_`/espaço; interruptor «Sprint Goal sempre primeiro», chave `jiraSprintGoalFirst`, default ligado) e depois a ordem escolhida em Definições → Jira → «Ordenar tasks por» (`JiraTaskSort`, chave `jiraSort`), mantendo a ordem do JQL nos empates:

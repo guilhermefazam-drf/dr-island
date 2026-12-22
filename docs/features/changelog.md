@@ -4,6 +4,7 @@
 
 ## Por lançar
 
+- O Jira deixa de fazer pedidos quando nada na ilha o usa (cards Jira, Sprint, Backlog e Git escondidos, estilo Camadas e avisos do Jira desligados).
 - O gráfico de eventos do dia (bloco «Hoje», antes «Linha do tempo» nas Definições) passa a vir desligado; liga-se em Definições → Conteúdo.
 - Os atalhos ficam no rodapé, pequenos e à esquerda, também no tema Clássico; sai o dock centrado.
 - Bloco Claude: a linha «Semana» marca «redefinida» no dia em que a Anthropic reinicia a semana antes do tempo e «promoção» quando a resposta de uso trouxer uma; a dica mostra a semana por produto e os créditos de uso.

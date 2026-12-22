@@ -91,7 +91,10 @@ final class JiraStore {
     }
 
     /// Ignored while a fetch is running: cancelling it midway would leave two fetches racing on the same state.
-    func refreshNow() { guard !inFlight else { return }; start() }
+    func refreshNow() { guard !inFlight else { return }; forceNext = true; start() }
+    /// «Atualizar agora» reads once even while nothing uses Jira.
+    private var forceNext = false
+    private static let idleCheck: TimeInterval = 15
 
     /// Reads the Keychain once and keeps the token in memory, so a locked or prompting Keychain is not hit every cycle.
     /// The read runs off the main thread: a slow or prompting Keychain froze the whole island for seconds.
@@ -191,6 +194,10 @@ final class JiraStore {
             backlog = []
             return 5
         }
+        // Nothing shows or alerts on Jira: keep what was read and check again shortly, without a request, so it
+        // resumes within seconds once a Jira card, the Bento style or the Jira alerts come back.
+        guard Settings.jiraNeeded || forceNext else { return Self.idleCheck }
+        forceNext = false
         let interval = Settings.jiraRefreshSeconds
         let config = Settings.jiraConfig(token: await token())
         guard config.isComplete else {

@@ -185,6 +185,16 @@ enum Settings {
         JiraRowTemplate(stored: template).resolved(custom: JiraRowOptions(encoded: custom))
     }
     static var jiraBacklogEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.jiraBacklogEnabled) }
+    /// Whether anything in the island uses the Jira readings (`JiraDemand`); while nothing does, Jira is not read.
+    static var jiraNeeded: Bool {
+        let d = UserDefaults.standard
+        var hidden = IslandLayoutConfig.decode(d.string(forKey: SettingsKey.islandLayout)).hidden
+        if !showSprint { hidden.insert(.sprint) }
+        if !jiraBacklogEnabled { hidden.insert(.backlog) }
+        return JiraDemand.isNeeded(
+            alerts: d.bool(forKey: SettingsKey.alertJira), style: IslandStyle(stored: d.string(forKey: SettingsKey.islandStyle)),
+            hidden: hidden)
+    }
     /// The backlog JQL: the one typed, else the default for the project set (or `guessedProject`); nil without a project.
     static func jiraBacklogJQL(guessedProject: String?, sprintField: String? = nil) -> String? {
         let d = UserDefaults.standard
