@@ -4,6 +4,8 @@
 
 ## Por lançar
 
+## v1.2.0 (23/dez/2026)
+
 - Corrigido: um PR teu acabado de abrir não avisava nada. Agora avisa «PR aberto» e, se for o caso, «CI a correr», «CI falhou» ou «Conflitos».
 - Corrigido: depois de um push, um CI que começava e acabava entre duas leituras não avisava.
 - Corrigido: com «Abrir ao passar o rato» desligado, fechar a ilha pelo atalho rebentava a app, e uma ilha aberta pelo atalho fechava-se sozinha a cada leitura. Os cliques à volta dela voltam a chegar às outras apps.

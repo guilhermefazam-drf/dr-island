@@ -4,6 +4,29 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.2.0] — 2026-12-23
+
+### Adicionado
+- Aviso «PR aberto» quando abres um PR, com o estado do CI e os conflitos; depois de um push, o CI volta a avisar mesmo que acabe entre duas leituras.
+- Com o GitHub, o Jira ou o Claude a falhar, o cabeçalho diz há quanto tempo foi a última leitura («GitHub há 40 min»); os cards de PRs e do Jira dizem também porquê.
+- Acessibilidade: o VoiceOver lê por inteiro as linhas de PRs e tasks, os números do Bento e o texto dos avisos.
+
+### Alterado
+- Em Normal, as linhas de PRs e tasks têm duas alturas: o título em cima, com a largura toda, e por baixo a chave, os pontos, o PR e o estado. Compacto continua com uma só linha.
+- O card Jira deixa de repetir as tasks do card Sprint: com o Sprint visível, mostra só as que estão fora da sprint e, se não houver nenhuma, não aparece.
+- As sprints fechadas contam o trabalho até ao momento em que foram fechadas; muda a Velocity, a média e o «cumpre N% do plano».
+- Chaves, números de PR e eixos com mais contraste; pontinhos das páginas, atalhos e setas da sprint mais fáceis de acertar.
+- Mini ilha mais larga, e o «ao vivo» só no cabeçalho.
+
+### Corrigido
+- Com «Abrir ao passar o rato» desligado, fechar a ilha pelo atalho rebentava a app, e uma ilha aberta pelo atalho fechava-se sozinha. Os cliques à volta dela voltam a chegar às outras apps.
+- «Review pedido» podia repetir-se, e «PR merged» perder-se.
+- O histórico de avisos ignorava um segundo aviso do mesmo tipo no mesmo PR ou task.
+- Com o card Sprint escondido em «Editar», as aprovações da sprint não apareciam em lado nenhum.
+- Os valores do burndown apareciam abaixo do eixo.
+- O primeiro card de cada coluna aparecia com o topo cortado, e o anel do Claude tocava no título.
+- A percentagem da semana do Claude tinha cores diferentes em Camadas e em Bento.
+
 ## [1.1.3] — 2026-12-22
 
 Junta as versões 1.1.0, 1.1.1 e 1.1.2, que foram retiradas.

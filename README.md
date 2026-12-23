@@ -4,7 +4,7 @@ App nativa para macOS que transforma o notch do MacBook (ou uma pílula, em ecr�
 
 Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação detalhada de cada funcionalidade, com imagens, está em [docs/features.md](docs/features.md).
 
-**Release atual: [1.1.3](https://github.com/guilhermefazam-drf/dr-island/releases/tag/v1.1.3)** (22 de dezembro de 2026) · [descarregar o DMG](https://github.com/guilhermefazam-drf/dr-island/releases/download/v1.1.3/DrIsland-1.1.3.dmg) · [o que mudou](CHANGELOG.md)
+**Release atual: [1.2.0](https://github.com/guilhermefazam-drf/dr-island/releases/tag/v1.2.0)** (23 de dezembro de 2026) · [descarregar o DMG](https://github.com/guilhermefazam-drf/dr-island/releases/download/v1.2.0/DrIsland-1.2.0.dmg) · [o que mudou](CHANGELOG.md)
 
 **Neste guia:** [Requisitos](#requisitos) · [Instalar](#instalar) · [Primeiros passos](#primeiros-passos) · [Funcionalidades](#funcionalidades) · [Configurar](#configurar) · [Usar a ilha](#usar-a-ilha) · [Problemas comuns](#problemas-comuns) · [Desenvolvimento](#desenvolvimento)
 
