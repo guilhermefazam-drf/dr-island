@@ -70,6 +70,22 @@ import Testing
         #expect(!PullRequestSnapshot().looksTruncated(comparedTo: []))
     }
 
+    @Test func anEmptyReviewSearchIsNotHiddenByThePRsAlreadyReviewed() {
+        func review(_ n: Int, pending: Bool) -> PullRequest {
+            PullRequest(
+                number: n, title: "PR \(n)", url: URL(string: "https://github.com/o/r/pull/\(n)")!, repository: "o/r",
+                isDraft: false, ci: .none, review: .none, hasConflicts: false, role: .reviewRequested, reviewPending: pending)
+        }
+        let both = PullRequestSnapshot(reviewRequested: [review(1, pending: true), review(2, pending: false)])
+        let old = PullRequestDiff.fingerprints(of: both)
+        // The review search came back empty; #2 comes from the other search (PRs already reviewed).
+        #expect(PullRequestSnapshot(reviewRequested: [review(2, pending: false)]).looksTruncated(comparedTo: old))
+        #expect(!both.looksTruncated(comparedTo: old))
+        // Nothing was waiting before: a list with only reviewed PRs is complete.
+        let reviewed = PullRequestSnapshot(reviewRequested: [review(2, pending: false)])
+        #expect(!reviewed.looksTruncated(comparedTo: PullRequestDiff.fingerprints(of: reviewed)))
+    }
+
     // MARK: Jira
 
     private func task(_ key: String, _ status: String = "To Do", comments: Int? = 0, approvers: [String]? = nil) -> JiraTask {

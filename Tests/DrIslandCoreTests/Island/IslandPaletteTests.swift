@@ -59,4 +59,28 @@ import Testing
         let grafite = IslandTheme.classico.palette
         #expect(grafite.tileFill(for: .music) == grafite.pink.withAlpha(0.2))
     }
+
+    /// WCAG AA for small text: keys, PR numbers and chart axes, on every card they are drawn on.
+    @Test func tertiaryTextIsReadableOnCards() {
+        for theme in IslandTheme.allCases {
+            let p = theme.palette
+            let base = p.base.last!
+            let card = p.surface.over(base)
+            for background in [base, card, p.surfaceRaised.over(card), p.accent.withAlpha(0.14).over(base)] {
+                #expect(p.textTertiary.contrast(with: background) >= 4.5, "\(theme)")
+            }
+            #expect(p.textTertiary.luminance < p.textSecondary.luminance, "\(theme)")
+        }
+    }
+
+    @Test func rowKeysAreReadableOnTintedRows() {
+        let p = IslandTheme.classico.palette
+        let base = p.base.last!
+        for card in [p.surface.over(base), p.accent.withAlpha(0.14).over(base)] {
+            for tone in [p.amber, p.red, p.green, p.info, p.neutral] {
+                #expect(p.rowKey(tinted: true).contrast(with: tone.withAlpha(0.16).over(card)) >= 4.5)
+            }
+        }
+        #expect(p.rowKey(tinted: false) == p.textTertiary)
+    }
 }

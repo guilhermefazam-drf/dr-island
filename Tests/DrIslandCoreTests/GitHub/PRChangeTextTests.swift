@@ -11,7 +11,7 @@ import Testing
     @Test(arguments: [
         (PRChange.Kind.ciFailed, PRChange.Tone.critical), (.offline, .critical), (.codeRabbit, .critical),
         (.changesRequested, .warning), (.conflicts, .warning),
-        (.reviewRequested, .info), (.ciStarted, .info), (.newComment, .info), (.mentioned, .info), (.newCommits, .info),
+        (.reviewRequested, .info), (.ciStarted, .info), (.prOpened, .info), (.newComment, .info), (.mentioned, .info), (.newCommits, .info),
         (.jiraNew, .info), (.jiraStatus, .info), (.jiraComment, .info), (.jiraApprovers, .info), (.briefing, .info), (.splash, .info),
         (.approved, .success), (.reviewApproved, .success), (.ciPassed, .success), (.merged, .success), (.claudeSession, .success),
         (.online, .success), (.left, .neutral),
@@ -61,6 +61,7 @@ import Testing
         #expect(change(.jiraStatus, title: "Done").label == "Done")
         #expect(change(.newComment).label == "comentário" && change(.jiraComment).label == "comentário")
         #expect(change(.ciStarted).label == "CI a correr")
+        #expect(change(.prOpened).label == "novo PR")
     }
 
     @Test func idCombinesThePRAndTheKind() {
@@ -72,7 +73,7 @@ import Testing
 extension PRChange.Kind {
     /// `Kind` is not `CaseIterable`; the tests list every case so a new one has to be covered here too.
     fileprivate static let allCasesForTests: [PRChange.Kind] = [
-        .reviewRequested, .ciStarted, .ciFailed, .ciPassed, .approved, .changesRequested, .conflicts, .left, .reviewApproved,
+        .reviewRequested, .prOpened, .ciStarted, .ciFailed, .ciPassed, .approved, .changesRequested, .conflicts, .left, .reviewApproved,
         .newComment, .mentioned, .merged, .codeRabbit, .newCommits, .jiraNew, .jiraStatus, .jiraComment, .jiraApprovers,
         .claudeSession, .offline, .online, .briefing, .splash,
     ]

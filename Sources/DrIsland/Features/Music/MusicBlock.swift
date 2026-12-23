@@ -83,7 +83,7 @@ struct MusicBlock: View {
         .frame(height: Self.contentHeight(nil, metrics))
         .blockCard()
         .opacity(0.7)
-        .islandTip("Abre uma música para a controlar aqui")
+        .islandTip("Abre uma música para a controlar aqui", reads: .hint)
     }
 
     private func cover(_ playing: NowPlaying) -> some View {

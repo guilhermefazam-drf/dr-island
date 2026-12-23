@@ -68,8 +68,9 @@ struct KPITile: View {
         .blockCard()
         .contentShape(Rectangle())
         .onTapGesture { model.action?() }
-        .islandTip(model.tip ?? "")
+        // Combined before the tip: after it, every text of the tile would bring its own copy of the hint.
         .accessibilityElement(children: .combine)
+        .islandTip(model.tip ?? "", reads: .hint)
     }
 
     private var regular: some View {

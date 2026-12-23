@@ -52,13 +52,16 @@ struct ClaudeBlock: View {
         .blockCard()
     }
 
+    private static let ringWidth: CGFloat = 9
+
     /// The session as a ring with the percentage inside; the details sit beside it.
     private var ringBody: some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle().stroke(Color(palette.text).opacity(0.12), lineWidth: 9)
-                Circle().trim(from: 0, to: min(max(store.sessionFraction, 0), 1))
-                    .stroke(color(store.sessionFraction), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                // Inset by half the stroke, which is centred on the path: the ring stays inside its frame, off the header.
+                Circle().inset(by: Self.ringWidth / 2).stroke(Color(palette.text).opacity(0.12), lineWidth: Self.ringWidth)
+                Circle().inset(by: Self.ringWidth / 2).trim(from: 0, to: min(max(store.sessionFraction, 0), 1))
+                    .stroke(color(store.sessionFraction), style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.5), value: store.sessionFraction)
                 Text("\(store.isEstimate ? "≈" : "")\(Int((store.sessionFraction * 100).rounded()))%")
@@ -157,7 +160,10 @@ struct ClaudeBlock: View {
             tile("Hoje", "\(UsageCost.compactTokens(today.total.tokens)) tok · ≈ \(UsageCost.dollars(today.total.cost))")
             tile("7 dias", "≈ \(UsageCost.dollars(week.total.cost))")
         }
-        .islandTip("Equivalente à API, a preços editáveis nas Definições → Custo. Estimado a partir dos logs locais do Claude Code.")
+        .accessibilityElement(children: .combine)
+        .islandTip(
+            "Equivalente à API, a preços editáveis nas Definições → Custo. Estimado a partir dos logs locais do Claude Code.",
+            reads: .hint)
     }
 
     private func tile(_ title: String, _ value: String) -> some View {
@@ -170,8 +176,12 @@ struct ClaudeBlock: View {
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(palette.text).opacity(0.06)))
     }
 
+    /// Nothing while the reading is good: the island's header already says «ao vivo».
     @ViewBuilder private var statusChip: some View {
-        let (text, tint) = status
+        if let (text, tint) = status { chip(text, tint) }
+    }
+
+    @ViewBuilder private func chip(_ text: String, _ tint: Color) -> some View {
         let chip = HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(text).foregroundStyle(Color(palette.textSecondary))
@@ -186,13 +196,13 @@ struct ClaudeBlock: View {
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
-            .islandTip(action.hint)
+            .islandTip(action.hint, reads: .hint)
         } else {
             chip
         }
     }
 
-    private var status: (String, Color) {
+    private var status: (String, Color)? {
         if store.isRefreshing { return ("a atualizar", Color(palette.accent)) }
         if store.isEstimate {
             // Say why it is an estimate: the API error must stay visible while the local fallback fills in.
@@ -204,7 +214,7 @@ struct ClaudeBlock: View {
             }
         }
         switch store.status {
-        case .ok, .loading: return ("ao vivo", Color(palette.green))
+        case .ok, .loading: return nil
         case .noCredentials: return ("faz login no Claude Code", Color(palette.amber))
         case .unauthorized: return ("sessão expirada", Color(palette.red))
         case .offline: return ("sem ligação · último valor", Color(palette.amber))

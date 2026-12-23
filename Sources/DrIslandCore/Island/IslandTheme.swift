@@ -32,7 +32,7 @@ public enum IslandTheme: String, CaseIterable, Codable, Sendable {
                 base: [ThemeColor(0x000000)], collar: ThemeColor(0x000000),
                 surface: ThemeColor(0xFFFFFF, alpha: 0.045), surfaceRaised: ThemeColor(0xFFFFFF, alpha: 0.075),
                 border: ThemeColor(0xFFFFFF, alpha: 0.06), highlight: ThemeColor(0xFFFFFF, alpha: 0.04),
-                text: ThemeColor(0xF2F2F3), textSecondary: ThemeColor(0x9A9AA0), textTertiary: ThemeColor(0x76767D),
+                text: ThemeColor(0xF2F2F3), textSecondary: ThemeColor(0x9A9AA0), textTertiary: ThemeColor(0x86868D),
                 accent: .calmBlue, green: ThemeColor(0x6FB886), amber: ThemeColor(0xD6AE62), red: ThemeColor(0xE0716A),
                 purple: ThemeColor(0x8E8E8E), pink: ThemeColor(0x8E8E8E), orange: ThemeColor(0x8E8E8E), info: ThemeColor(0x8E8E8E),
                 neutral: ThemeColor(0x8E8E8E), isLight: false, quietChrome: true)
@@ -41,7 +41,7 @@ public enum IslandTheme: String, CaseIterable, Codable, Sendable {
                 base: [ThemeColor(0x000000)], collar: ThemeColor(0x000000),
                 surface: ThemeColor(0xFFFFFF, alpha: 0.055), surfaceRaised: ThemeColor(0xFFFFFF, alpha: 0.09),
                 border: ThemeColor(0xFFFFFF, alpha: 0.07), highlight: ThemeColor(0xFFFFFF, alpha: 0.06),
-                text: ThemeColor(0xF3F3F5), textSecondary: ThemeColor(0xA1A1AA), textTertiary: ThemeColor(0x6C6C75),
+                text: ThemeColor(0xF3F3F5), textSecondary: ThemeColor(0xA1A1AA), textTertiary: ThemeColor(0x8A8A93),
                 accent: .brandBlue, green: ThemeColor(0x28C840), amber: ThemeColor(0xFEBC2E), red: ThemeColor(0xFF5F57),
                 purple: ThemeColor(0xBF8BFF), pink: ThemeColor(0xFF6B9A), orange: ThemeColor(0xFF9F5A), info: .brandBlue,
                 neutral: ThemeColor(0x8E8E93), isLight: false)

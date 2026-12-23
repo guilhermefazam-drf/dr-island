@@ -66,6 +66,8 @@
 
 **Histórico do uso**: pico diário (sessão e semana) dos últimos 60 dias guardado; gráfico dos últimos 14 dias, com a semana anterior mais clara, esta semana esbatida e hoje aceso com brilho (estilo «Brilho», ver Gestão) (bloco "Histórico", default desligado).
 
+**Estado no card**: só aparece quando há algo a dizer (a atualizar, estimado, sem ligação, sessão expirada, API limitada); com a leitura em dia, o «ao vivo» está só no cabeçalho da ilha.
+
 **Medidor**: barra ou anel (Definições → Conteúdo). Mostra % usada, "Sessão · 5 h", tempo até ao reset (formatos "agora", "Xm", "Xh YYm", "Xd Yh") e "Semana %" (`showWeekly`, default ligado).
 
 **Borda**: espessura 1–8pt (default 3), ligar/desligar. Animação a cada leitura fresca e na nova sessão. Só visível com borda ligada, ilha fechada e sem app em ecrã inteiro.

@@ -24,6 +24,6 @@ struct CardTitle: View {
         .frame(height: CGFloat(metrics.cardHeader) - 4)
         .padding(.bottom, 4)
         .contentShape(Rectangle())
-        .islandTip(sprint.map { SprintBar.tooltip($0) } ?? "")
+        .islandTip(sprint.map { SprintBar.tooltip($0) } ?? "", reads: .hint)
     }
 }

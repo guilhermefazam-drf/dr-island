@@ -19,6 +19,7 @@
 - Com vários ecrãs, desce só no ecrã onde está o rato (ou o primeiro); «Mini ilha em todos os ecrãs» (`alertPeekAllScreens`, default desligado, não sincronizado) volta a mostrá-la em todos. O splash do arranque vai sempre a todos.
 - Por cima de uma app em ecrã inteiro a mini ilha não desce: os avisos ficam retidos e aparecem quando o ecrã inteiro termina (o splash é simplesmente saltado). «Mini ilha em ecrã inteiro» (`alertPeekFullscreen`, default desligado) muda isto.
 - **Fusão de alertas**: alertas seguidos fundem-se em vez de se substituírem. As leituras do GitHub e do Jira chegam com segundos de diferença e a segunda substituía a primeira (causa de "o alerta corre mas não exibe nada" e de comentários que não apareciam). `IslandInstance.peek` junta as novas linhas às existentes (máx. 4, ficam as mais recentes, sem duplicados por id) e reinicia o temporizador.
+- A mini ilha e o aviso dentro da ilha aberta têm 420 pt de largura (`IslandLayout.peekWidth`; numa ilha mais estreita, a largura dela), para caber a maior parte dos títulos. O VoiceOver lê o que aconteceu e o título (`PRChange.spoken`); a chegada de um aviso não é anunciada sozinha.
 - **Avisos com a ilha aberta**: um aviso que chega com a ilha completa aberta (hover, atalho) aparece logo dentro dela, num aviso flutuante por baixo do notch (`IslandView.openNotice`): as mesmas linhas da mini ilha (origem, referência, título, etiqueta), fundo opaco e contorno na cor do aviso mais forte, máx. 4 sem duplicados. Desaparece ao fim de 5 s (+0,5 s por linha a mais), ao clicar nele ou ao fechar a ilha, e não volta a aparecer na mini ilha depois de fechar. Antes ficava guardado e só aparecia quando a ilha fechava, o que parecia não haver aviso. Durante a pré-visualização do efeito, ou sobre ecrã inteiro com a ilha fechada, continua guardado (`IslandInstance.heldPeek`) e a mini ilha mostra-o depois. A decisão está em `PeekRoute` (DrIslandCore). Vale em Camadas e Bento.
 - **Nova sessão na mini ilha**: com a mini ilha visível (Mini ilha e aviso de nova sessão ligados), o cometa e o brilho verde percorrem o CONTORNO da mini ilha (`miniSessionAnimation`, usa `IslandShape` com `outlineOnly`), os dois brilhos (sparkles) aparecem ao lado dela e a mini ilha abre logo (atraso de 0,15 s em vez de 1,4 s à espera da volta do cometa). Sem mini ilha, continua no anel do notch.
 
@@ -57,7 +58,7 @@
 - "Testar avisos" e "Testar confetti" usam um PR real da lista para mostrar a etiqueta na linha, mas NÃO são gravados nos "não vistos" (`sampleIDs`). O «novo review» de teste vai para o primeiro PR à espera do meu review (os outros, para o primeiro PR meu).
 
 **O que avisar**
-- Avisam SEMPRE: review pedido (também pedido de novo), CI, aprovações (pessoas e CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos, novos commits e aprovação da equipa nos PRs que já reviste.
+- Avisam SEMPRE: PR meu aberto, review pedido (também pedido de novo), CI, aprovações (pessoas e CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos, novos commits e aprovação da equipa nos PRs que já reviste.
 - Configuráveis: comentários e menções (`alertComments`, ligado), merged (ligado), Jira (ligado), fechado/left (`alertOnClose`, desligado).
 
 **Não incomodar** — silencia SOM e NOTIFICAÇÕES (não os canais visuais). Ativo por:
@@ -68,7 +69,7 @@
 **Não vistos**: até 40, persistidos; limpos ao fechar a ilha depois de aberta.
 
 **Histórico de avisos** (`AlertLog`)
-- 30 dias, máx. 300, mais recentes primeiro. O mesmo alerta (mesmo PR + tipo) repetido nas últimas 12h não duplica.
+- 30 dias, máx. 300, mais recentes primeiro. O mesmo alerta (mesmo PR, tipo e texto) repetido nas últimas 12 h não duplica; outro estado ou outra pessoa a aprovar é um alerta novo. Comentários, CodeRabbit e novos commits só contam como repetidos durante 1 min, porque cada um é um acontecimento novo com o mesmo texto (`repeatWindow`).
 - Só PRs e Jira (offline/online, nova sessão e briefing nunca entram). Entradas de tipos antigos removidos são ignoradas ao ler.
 - Filtro por origem (Tudo / PRs / Jira); clicar abre o PR/task.
 - Acesso: menu da barra "Histórico de avisos…", Definições, sino («Ver histórico»).

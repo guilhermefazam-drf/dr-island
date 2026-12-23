@@ -31,6 +31,17 @@ final class JiraStore {
     private(set) var backlogTruncated = false
     private(set) var backlogFailed = false
     private(set) var status: Status = .loading
+    /// The last good reading since launch; with a failing `status`, how old what is on screen is.
+    private(set) var readAt: Date?
+    /// Failed readings keep the last tasks on screen: how old they are.
+    var freshness: SourceFreshness {
+        let failing: Bool
+        switch status {
+        case .unauthorized, .invalidSite, .offline, .rateLimited, .error: failing = true
+        case .disabled, .notConfigured, .loading, .ok: failing = false
+        }
+        return SourceFreshness(name: "Jira", failing: failing, readAt: readAt)
+    }
 
     private let client = JiraClient()
     private var loop: Task<Void, Never>?
@@ -244,6 +255,7 @@ final class JiraStore {
             await refreshSprintTasks(config)
             await refreshBacklog(config)
             await refreshSecondReview(config)
+            readAt = Date()
             status = .ok
             failures = 0
             return interval

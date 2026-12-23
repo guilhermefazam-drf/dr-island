@@ -23,10 +23,10 @@ struct TimelineBlock: View {
             ) {
                 Button(action: showBriefing) { Text("resumo").foregroundStyle(Color(palette.info)) }
                     .buttonStyle(.plain).pointingHandCursor()
-                    .islandTip("O que mudou desde a última vez que viste a ilha")
+                    .islandTip("O que mudou desde a última vez que viste a ilha", reads: .hint)
                 Button(action: openDetails) { Text("detalhes").foregroundStyle(Color(palette.info)) }
                     .buttonStyle(.plain).pointingHandCursor()
-                    .islandTip("Todos os eventos do dia, nas definições")
+                    .islandTip("Todos os eventos do dia, nas definições", reads: .hint)
             }
             HourlyColumnChart(counts: counts, range: DayBriefing.hourRange(counts, endHour: hour), nowHour: hour, height: Self.chartHeight)
                 .overlay {

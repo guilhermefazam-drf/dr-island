@@ -26,7 +26,7 @@ struct ListNote: View {
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
-            .islandTip(action.hint)
+            .islandTip(action.hint, reads: .hint)
         } else {
             label(text, color: Color(palette.textSecondary))
                 .frame(height: CGFloat(metrics.rowHeight), alignment: .leading)

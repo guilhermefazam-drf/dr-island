@@ -52,7 +52,7 @@ public struct GitHubClient: Sendable {
 
     static let fragment = """
         fragment F on PullRequest {
-          number title url state isDraft reviewDecision mergeable totalCommentsCount
+          number title url state createdAt isDraft reviewDecision mergeable totalCommentsCount
           author { login ... on User { name } }
           comments(last: 30) { nodes { author { login } } }
           reviews(last: 30) { nodes { author { login } body } }

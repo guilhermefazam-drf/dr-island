@@ -7,7 +7,7 @@ import Testing
         let m = IslandMetrics.forDensity(.regular)
         #expect(m == .regular)
         #expect(m.cardPadding == 14); #expect(m.cardGap == 12); #expect(m.cardRadius == 18)
-        #expect(m.rowHeight == 34); #expect(m.rowHasMeta); #expect(m.cardHeader == 26); #expect(m.tile == 24)
+        #expect(m.rowHeight == 40); #expect(m.rowHasMeta); #expect(m.cardHeader == 26); #expect(m.tile == 24)
         #expect(m.titleSize == 13); #expect(m.bodySize == 13); #expect(m.metaSize == 11.5)
         #expect(m.ringSize == 84); #expect(m.dockIcon == 30)
     }
@@ -22,6 +22,15 @@ import Testing
         #expect(m.listHeader == 16); #expect(m.listRule == 9); #expect(m.sectionSpacing == 8)
     }
 
+    @Test func aRowFitsItsTwoLinesInBothThemes() {
+        // The title, 2 pt and the details line (15 pt), with some air above and below.
+        for theme in [IslandTheme.classico, .neutro] {
+            let m = IslandMetrics.forDensity(.regular, theme: theme)
+            #expect(m.rowHasMeta && m.rowHeight >= m.bodySize * 1.25 + 2 + 15 + 4, "\(theme)")
+        }
+        #expect(IslandMetrics.forDensity(.regular, theme: .neutro).rowHeight == 38)
+    }
+
     @Test func cardAddsPaddingOnBothSides() {
         #expect(IslandMetrics.regular.card(100) == 128)
         #expect(IslandMetrics.compact.card(100) == 118)
@@ -29,19 +38,19 @@ import Testing
 
     @Test func emptyListSectionTakesNoRoom() {
         #expect(IslandMetrics.regular.listSection(rows: 0) == 0)
-        #expect(IslandMetrics.regular.listSection(rows: 3) == 20 + 2 + 3 * 34)
+        #expect(IslandMetrics.regular.listSection(rows: 3) == 20 + 2 + 3 * 40)
     }
 
     @Test func listCardWithOneUntitledList() {
         let m = IslandMetrics.regular
         #expect(m.listCard(rows: 0) == 28 + 26)
-        #expect(m.listCard(rows: 4) == 28 + 26 + 4 * 34)
+        #expect(m.listCard(rows: 4) == 28 + 26 + 4 * 40)
     }
 
     @Test func listCardWithTitledListsSkipsEmptyOnesAndRulesBetween() {
         let m = IslandMetrics.regular
         // Two non-empty lists: header, both sections and one rule.
-        #expect(m.listCard(sections: [2, 3]) == 28 + 26 + (22 + 68) + (22 + 102) + 13)
+        #expect(m.listCard(sections: [2, 3]) == 28 + 26 + (22 + 80) + (22 + 120) + 13)
         // An empty list adds neither a section nor a rule.
         #expect(m.listCard(sections: [2, 0]) == m.listCard(sections: [2]))
         #expect(m.listCard(sections: [0, 0]) == m.card(26))

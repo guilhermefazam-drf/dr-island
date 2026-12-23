@@ -12,6 +12,8 @@ struct FooterShortcuts: View {
     @Environment(\.islandPalette) private var palette
 
     private static let icon: CGFloat = 16
+    /// What a click has to hit: the icon and half the gap on each side, taller than the row.
+    private static let target: CGFloat = 24
     /// Share of an app icon's canvas taken by its artwork (Apple's icon grid: 824 of 1024 pt).
     private static let artwork: CGFloat = 824.0 / 1024.0
 
@@ -33,8 +35,11 @@ struct FooterShortcuts: View {
                         .saturation(isHovered ? 1 : 0)
                         .opacity(isHovered ? 1 : 0.6)
                         .animation(.easeOut(duration: 0.15), value: isHovered)
+                        .frame(width: Self.target, height: Self.target)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.horizontal, (Self.icon - Self.target) / 2)  // the icons keep their places
                 .pointingHandCursor()
                 .onHover { inside in
                     if inside { hovered = shortcut.id } else if hovered == shortcut.id { hovered = nil }

@@ -30,6 +30,21 @@ import Testing
         #expect(AlertLog.appending([change(.conflicts)], to: first, now: now.addingTimeInterval(13 * 3600)).count == 2)
     }
 
+    @Test func aDifferentAlertOfTheSameKindIsLogged() {
+        func status(_ name: String) -> PRChange { PRChange(prID: "jira-A-1", ref: "A-1", title: name, kind: .jiraStatus) }
+        let first = AlertLog.appending([status("Em curso")], to: [], now: now)
+        let second = AlertLog.appending([status("Em revisão")], to: first, now: now.addingTimeInterval(600))
+        #expect(second.map(\.message) == ["JIRA - A-1 passou a «Em revisão»", "JIRA - A-1 passou a «Em curso»"])
+        #expect(AlertLog.appending([status("Em revisão")], to: second, now: now.addingTimeInterval(1200)).count == 2)
+    }
+
+    @Test func eachNewCommentIsLogged() {
+        // Every comment reads the same, but each alert is a new one; only one announced twice in a row is a repeat.
+        let first = AlertLog.appending([change(.newComment)], to: [], now: now)
+        #expect(AlertLog.appending([change(.newComment)], to: first, now: now.addingTimeInterval(10)).count == 1)
+        #expect(AlertLog.appending([change(.newComment)], to: first, now: now.addingTimeInterval(300)).count == 2)
+    }
+
     @Test func dropsOldEntriesAndCaps() {
         let old = AlertEntry(date: now.addingTimeInterval(-31 * 86_400), kind: .ciFailed, prID: "a", ref: "r", message: "m")
         let kept = AlertLog.appending([change(.approved)], to: [old], now: now)

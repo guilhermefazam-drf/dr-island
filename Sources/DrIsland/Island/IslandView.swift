@@ -91,6 +91,7 @@ struct IslandView: View {
     @AppStorage(SettingsKey.borderThickness) private var thickness = 3.0
     @AppStorage(SettingsKey.amberThreshold) private var amber = 60.0
     @AppStorage(SettingsKey.redThreshold) private var red = 85.0
+    @AppStorage(SettingsKey.workStart) private var workStart = WeeklyPace.defaultWorkStartMinute
     @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
     @AppStorage(SettingsKey.jiraRowTemplate) private var jiraRowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var jiraRowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
@@ -109,6 +110,9 @@ struct IslandView: View {
     private let network = NetworkMonitor.shared
     /// No network path, or the usage endpoint can't be reached: every number shown is stale.
     private var isOffline: Bool { !network.isOnline || store.status == .offline }
+
+    /// The sources whose cards keep showing their last good reading when a new one fails.
+    private var freshness: [SourceFreshness] { [store.freshness, prStore.freshness, jiraStore.freshness] }
 
     private let notchCornerRadius: CGFloat = 10
 
@@ -243,7 +247,7 @@ struct IslandView: View {
             var rows = items.prefix(limit).map(PRRow.pr)
             if items.count > limit { rows.append(expanded ? .overflow(items.count - limit) : .more(items.count - limit)) }
             if expanded && items.count > IslandLayout.maxPullRequestRows { rows.append(.less) }
-            return rows
+            return staleGitRows + rows
         }
         // Setup problems are reported once, in the first block.
         switch prStore.status {
@@ -253,6 +257,31 @@ struct IslandView: View {
         case .notInstalled: return list == .authored ? [.message("gh não encontrado — brew install gh", .copy("brew install gh"))] : []
         case .notAuthenticated: return list == .authored ? [.message("Corre «gh auth login» no terminal", .copy("gh auth login"))] : []
         case .error(let message): return list == .authored ? [.message(message, .settings(.github))] : []
+        }
+    }
+
+    /// Above PRs kept from an earlier reading: how old they are, and how to fix it when the user can.
+    private var staleGitRows: [PRRow] {
+        let now = Date()
+        guard prStore.freshness.isStale(now: now), let readAt = prStore.readAt else { return [] }
+        let age = SourceFreshness.age(since: readAt, now: now)
+        switch prStore.status {
+        case .notAuthenticated: return [.message("Lido \(age) · corre «gh auth login»", .copy("gh auth login"))]
+        case .notInstalled: return [.message("Lido \(age) · gh não encontrado", .copy("brew install gh"))]
+        default: return [.message("Lido \(age) · o GitHub não respondeu", .settings(.log))]
+        }
+    }
+
+    /// Above tasks kept from an earlier reading, as `staleGitRows`.
+    private var staleJiraRows: [JiraRow] {
+        let now = Date()
+        guard jiraStore.freshness.isStale(now: now), let readAt = jiraStore.readAt else { return [] }
+        let age = SourceFreshness.age(since: readAt, now: now)
+        switch jiraStore.status {
+        case .unauthorized: return [.message("Lido \(age) · credenciais inválidas", .settings(.jira))]
+        case .invalidSite: return [.message("Lido \(age) · URL do Jira inválido", .settings(.jira))]
+        case .rateLimited: return [.message("Lido \(age) · limite de pedidos do Jira")]
+        default: return [.message("Lido \(age) · o Jira não respondeu", .settings(.log))]
         }
     }
 
@@ -268,8 +297,7 @@ struct IslandView: View {
 
     /// Approvals of tasks in a shown sprint go in the sprint card; the others stay in the Jira card.
     private var sprintApprovals: [JiraTask] {
-        guard showSprint else { return [] }
-        let shown = Set(jiraStore.sprints.compactMap(\.id))
+        let shown = shownSprintIDs
         return pendingApprovals.filter { !shown.isDisjoint(with: $0.sprintIDs) }
     }
 
@@ -281,8 +309,16 @@ struct IslandView: View {
         Settings.jiraApproverEnabled ? jiraStore.approvals.filter(\.isBlocked) : []
     }
 
-    /// Sprints the sprint card shows; their approvals (blocked or not) go there rather than in the Jira card.
-    private var shownSprintIDs: Set<Int> { showSprint ? Set(jiraStore.sprints.compactMap(\.id)) : [] }
+    /// Sprints the sprint card shows (none with the card off or hidden in «Editar»); their tasks and approvals (blocked
+    /// or not) go there rather than in the Jira card.
+    private var shownSprintIDs: Set<Int> {
+        showSprint && !layout.isHidden(.sprint) ? Set(jiraStore.sprints.compactMap(\.id)) : []
+    }
+
+    /// The user's tasks the Jira card lists: the ones the sprint card does not.
+    private var jiraCardTasks: [JiraTask] {
+        SprintCardTasks(sprintTasks: jiraStore.sprintTasks, shownSprints: shownSprintIDs).outside(jiraStore.tasks)
+    }
 
     /// `extra` after `tasks`, without the ones already there.
     private func merged(_ tasks: [JiraTask], _ extra: [JiraTask]) -> [JiraTask] {
@@ -295,8 +331,11 @@ struct IslandView: View {
         let tasks = pendingApprovals.filter { !sprintApprovals.contains($0) }
         if !tasks.isEmpty { return jiraTaskRows(ordered(tasks), expanded: state.showAllApprovals) }
         if !pendingApprovals.isEmpty { return [] }
+        if jiraStore.status == .ok && jiraStore.approvalsFailed { return [.message("Jira: JQL das aprovações inválido")] }
+        // Every task is in the sprint card: with nothing else to say, the Jira card goes away.
+        if !jiraStore.tasks.isEmpty { return [] }
         switch jiraStore.status {
-        case .ok: return [.message(jiraStore.approvalsFailed ? "Jira: JQL das aprovações inválido" : "Sem aprovações pendentes")]
+        case .ok: return [.message("Sem aprovações pendentes")]
         default: return jiraRows(for: [], expanded: false)
         }
     }
@@ -383,16 +422,17 @@ struct IslandView: View {
 
     /// The user's blocked tasks, listed apart in red at the top of the Jira card.
     private var jiraBlockedTasks: [JiraTask] {
-        merged(jiraStore.tasks.filter(\.isBlocked), blockedApprovals.filter { shownSprintIDs.isDisjoint(with: $0.sprintIDs) })
+        merged(jiraCardTasks.filter(\.isBlocked), blockedApprovals.filter { shownSprintIDs.isDisjoint(with: $0.sprintIDs) })
     }
 
     private var jiraBlockedRows: [JiraRow] { jiraTaskRows(ordered(jiraBlockedTasks), expanded: state.showAllBlocked) }
 
-    /// The tasks that are not blocked (or why there are none); nothing when every task is blocked.
+    /// The tasks that are not blocked (or why there are none); nothing when every task is blocked or in the sprint card.
     private var jiraRows: [JiraRow] {
-        let open = jiraStore.tasks.filter { !$0.isBlocked }
-        if open.isEmpty && !jiraBlockedTasks.isEmpty { return [] }
-        return jiraRows(for: open, expanded: state.showAllJira)
+        let open = jiraCardTasks.filter { !$0.isBlocked }
+        if open.isEmpty && !(jiraBlockedTasks.isEmpty && jiraStore.tasks.isEmpty) { return staleJiraRows }
+        // With no task to show, the row already says what is wrong.
+        return (open.isEmpty ? [] : staleJiraRows) + jiraRows(for: open, expanded: state.showAllJira)
     }
 
     /// Everything the Jira card's «Tasks» list shows, blocked ones included.
@@ -476,9 +516,9 @@ struct IslandView: View {
         }
         if !jiraTabs.isEmpty {
             state.jiraTab = TabChoice.onOpen(
-                current: state.jiraTab, firstUnseen: jiraChanges(jiraStore.tasks).count,
+                current: state.jiraTab, firstUnseen: jiraChanges(jiraCardTasks).count,
                 secondUnseen: jiraChanges(outOfSprintApprovals).count,
-                firstItems: jiraStore.tasks.count, secondItems: approvalCount)
+                firstItems: jiraCardTasks.count, secondItems: approvalCount)
         }
     }
 
@@ -543,11 +583,13 @@ struct IslandView: View {
             let colour = Brand.color(forFraction: fraction, amber: amber, red: red, palette: p)
             let reset =
                 store.sessionResetsAt.map { "reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) } ?? "Sessão · 5 h"
-            // The week sits beside the session, in its own threshold colour, when the reading has it.
+            // The week sits beside the session when the reading has it, coloured as in the Claude card: against what a
+            // steady pace would have used by now, not the plain percentage.
             let week = store.weeklyFraction.map { weekly in
-                KPITile.Aside(
+                let pace = WeeklyPace.fraction(weekly: weekly, resetsAt: store.weeklyResetsAt, now: now, workStartMinute: workStart)
+                return KPITile.Aside(
                     label: "Semana", value: "\(Int((weekly * 100).rounded()))%",
-                    color: Brand.color(forFraction: weekly, amber: amber, red: red, palette: p))
+                    color: Brand.color(forFraction: pace, amber: amber, red: red, palette: p))
             }
             let weekTip = store.weeklyResetsAt.map { "Semana reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) }
             let tip = [statusMessage, showWeekly ? weekTip : nil].compactMap { $0 }.joined(separator: " · ")
@@ -780,7 +822,8 @@ struct IslandView: View {
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
         LayoutEditing.tileState(
             enabled: isEnabled(block), shown: isVisible(block),
-            heldOutside: block == .alerts || (isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount)), hidden: layout.isHidden(block))
+            heldOutside: block == .alerts || (isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount)),
+            hidden: layout.isHidden(block))
     }
 
     private func height(of block: IslandBlock) -> CGFloat {
@@ -1006,6 +1049,8 @@ struct IslandView: View {
             RowTag(change.label, change.tone.color(in: notchPalette))
         }
         .frame(height: IslandLayout.peekRowHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(change.spoken)
     }
 
     /// Blue dot that stays until the island is opened and closed; sits next to the attention dot.
@@ -1029,7 +1074,7 @@ struct IslandView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(width: IslandLayout.peekWidth)
+            .frame(width: min(IslandLayout.peekWidth, layoutWidth - 2 * sidePadding))
             .background {
                 // Opaque: the theme's raised surface is translucent and the cards under it would show through.
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1044,7 +1089,12 @@ struct IslandView: View {
             .padding(.top, metrics.height + 4)
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice)
-            .islandTip("Novo aviso · clica para fechar")
+            .islandTip("Clica para fechar", reads: .nothing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Novo aviso. " + state.openNotice.map(\.spoken).joined(separator: ". "))
+            .accessibilityHint("Clica para fechar")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { state.openNotice = [] }
         }
     }
 
@@ -1428,7 +1478,6 @@ struct IslandView: View {
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
 
-    /// «ao vivo» with a green dot while the readings are current; «sem ligação» in red when they are stale.
     /// Under this width the header's right side has no room for words beside the notch: the live badge is just its dot.
     private var narrowHeader: Bool { layoutWidth < 700 }
 
@@ -1440,17 +1489,25 @@ struct IslandView: View {
             .opacity(showContent ? 1 : 0)
     }
 
+    /// «ao vivo» with a green dot while the readings are current; in amber, which source is old («GitHub há 40 min»);
+    /// «sem ligação» in red.
     @ViewBuilder private var liveBadge: some View {
-        let colour = isOffline ? Color(notchPalette.red) : Color(notchPalette.green)
+        let now = Date()
+        let old = SourceFreshness.badge(freshness, now: now)
+        let colour = Color(isOffline ? notchPalette.red : old != nil ? notchPalette.amber : notchPalette.green)
         HStack(spacing: 5) {
             Circle().fill(colour).frame(width: 6, height: 6)
                 .background(Circle().fill(colour.opacity(0.25)).padding(-3))
-            if !narrowHeader { Text(isOffline ? "sem ligação" : "ao vivo").font(.system(size: 11)) }
+            if !narrowHeader { Text(isOffline ? "sem ligação" : old ?? "ao vivo").font(.system(size: 11)).lineLimit(1) }
         }
         .foregroundStyle(headerInk.opacity(0.65))
         .padding(.horizontal, narrowHeader ? 3 : 6)
         .frame(height: metrics.height)
-        .islandTip(isOffline ? "Sem ligação: os números podem estar desatualizados" : "Os dados atualizam-se sozinhos")
+        .islandTip(
+            isOffline
+                ? "Sem ligação: os números podem estar desatualizados"
+                : SourceFreshness.tip(freshness, now: now) ?? "Os dados atualizam-se sozinhos"
+        )
         .scaleEffect(showContent || reduceMotion ? 1 : 0.5)
         .opacity(showContent ? 1 : 0)
         .allowsHitTesting(showContent)
@@ -1630,14 +1687,14 @@ struct IslandView: View {
             VStack(alignment: .leading, spacing: 0) {
                 CardHeader(
                     title: "Jira", icon: "checklist", source: .jira,
-                    count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraStore.tasks.count).nonZero : nil
+                    count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraCardTasks.count).nonZero : nil
                 ) {
                     if !jiraTabs.isEmpty {
                         SegmentedTabs(
                             tabs: [
                                 .init(
-                                    id: TwoListTab.first.rawValue, title: "Tasks", count: jiraStore.tasks.count,
-                                    badge: badge(jiraChanges(jiraStore.tasks))),
+                                    id: TwoListTab.first.rawValue, title: "Tasks", count: jiraCardTasks.count,
+                                    badge: badge(jiraChanges(jiraCardTasks))),
                                 .init(
                                     id: TwoListTab.second.rawValue, title: "Aprovações", count: approvalCount,
                                     badge: badge(jiraChanges(outOfSprintApprovals))),
@@ -1659,7 +1716,7 @@ struct IslandView: View {
                     ) { state.showAllBlocked = $0 }
                     if blocked > 0 && !jiraRows.isEmpty { ListRule() }
                     JiraSection(
-                        title: "Restantes · \(jiraStore.tasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
+                        title: "Restantes · \(jiraCardTasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
                         myName: jiraStore.myName, showsHeader: blocked > 0, rowOptions: jiraRowOptions
                     ) { state.showAllJira = $0 }
                 }
@@ -1714,10 +1771,11 @@ struct IslandView: View {
                             }
                         }
                         .frame(width: columnWidth, alignment: .topLeading)
-                        .id(Self.columnTop)
                         // Room to scroll the last card above the fade (only when the column overflows).
                         .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
                         .padding(.vertical, Self.clipBleed)
+                        // Outside the bleed: scrolled to the cards themselves, their top border was clipped.
+                        .id(Self.columnTop)
                     }
                     .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
                     // Every opening starts each column at its top (scroll 0), not where it was left last time.

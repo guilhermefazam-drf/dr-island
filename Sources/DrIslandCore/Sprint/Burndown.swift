@@ -50,10 +50,16 @@ public enum Burndown {
 
         let startDay = calendar.startOfDay(for: sprint.start ?? now)
         let endDay = calendar.startOfDay(for: sprint.end ?? now)
-        let lastDay =
-            isOverdue
-            ? max(endDay, calendar.startOfDay(for: now))
-            : min(endDay, calendar.startOfDay(for: now))
+        let today = calendar.startOfDay(for: now)
+        // A closed sprint ends when it was closed, which can be days after (or before) its planned end: the work finished
+        // in between counts, and nothing after that instant does.
+        let closedAt = sprint.state == "closed" ? sprint.completedAt.map { max($0, sprint.start ?? $0) } : nil
+        let lastDay: Date
+        if let closedAt {
+            lastDay = min(calendar.startOfDay(for: closedAt), today)
+        } else {
+            lastDay = isOverdue ? max(endDay, today) : min(endDay, today)
+        }
 
         func weight(_ issue: SprintIssue, at instant: Date) -> Double {
             unit == .tasks ? 1 : (SprintIssueState.points(of: issue, at: instant) ?? 0)
@@ -89,7 +95,8 @@ public enum Burndown {
         while day <= lastDay {
             guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             if SprintIssueState.isWorkday(day, calendar) { workdaysSoFar += 1 }
-            let instant = nextDay.addingTimeInterval(-0.001)
+            let endOfDay = nextDay.addingTimeInterval(-0.001)
+            let instant = closedAt.map { min($0, endOfDay) } ?? endOfDay
             let m = measure(at: instant)
             let ideal: Double
             if day > endDay || workdaysSoFar >= workdays {

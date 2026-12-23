@@ -21,11 +21,16 @@ final class PullRequestStore {
     private static let baselineKey = "prBaseline"
     private static let unseenKey = "prUnseen"
     private static let versionKey = "prBaselineVersion"
+    private static let baselineDateKey = "prBaselineDate"
     private static let maxUnseen = 40
 
     private let client = GitHubClient()
     /// Fingerprints of the last successful reading, kept in UserDefaults so changes made while the app was closed are noticed.
     private var baseline: [PRFingerprint]?
+    /// When `baseline` was read, to tell a PR just opened from one that only entered the list.
+    private var baselineDate: Date?
+    /// The last good reading since launch; with a failing `status`, how old what is on screen is.
+    private(set) var readAt: Date?
     private var loop: Task<Void, Never>?
     private var failures = 0
     /// True while a real fetch runs (not while the source is disabled), for the sync icon.
@@ -40,7 +45,18 @@ final class PullRequestStore {
             defaults.set(2, forKey: Self.versionKey)
         }
         baseline = defaults.data(forKey: Self.baselineKey).flatMap { try? JSONDecoder().decode([PRFingerprint].self, from: $0) }
+        baselineDate = defaults.object(forKey: Self.baselineDateKey) as? Date
         unseen = defaults.data(forKey: Self.unseenKey).flatMap { try? JSONDecoder().decode([PRChange].self, from: $0) } ?? []
+    }
+
+    /// Failed readings keep the last list on screen: how old it is.
+    var freshness: SourceFreshness {
+        let failing: Bool
+        switch status {
+        case .notInstalled, .notAuthenticated, .error: failing = true
+        case .disabled, .loading, .ok: failing = false
+        }
+        return SourceFreshness(name: "GitHub", failing: failing, readAt: readAt)
     }
 
     /// Muted PRs never light the attention dot.
@@ -97,23 +113,25 @@ final class PullRequestStore {
         isRefreshing = true
         defer { isRefreshing = false }
         do {
-            var fresh = try await client.fetch(Settings.githubOptions)
-            fresh = fresh.resolvingUnknownConflicts(using: baseline)
+            let started = Date()
+            var fresh = try await client.fetch(Settings.githubOptions).resolvingUnknownConflicts(using: baseline)
             // An empty list that was not empty before is usually the search index hiccuping: ask again before believing it.
             var retries = 0
             while fresh.looksTruncated(comparedTo: baseline), retries < 3 {
                 retries += 1
                 try? await Task.sleep(for: .seconds(2))
-                fresh = try await client.fetch(Settings.githubOptions)
+                fresh = try await client.fetch(Settings.githubOptions).resolvingUnknownConflicts(using: baseline)
             }
             // Only a successful reading is compared: a failed one must never look like "every PR was closed".
             // The bar each PR's Jira task asks for (CodeRabbit + 1 person, or + 2 with `2nd_review`), before comparing,
             // so "PR aprovado" is announced against the right bar.
             fresh = fresh.requiringApprovals(secondReviewKeys: JiraStore.secondReviewKeys)
-            register(PullRequestDiff.changes(from: baseline, to: fresh))
+            register(PullRequestDiff.changes(from: baseline, to: fresh, since: baselineDate))
             baseline = PullRequestDiff.fingerprints(of: fresh, keeping: baseline)
+            baselineDate = started
             saveBaseline()
             snapshot = fresh
+            readAt = Date()
             status = .ok
             failures = 0
             return fresh.nextRefresh(after: interval)
@@ -205,6 +223,7 @@ final class PullRequestStore {
     }
 
     private func saveBaseline() {
+        UserDefaults.standard.set(baselineDate, forKey: Self.baselineDateKey)
         if let data = try? JSONEncoder().encode(baseline) { UserDefaults.standard.set(data, forKey: Self.baselineKey) }
     }
 

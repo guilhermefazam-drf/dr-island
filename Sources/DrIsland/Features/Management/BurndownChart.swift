@@ -111,9 +111,10 @@ struct BurndownChart: View {
                     .symbol { dot(accent, ring: plot) }
             }
         }
-        .chartXScale(domain: first...lastDay)
-        .chartYScale(domain: 0...scale.top)
-        .chartPlotStyle { plot in plot.padding(.trailing, 22).padding(.top, 10) }
+        // Room for the «hoje» pill above and the forecast's label on the right. It is part of the scales: padding the plot
+        // itself moved the marks but not the axes, so every value was drawn below its label.
+        .chartXScale(domain: first...lastDay, range: .plotDimension(startPadding: 0, endPadding: 22))
+        .chartYScale(domain: 0...scale.top, range: .plotDimension(startPadding: 0, endPadding: 10))
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
                 AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: 9)).foregroundStyle(

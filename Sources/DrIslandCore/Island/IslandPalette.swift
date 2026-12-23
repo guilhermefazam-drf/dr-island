@@ -34,6 +34,9 @@ public struct IslandPalette: Equatable, Sendable {
         quietChrome ? surfaceRaised : source(block).withAlpha(0.2)
     }
 
+    /// A row's key («APP-512», «#1482»): quiet, but on a painted row the quiet grey is too faint to read.
+    public func rowKey(tinted: Bool) -> ThemeColor { tinted ? textSecondary : textTertiary }
+
     /// The colour that identifies where a block's data comes from (its tile, alert dot and pulse).
     public func source(_ block: IslandBlock) -> ThemeColor {
         if quietChrome { return textSecondary }

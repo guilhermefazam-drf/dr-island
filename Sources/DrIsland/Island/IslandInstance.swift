@@ -188,8 +188,8 @@ final class IslandInstance {
             state.editingLayout = false
             setExpanded(false, reason: "atalho")
         } else {
-            setExpanded(true, reason: "atalho")
             pinned = true
+            setExpanded(true, reason: "atalho")
         }
     }
 
@@ -222,7 +222,11 @@ final class IslandInstance {
     }
 
     func collapseIfHoverDisabled() {
-        if !Settings.expandOnHover, state.expanded, !previewing { setExpanded(false, reason: "hover-desligado") }
+        guard
+            HoverRule.closesWhenHoverIsOff(
+                expandOnHover: Settings.expandOnHover, expanded: state.expanded, previewing: previewing, pinned: pinned)
+        else { return }
+        setExpanded(false, reason: "hover-desligado")
     }
 
     /// Plays the current show/hide effect: closes first if open, then opens, holds and closes again.
@@ -307,9 +311,11 @@ final class IslandInstance {
     }
 
     func mouseMoved(at point: CGPoint) {
-        guard Settings.expandOnHover, !previewing else { return }
+        guard !previewing else { return }
         // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
+        // Also with hover off: an island opened by the shortcut must not take the clicks around it.
         panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
+        guard Settings.expandOnHover else { return }
         if state.expanded {
             if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
                 cancelCollapse()
@@ -365,12 +371,15 @@ final class IslandInstance {
         guard state.expanded != expanded else { return }
         logTransition(expanded, reason: reason)
         if !expanded {
-            pinned = false; briefingPinned = false; state.editingLayout = false; Briefing.markSeen()
+            pinned = false; briefingPinned = false; state.editingLayout = false
             noticeWork?.cancel(); state.openNotice = []
         }
         cancelCollapse()
         if expanded { peekWork?.cancel(); state.peek = [] }
         state.expanded = expanded
+        // Only now that the island counts as closed: this writes a preference, and every preference change comes straight
+        // back through `collapseIfHoverDisabled`, which would close it again, and again, until the app crashed.
+        if !expanded { Briefing.markSeen() }
         musicStore.setIslandOpen(expanded, id: ObjectIdentifier(self))
         panel?.ignoresMouseEvents = !expanded
         if !expanded {

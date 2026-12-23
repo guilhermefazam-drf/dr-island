@@ -12,7 +12,7 @@ public struct IslandMetrics: Equatable, Sendable {
     public var cardGap: Double
     public var cardRadius: Double
     public var rowHeight: Double
-    /// Rows show a second, smaller line of details (repository, type, assignee…).
+    /// Rows have a second, smaller line under the title, with the key and the details (`TwoLineRow`).
     public var rowHasMeta: Bool
     /// The title row of a list inside a card ("Os meus PRs", "Aprovações").
     public var listHeader: Double
@@ -38,7 +38,7 @@ public struct IslandMetrics: Equatable, Sendable {
 
     /// Normal («Camadas»): roomier cards and two-line rows.
     public static let regular = IslandMetrics(
-        cardPadding: 14, cardSidePadding: 14, columnGap: 24, sideMargin: 24, cardGap: 12, cardRadius: 18, rowHeight: 34, rowHasMeta: true,
+        cardPadding: 14, cardSidePadding: 14, columnGap: 24, sideMargin: 24, cardGap: 12, cardRadius: 18, rowHeight: 40, rowHasMeta: true,
         listHeader: 20, listRule: 13, cardHeader: 26, tile: 24,
         titleSize: 13, bodySize: 13, metaSize: 11.5, ringSize: 84, dockIcon: 30, sectionSpacing: 12)
 
@@ -57,7 +57,7 @@ public struct IslandMetrics: Equatable, Sendable {
         m.cardPadding = regular ? 10 : 7
         m.cardGap = regular ? 8 : 6
         m.sectionSpacing = regular ? 8 : 6
-        m.rowHeight = regular ? 30 : 20
+        m.rowHeight = regular ? 38 : 20
         m.listRule = regular ? 9 : 7
         m.cardSidePadding = regular ? 10 : 8
         m.columnGap = regular ? 10 : 8

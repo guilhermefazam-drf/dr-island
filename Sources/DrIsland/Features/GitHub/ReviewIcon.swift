@@ -7,15 +7,17 @@ struct ReviewIcon: View {
     @Environment(\.islandPalette) private var palette
 
     var body: some View {
-        // My own approval on a review request is not the PR's: it is only "approved" once the approval bar is met.
-        if pr.role == .reviewRequested, pr.review == .approved, pr.teamReview != .approved {
-            Image(systemName: "checkmark.circle").foregroundStyle(Color(palette.neutral)).islandTip("Aprovaste; faltam aprovações")
+        if let text = pr.reviewText { icon.islandTip(text) }
+    }
+
+    @ViewBuilder private var icon: some View {
+        if pr.isOnlyApprovedByUser {
+            Image(systemName: "checkmark.circle").foregroundStyle(Color(palette.neutral))
         } else {
             switch pr.review {
-            case .approved: Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(palette.green)).islandTip("Aprovado")
-            case .changesRequested:
-                Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(Color(palette.amber)).islandTip("Alterações pedidas")
-            case .reviewRequired: Image(systemName: "eye").foregroundStyle(Color(palette.neutral)).islandTip("Aguarda review")
+            case .approved: Image(systemName: "checkmark.seal.fill").foregroundStyle(Color(palette.green))
+            case .changesRequested: Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(Color(palette.amber))
+            case .reviewRequired: Image(systemName: "eye").foregroundStyle(Color(palette.neutral))
             case .none: EmptyView()
             }
         }

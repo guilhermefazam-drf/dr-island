@@ -57,6 +57,15 @@ final class UsageStore {
     private var loop: Task<Void, Never>?
     private var failures = 0
     private var fetchedAt: Date?
+    /// How old the shown numbers are when the readings fail; an estimate is current and says it is one on the card.
+    var freshness: SourceFreshness {
+        let failing: Bool
+        switch status {
+        case .noCredentials, .unauthorized, .offline, .rateLimited: failing = !isEstimate
+        case .loading, .ok: failing = false
+        }
+        return SourceFreshness(name: "Claude", failing: failing, readAt: fetchedAt)
+    }
     private var lastAttempt: Date?
     /// After a 429, even a manual refresh must wait: the endpoint stays limited for a while.
     private var blockedUntil: Date? { didSet { retryAt = blockedUntil } }

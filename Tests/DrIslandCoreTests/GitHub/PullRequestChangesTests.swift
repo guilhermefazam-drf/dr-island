@@ -14,11 +14,12 @@ import Testing
     }
 
     private func pr(
-        _ n: Int, role: PullRequest.Role = .authored, ci: CIState = .pending, review: ReviewState = .none, conflicts: Bool = false
+        _ n: Int, role: PullRequest.Role = .authored, ci: CIState = .pending, review: ReviewState = .none, conflicts: Bool = false,
+        createdAt: Date? = nil
     ) -> PullRequest {
         PullRequest(
             number: n, title: "PR \(n)", url: URL(string: "https://github.com/o/r/pull/\(n)")!, repository: "o/r",
-            isDraft: false, ci: ci, review: review, hasConflicts: conflicts, role: role)
+            isDraft: false, ci: ci, review: review, hasConflicts: conflicts, role: role, createdAt: createdAt)
     }
     private func snap(authored: [PullRequest] = [], review: [PullRequest] = []) -> PullRequestSnapshot {
         PullRequestSnapshot(authored: authored, reviewRequested: review)
@@ -213,11 +214,64 @@ import Testing
         #expect(PullRequestDiff.changes(from: PullRequestDiff.fingerprints(of: s), to: s).isEmpty)
     }
 
-    @Test func newReviewRequestIsReportedButNewOwnPRIsNot() {
+    private let lastReading = Date(timeIntervalSince1970: 1_800_000_000)
+    private var justOpened: Date { lastReading.addingTimeInterval(60) }
+
+    @Test func newReviewRequestAndNewOwnPRAreReported() {
         let old = PullRequestDiff.fingerprints(of: snap())
-        let changes = PullRequestDiff.changes(from: old, to: snap(authored: [pr(1)], review: [pr(2, role: .reviewRequested)]))
-        #expect(kinds(changes) == [.reviewRequested])
-        #expect(changes.first?.ref == "#2")
+        let changes = PullRequestDiff.changes(
+            from: old, to: snap(authored: [pr(1, ci: .none, createdAt: justOpened)], review: [pr(2, role: .reviewRequested)]),
+            since: lastReading)
+        #expect(kinds(changes) == [.prOpened, .reviewRequested])
+        #expect(changes.map(\.ref) == ["#1", "#2"])
+        #expect(changes.first?.message == "GIT - PR aberto: #1")
+    }
+
+    @Test func newOwnPRAlsoReportsWhereItsCIAndConflictsStand() {
+        let old = PullRequestDiff.fingerprints(of: snap())
+        func opened(_ pr: PullRequest) -> [PRChange.Kind] {
+            kinds(PullRequestDiff.changes(from: old, to: snap(authored: [pr]), since: lastReading))
+        }
+        #expect(opened(pr(1, ci: .pending, createdAt: justOpened)) == [.prOpened, .ciStarted])
+        #expect(opened(pr(1, ci: .failing, createdAt: justOpened)) == [.prOpened, .ciFailed])
+        #expect(opened(pr(1, ci: .passing, createdAt: justOpened)) == [.prOpened])
+        #expect(opened(pr(1, ci: .none, conflicts: true, createdAt: justOpened)) == [.prOpened, .conflicts])
+    }
+
+    @Test func anOlderOwnPREnteringTheListIsNotAnnouncedAsOpened() {
+        let old = PullRequestDiff.fingerprints(of: snap())
+        func entered(_ created: Date?, since: Date?) -> [PRChange.Kind] {
+            let now = snap(authored: [pr(1, ci: .failing, conflicts: true, createdAt: created)])
+            return kinds(PullRequestDiff.changes(from: old, to: now, since: since))
+        }
+        // Another filter or account, or a PR that was past the read limit: opened long before the last reading.
+        #expect(entered(lastReading.addingTimeInterval(-86_400), since: lastReading).isEmpty)
+        // GitHub's search lists a new PR some minutes late, when a reading without it was already made.
+        #expect(entered(lastReading.addingTimeInterval(-5 * 60), since: lastReading) == [.prOpened, .ciFailed, .conflicts])
+        // Unknown dates (the first reading after an update) stay quiet.
+        #expect(entered(nil, since: lastReading).isEmpty)
+        #expect(entered(justOpened, since: nil).isEmpty)
+    }
+
+    @Test func aPushReportsCIAgainEvenWhenItsStateDidNotChange() {
+        func mine(_ commit: String?, _ ci: CIState) -> PullRequestSnapshot {
+            snap(authored: [
+                PullRequest(
+                    number: 1, title: "PR 1", url: URL(string: "https://github.com/o/r/pull/1")!, repository: "o/r", isDraft: false,
+                    ci: ci, review: .none, hasConflicts: false, role: .authored, headCommit: commit)
+            ])
+        }
+        func after(_ ci: CIState, to next: PullRequestSnapshot) -> [PRChange.Kind] {
+            kinds(PullRequestDiff.changes(from: PullRequestDiff.fingerprints(of: mine("a", ci)), to: next))
+        }
+        // The new commit's CI started and finished between two readings.
+        #expect(after(.passing, to: mine("b", .passing)) == [.ciPassed])
+        #expect(after(.failing, to: mine("b", .failing)) == [.ciFailed])
+        #expect(after(.pending, to: mine("b", .pending)) == [.ciStarted])
+        #expect(after(.passing, to: mine("b", .none)).isEmpty)
+        // Same or unknown commit: only a change of state counts.
+        #expect(after(.passing, to: mine("a", .passing)).isEmpty)
+        #expect(after(.passing, to: mine(nil, .passing)).isEmpty)
     }
 
     @Test func ciReviewAndConflictTransitionsOnOwnPRs() {

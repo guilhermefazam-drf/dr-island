@@ -57,6 +57,8 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         case codeRabbit
         /// New commits on a PR the user already reviewed (approved or rejected).
         case newCommits
+        /// A PR of the user's that was not in the previous reading.
+        case prOpened
         /// Jira tasks, same channels (see `JiraDiff`).
         case jiraNew, jiraStatus, jiraComment, jiraApprovers
         /// A new Claude session started. Only ever shown in the mini island: never logged, never counted as unseen.
@@ -101,7 +103,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         switch kind {
         case .ciFailed, .offline, .codeRabbit: return .critical
         case .changesRequested, .conflicts: return .warning
-        case .reviewRequested, .ciStarted: return .info
+        case .reviewRequested, .ciStarted, .prOpened: return .info
         case .approved, .reviewApproved, .ciPassed: return .success
         case .left: return .neutral
         case .merged, .claudeSession, .online: return .success
@@ -115,6 +117,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         switch kind {
         case .reviewRequested: return "novo review"
         case .ciStarted: return "CI a correr"
+        case .prOpened: return "novo PR"
         case .ciFailed: return "CI falhou"
         case .ciPassed: return "CI passou"
         case .approved: return "aprovado"
@@ -145,6 +148,7 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
         switch kind {
         case .reviewRequested: return "Review pedido: \(ref)"
         case .ciStarted: return "CI a correr: \(ref)"
+        case .prOpened: return "PR aberto: \(ref)"
         case .ciFailed: return "CI falhou: \(ref)"
         case .ciPassed: return "CI passou: \(ref)"
         case .approved: return "PR aprovado: \(ref)"
@@ -172,6 +176,9 @@ public struct PRChange: Codable, Equatable, Identifiable, Sendable {
 }
 
 public enum PullRequestDiff {
+    /// GitHub's search can list a PR some minutes after it was opened, when a reading without it was already made.
+    private static let searchIndexDelay: TimeInterval = 10 * 60
+
     /// The new baseline. With `previous`, a PR still listed keeps everyone it was already announced as approved by,
     /// so an approval that is dismissed (a new push) or missing from one reading and then comes back is not announced again.
     public static func fingerprints(of snapshot: PullRequestSnapshot, keeping previous: [PRFingerprint]? = nil) -> [PRFingerprint] {
@@ -187,10 +194,13 @@ public enum PullRequestDiff {
 
     /// Changes between the cached fingerprints and a new, successful reading.
     /// `old == nil` means there is no cache yet: that reading is only the baseline and reports nothing.
-    /// Every PR reports other people's new comments. The user's own PRs report CI, review, approvals (people and
+    /// Every PR reports other people's new comments. The user's own PRs report being opened, CI (again after each push), review, approvals (people and
     /// CodeRabbit), CodeRabbit's comments or request for changes, and conflicts. Review requests report arrival, being
     /// asked again, new commits after the user's verdict and the team approving them.
-    public static func changes(from old: [PRFingerprint]?, to snapshot: PullRequestSnapshot) -> [PRChange] {
+    /// `lastReading` is when `old` was read; without it no PR is announced as just opened.
+    public static func changes(
+        from old: [PRFingerprint]?, to snapshot: PullRequestSnapshot, since lastReading: Date? = nil
+    ) -> [PRChange] {
         guard let old else { return [] }
         let previous = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var result: [PRChange] = []
@@ -206,6 +216,17 @@ public enum PullRequestDiff {
             guard let before = previous[pr.id] else {
                 if pr.role == .reviewRequested, pr.reviewPending { change(.reviewRequested) }
                 if pr.role == .mentioned { change(.mentioned) }
+                // Just opened: CI is often already running by the first reading that lists it, so say where it stands.
+                // One opened before the last reading only entered the list (another filter or account, or it was past the
+                // read limit), so it is quiet.
+                if pr.role == .authored, let lastReading, let created = pr.createdAt,
+                    created > lastReading.addingTimeInterval(-searchIndexDelay)
+                {
+                    change(.prOpened)
+                    if pr.ci == .pending { change(.ciStarted) }
+                    if pr.ci == .failing { change(.ciFailed) }
+                    if pr.hasConflicts { change(.conflicts) }
+                }
                 continue
             }
             // Only other people's comments count: the user's own never raise the alert.
@@ -230,9 +251,11 @@ public enum PullRequestDiff {
                 if pr.role == .reviewRequested, pr.reviewPending { change(.reviewRequested) }
                 continue
             }
-            if pr.ci == .pending, before.ci != .pending { change(.ciStarted) }
-            if pr.ci == .failing, before.ci != .failing { change(.ciFailed) }
-            if pr.ci == .passing, before.ci != .passing { change(.ciPassed) }
+            // A push starts CI over, which can finish between two readings and leave the state as it was.
+            let pushed = pr.headCommit.flatMap { now in before.headCommit.map { $0 != now } } ?? false
+            if pr.ci == .pending, pushed || before.ci != .pending { change(.ciStarted) }
+            if pr.ci == .failing, pushed || before.ci != .failing { change(.ciFailed) }
+            if pr.ci == .passing, pushed || before.ci != .passing { change(.ciPassed) }
 
             let tally = pr.approvalTally
             let rabbitRejected = tally?.codeRabbitRejected == true && before.codeRabbitRejected == false

@@ -169,6 +169,28 @@ import Testing
         #expect(snap.reviewRequested.map(\.number) == [5])
     }
 
+    @Test func aMergedPRStillInTheOpenSearchCountsAsMerged() throws {
+        func node(_ number: Int, _ state: String) -> String {
+            #"{"number":\#(number),"title":"t","url":"https://github.com/a/b/pull/\#(number)","state":"\#(state)","repository":{"nameWithOwner":"a/b"}}"#
+        }
+        let json = #"{"data":{"authored":{"nodes":[\#(node(1, "MERGED")),\#(node(2, "CLOSED"))]},"merged":{"nodes":[]}}}"#
+        let snapshot = try GitHubParser.parse(Data(json.utf8))
+        #expect(snapshot.authored.isEmpty)
+        #expect(snapshot.mergedIDs == ["https://github.com/a/b/pull/1"])
+    }
+
+    @Test func readsWhenItWasOpened() throws {
+        let node =
+            #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","createdAt":"2026-12-01T10:00:00Z","repository":{"nameWithOwner":"a/b"}}"#
+        let snapshot = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(node)]}}}"#.utf8))
+        #expect(snapshot.authored.first?.createdAt == ISO8601DateFormatter().date(from: "2026-12-01T10:00:00Z"))
+        #expect(GitHubClient.fragment.contains("createdAt"))
+        // Settling the conflicts copies each PR: the date must survive it.
+        #expect(snapshot.resolvingUnknownConflicts(using: []).authored.first?.createdAt != nil)
+        let was = PullRequestDiff.fingerprints(of: snapshot)
+        #expect(snapshot.resolvingUnknownConflicts(using: was).authored.first?.createdAt != nil)
+    }
+
     @Test func missingReviewAliasIsEmpty() throws {
         let snap = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[]}}}"#.utf8))
         #expect(snap.authored.isEmpty && snap.reviewRequested.isEmpty && snap.attention == .none)

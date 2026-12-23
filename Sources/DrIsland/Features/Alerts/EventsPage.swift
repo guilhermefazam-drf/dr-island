@@ -26,7 +26,7 @@ struct EventsPage: View {
                 Text("Pull requests")
             } footer: {
                 Text(
-                    "Avisam sempre: review pedido (também quando é pedido de novo), CI falhou ou passou, aprovações (de pessoas e do CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos e, nos PRs que já reviste, novos commits e a aprovação da equipa."
+                    "Avisam sempre: PR teu aberto, review pedido (também quando é pedido de novo), CI falhou ou passou, aprovações (de pessoas e do CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos e, nos PRs que já reviste, novos commits e a aprovação da equipa."
                 )
             }
             Section {

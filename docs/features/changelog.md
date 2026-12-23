@@ -4,6 +4,23 @@
 
 ## Por lançar
 
+- Corrigido: um PR teu acabado de abrir não avisava nada. Agora avisa «PR aberto» e, se for o caso, «CI a correr», «CI falhou» ou «Conflitos».
+- Corrigido: depois de um push, um CI que começava e acabava entre duas leituras não avisava.
+- Corrigido: com «Abrir ao passar o rato» desligado, fechar a ilha pelo atalho rebentava a app, e uma ilha aberta pelo atalho fechava-se sozinha a cada leitura. Os cliques à volta dela voltam a chegar às outras apps.
+- Corrigido: as sprints fechadas contavam só o trabalho feito até ao fim planeado; agora contam até ao momento em que foram fechadas. Muda a Velocity, a média e o «cumpre N% do plano».
+- Corrigido: os valores do burndown apareciam abaixo do eixo.
+- Com o GitHub, o Jira ou o Claude a falhar, o cabeçalho deixa de dizer «ao vivo» e diz há quanto tempo foi a última leitura («GitHub há 40 min»); os cards de PRs e do Jira dizem também porquê.
+- Corrigido: «Review pedido» podia repetir-se quando a pesquisa do GitHub vinha vazia, e «PR merged» perder-se quando o PR ainda aparecia na lista de abertos.
+- Corrigido: o histórico de avisos ignorava um segundo aviso do mesmo tipo no mesmo PR ou task (outro estado, outra pessoa a aprovar, outro comentário).
+- Corrigido: o primeiro card de cada coluna aparecia com o topo cortado, e o anel do Claude saía do seu espaço e tocava no título.
+- Corrigido: a percentagem da semana do Claude tinha cores diferentes em Camadas e em Bento; agora as duas seguem o ritmo semanal.
+- O «ao vivo» fica só no cabeçalho; o card do Claude só mostra o estado quando há algo a dizer.
+- As linhas de PRs e tasks passam a ter duas alturas em Normal: o título em cima, com a largura toda, e por baixo a chave, os pontos, o PR e o estado. Deixam de aparecer títulos como «Simulador de…». Compacto continua com uma só linha.
+- O card Jira deixa de repetir as tasks que já estão no card Sprint: com o Sprint visível, mostra só as que estão fora da sprint e, se não houver nenhuma, não aparece.
+- Corrigido: com o card Sprint escondido em «Editar», as aprovações da sprint não apareciam em lado nenhum; agora ficam no card Jira.
+- Mini ilha mais larga (420 pt), para caber mais do título do aviso.
+- Acessibilidade: chaves, números de PR e eixos com mais contraste; pontinhos das páginas, atalhos e setas da sprint mais fáceis de acertar; o VoiceOver lê as linhas de PRs e tasks por inteiro, os números do Bento e o texto dos avisos.
+
 ## v1.1.3 (22/dez/2026)
 
 Junta as versões 1.1.0, 1.1.1 e 1.1.2, que foram retiradas.

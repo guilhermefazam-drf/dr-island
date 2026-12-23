@@ -40,7 +40,7 @@ struct EntryRow: View {
                 NSWorkspace.shared.open(url)
             } label: {
                 content
-            }.buttonStyle(.plain).pointingHandCursor().islandTip("Abrir")
+            }.buttonStyle(.plain).pointingHandCursor().islandTip("Abrir", reads: .hint)
         } else {
             content
         }

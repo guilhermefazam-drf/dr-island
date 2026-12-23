@@ -122,7 +122,7 @@ As tasks vêm do JQL configurado (por omissão, as que estão atribuídas a ti e
 Com o Jira ligado e **Sprint** ativa nas definições, aparece um bloco separado **Sprint atual** para cada stream escolhido. Mostra as tasks da sprint e o tempo restante; passa o rato sobre o indicador para ver as datas e o progresso. A app descobre sozinha o campo Sprint da tua instância. Uma sprint continua a ser considerada ativa até ser fechada no Jira, mesmo depois da data planeada.
 
 - O bloco **Sprint atual** tem um fundo azul com contorno fino, para se distinguir dos outros cards.
-- Em **Definições → Jira → Sprint** (ou **Conteúdo**) podes ligar ou desligar o bloco e escolher os streams. As listas normais de Jira e Git continuam disponíveis; o que está planeado para sprints futuras ou sem sprint aparece no card **Backlog**.
+- Em **Definições → Jira → Sprint** (ou **Conteúdo**) podes ligar ou desligar o bloco e escolher os streams. Com ele desligado, as tasks da sprint voltam ao card Jira; o que está planeado para sprints futuras ou sem sprint aparece no card **Backlog**.
 
 ### Permissões do macOS
 
@@ -145,7 +145,7 @@ Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **D
 
 - **Claude** — uso da sessão e da semana, e histórico. A linha «Semana» marca «redefinida» ou «promoção» quando for o caso; a dica mostra a semana por produto e os créditos de uso.
 - **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Um PR onde te pediram review fica em A rever até o aprovares, mesmo que já o tenhas comentado. Menu de contexto para abrir, copiar o link ou silenciar um PR.
-- **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo.
+- **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Com o card da sprint visível, mostra só as que estão fora da sprint (e não aparece se não houver nenhuma).
 - **Música** — Spotify, Música e o que toca no browser.
 - **Foco** — temporizador Pomodoro (também na barra de menu).
 - **Gráfico de eventos do dia** (desligado por omissão; liga em Definições → Conteúdo) e **Resumo do dia**.
@@ -156,7 +156,7 @@ Exemplos de uso no dia a dia:
 
 - **Antes de pedir review:** o PR mostra o estado do CI (✓, a correr ou falhou), conflitos e alterações pedidas. Clica numa linha para abrir no browser; botão direito para copiar o link ou silenciar o PR.
 - **A meio da tarde:** o anel do Claude diz quanto da sessão de 5 h já gastaste e quando reinicia; a barra da semana tem um marcador do ritmo de utilização esperado até hoje.
-- **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint e no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
+- **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint ou, se forem de fora da sprint, no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
 No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Atalhos), com pasta opcional para abrir um projeto diretamente no editor.

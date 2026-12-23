@@ -29,7 +29,7 @@ struct BriefingBlock: View {
             CardHeader(title: DayBriefing.sinceLabel(since, now: Date()), icon: "sunrise", source: .briefing) {
                 Button(action: dismiss) { Text("ok").fontWeight(.semibold).foregroundStyle(Color(palette.info)) }
                     .buttonStyle(.plain).pointingHandCursor()
-                    .islandTip("Marcar como visto")
+                    .islandTip("Marcar como visto", reads: .hint)
             }
             Text(
                 entries.isEmpty

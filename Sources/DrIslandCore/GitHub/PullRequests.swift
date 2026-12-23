@@ -47,6 +47,8 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     public let approvers: [String]?
     /// The latest commit's id (nil when unknown): a new one on a PR the user already reviewed raises "novos commits".
     public let headCommit: String?
+    /// When it was opened (nil when unknown), to tell a PR just opened from one that only entered the list.
+    public let createdAt: Date?
 
     public init(
         number: Int, title: String, url: URL, repository: String, isDraft: Bool,
@@ -54,8 +56,9 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
         reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil,
         unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
         approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans,
-        headCommit: String? = nil
+        headCommit: String? = nil, createdAt: Date? = nil
     ) {
+        self.createdAt = createdAt
         self.approvers = approvers
         self.headCommit = headCommit
         self.approvalTally = approvalTally
@@ -137,7 +140,7 @@ public struct PullRequestSnapshot: Equatable, Sendable {
                     reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine,
                     ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
                     approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals,
-                    headCommit: pr.headCommit)
+                    headCommit: pr.headCommit, createdAt: pr.createdAt)
             }
         }
         var copy = self
@@ -159,8 +162,11 @@ public struct PullRequestSnapshot: Equatable, Sendable {
     /// dozen calls). A list that was not empty last time and is empty now is more likely that than every PR closing at once.
     public func looksTruncated(comparedTo old: [PRFingerprint]?) -> Bool {
         guard let old else { return false }
+        // `reviewRequested` joins two searches: the PRs waiting for the user and those they already reviewed. The first is
+        // looked at alone, or the second would hide that it came back empty.
         return (authored.isEmpty && old.contains { $0.role == .authored })
             || (reviewRequested.isEmpty && old.contains { $0.role == .reviewRequested })
+            || (!reviewRequested.contains { $0.reviewPending } && old.contains { $0.role == .reviewRequested && $0.reviewPending == true })
     }
 }
 
@@ -185,14 +191,16 @@ public enum GitHubParser {
         return PullRequestSnapshot(
             authored: authored, reviewRequested: review,
             mentions: pullRequests(in: payload["mentions"], role: .mentioned, viewer: me).filter { !known.contains($0.id) },
-            mergedIDs: Set(merged),
-            unlistedOpenIDs: openIDs(in: payload["reviewed"]).subtracting(known)
+            mergedIDs: Set(merged).union(ids(in: payload["authored"], state: "MERGED")),
+            unlistedOpenIDs: ids(in: payload["reviewed"], state: "OPEN").subtracting(known)
         )
     }
 
-    private static func openIDs(in search: Any?) -> Set<String> {
+    /// The PRs of a search in one state. The user's own search can still list a PR merged moments ago, before the
+    /// merged search does, so its `MERGED` ones are what tells "merged" from "closed" then.
+    private static func ids(in search: Any?, state: String) -> Set<String> {
         let nodes = (search as? [String: Any])?["nodes"] as? [[String: Any]] ?? []
-        return Set(nodes.compactMap { $0["state"] as? String == "OPEN" ? $0["url"] as? String : nil })
+        return Set(nodes.compactMap { $0["state"] as? String == state ? $0["url"] as? String : nil })
     }
 
     private static func pullRequests(
@@ -235,7 +243,8 @@ public enum GitHubParser {
                 approvers: approvers(in: node, excluding: viewer),
                 approvalTally: approvalTally(node),
                 ownReview: own,
-                headCommit: commit?["oid"] as? String
+                headCommit: commit?["oid"] as? String,
+                createdAt: (node["createdAt"] as? String).flatMap(SprintParser.parseDate)
             )
         }
     }
