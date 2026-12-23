@@ -30,6 +30,7 @@ Junta as versões 1.1.0, 1.1.1 e 1.1.2, que foram retiradas.
 - Registo de erros com menos ruído.
 
 ### Corrigido
+- Pico de memória no arranque: a leitura dos transcripts do Claude deixa de o fazer subir para mais de 400 MB.
 - O botão «resumo» aparecia quase sempre vazio; agora mostra o dia de hoje.
 - As colunas cortavam o fundo do último card; agora crescem com o conteúdo.
 
