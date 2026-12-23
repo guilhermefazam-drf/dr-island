@@ -4,6 +4,11 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.2.1] — 2026-12-23
+
+### Alterado
+- A mini ilha volta à largura anterior (320 pt); a da 1.2.0 ficava grande demais.
+
 ## [1.2.0] — 2026-12-23
 
 ### Adicionado

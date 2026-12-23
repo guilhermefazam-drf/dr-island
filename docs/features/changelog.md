@@ -4,6 +4,10 @@
 
 ## Por lançar
 
+## v1.2.1 (23/dez/2026)
+
+- A mini ilha volta aos 320 pt de largura: com 420 ficava grande demais. O aviso dentro da ilha aberta mantém os 420.
+
 ## v1.2.0 (23/dez/2026)
 
 - Corrigido: um PR teu acabado de abrir não avisava nada. Agora avisa «PR aberto» e, se for o caso, «CI a correr», «CI falhou» ou «Conflitos».
