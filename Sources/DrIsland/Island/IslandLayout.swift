@@ -8,8 +8,10 @@ enum IslandLayout {
     static let maxPullRequestRows = 4
     static let maxJiraRows = 4
     static let maxPeekRows = 4
-    /// The mini island and the notice inside the open one: room for a source, a number, most titles and the tag.
-    static let peekWidth: CGFloat = 420
+    /// The mini island: small enough not to cover the menu bar around the notch.
+    static let peekWidth: CGFloat = 320
+    /// The notice inside the open island, which has room for most titles.
+    static let noticeWidth: CGFloat = 420
     static let peekRowHeight: CGFloat = 22
     /// The launch splash row: the Doutor Finanças logo, taller than an alert row.
     static let splashRowHeight: CGFloat = 40

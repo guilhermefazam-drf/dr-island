@@ -1074,7 +1074,7 @@ struct IslandView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(width: min(IslandLayout.peekWidth, layoutWidth - 2 * sidePadding))
+            .frame(width: min(IslandLayout.noticeWidth, layoutWidth - 2 * sidePadding))
             .background {
                 // Opaque: the theme's raised surface is translucent and the cards under it would show through.
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
