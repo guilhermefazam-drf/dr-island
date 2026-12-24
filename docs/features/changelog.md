@@ -4,6 +4,10 @@
 
 ## Por lançar
 
+- Corrigido: o ponto que pulsa no burndown redesenhava o gráfico sem parar (33–37 % de CPU com a ilha aberta), também fora do ecrã, depois de voltar da «Gestão» à vista geral. Agora pulsa três vezes e para, e a página que não se vê fica em pausa (medido na build de release: 0 % nas duas páginas).
+- A primeira leitura dos transcripts do Claude em cada arranque procura os campos nos bytes, sem converter cada linha em texto: ~1 GB (210 ficheiros) passou de ~5,9 s para ~0,8 s de CPU, com os mesmos registos.
+- As alturas da ilha contam os números do Bento sem construir cada mosaico, e uma task só decide uma vez se está bloqueada: 8 ciclos de abrir e fechar passaram de 3,06 s para 2,69 s de CPU (modo demo).
+
 ## v1.3.0 (24/dez/2026)
 
 - Enquanto toca música, a ilha fechada cresce para a esquerda com uma onda animada e um botão de pausa. Liga-se e desliga-se em Definições → Cards → «Música com a ilha fechada».

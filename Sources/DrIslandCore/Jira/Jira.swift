@@ -34,12 +34,8 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
     /// The board's LexoRank (the order the team drags issues into on the board); nil when the site's Rank field was not read.
     public let rank: String?
     /// Stuck and not done: flagged in Jira, or in a status named like "Blocked", "Bloqueado" or "Impedido".
-    public var isBlocked: Bool {
-        guard category != .done else { return false }
-        if isFlagged { return true }
-        let name = status.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
-        return ["block", "bloque", "imped"].contains { name.contains($0) }
-    }
+    /// Worked out once, when the task is read: the island asks for it many times per frame while it opens.
+    public let isBlocked: Bool
     /// The team marks sprint goals with the label `Sprint_Goal` (any case, `-`/`_`/space tolerated).
     public var isSprintGoal: Bool {
         labels.contains { $0.lowercased().filter { $0.isLetter } == "sprintgoal" }
@@ -65,6 +61,14 @@ public struct JiraTask: Equatable, Identifiable, Sendable {
         self.labels = labels
         self.key = key; self.summary = summary; self.status = status
         self.category = category; self.priority = priority; self.url = url
+        isBlocked = Self.isBlocked(status: status, category: category, isFlagged: isFlagged)
+    }
+
+    private static func isBlocked(status: String, category: Category, isFlagged: Bool) -> Bool {
+        guard category != .done else { return false }
+        if isFlagged { return true }
+        let name = status.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased()
+        return ["block", "bloque", "imped"].contains { name.contains($0) }
     }
 }
 

@@ -43,7 +43,7 @@
 - Cache local em UserDefaults (só números); janela já reiniciada → 0.
 
 **Estimativa local** (fallback, ligada por defeito)
-- Usada quando a API está limitada ou offline. Estima a % a partir dos transcripts do Claude Code (`~/.claude/projects/**/*.jsonl`, só leitura, últimos 14 dias, cache por ficheiro path+mtime+size). Um transcript que só cresceu (o Claude Code acrescenta linhas) é lido a partir de onde a leitura anterior parou, só até à última linha completa; um mais curto do que antes é lido de novo por inteiro.
+- Usada quando a API está limitada ou offline. Estima a % a partir dos transcripts do Claude Code (`~/.claude/projects/**/*.jsonl`, só leitura, últimos 14 dias, cache por ficheiro path+mtime+size). Um transcript que só cresceu (o Claude Code acrescenta linhas) é lido a partir de onde a leitura anterior parou, só até à última linha completa; um mais curto do que antes é lido de novo por inteiro. `LogLineParser` procura nos bytes e salta de `"usage":{` em `"usage":{`: as linhas sem uso nem chegam a ser separadas.
 - Tokens contados = input + output + cache_creation (cache reads fora).
 - Deduplicação por `message.id|requestId`.
 - Blocos de 5h começam à hora certa da 1ª mensagem; novo bloco se passa o fim ou há >5h sem atividade.

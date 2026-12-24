@@ -60,6 +60,33 @@ import Testing
         #expect(entries.map(\.key) == ["msg_1|r1"])
     }
 
+    /// The parser jumps from one usage marker to the next, so what lies between them must neither hide nor add an entry.
+    @Test func fileParsingSkipsEverythingBetweenUsageLines() {
+        func line(_ id: String, text: String = "olá, «sessão» 🎄") -> String {
+            #"{"timestamp":"2026-10-17T10:00:00Z","requestId":"r","message":{"model":"m","id":"msg_\#(id)","content":"\#(text)","usage":{"input_tokens":1,"output_tokens":2}}}"#
+        }
+        let user = #"{"type":"user","timestamp":"2026-10-17T10:00:00Z","message":"sem uso"}"#
+        let broken = #"{"timestamp":"2026-10-17T10:00:00Z","message":{"id":"msg_X","usage":{"input_tokens":1"#
+        let noTimestamp = #"{"message":{"id":"msg_Y","usage":{"input_tokens":1,"output_tokens":2}}}"#
+        // The broken line's object must not be closed with braces from the line after it; the last line has no newline.
+        let text = [user, line("A"), "", user, user, broken, line("B"), noTimestamp, line("C", text: ""), user, line("D")]
+            .joined(separator: "\n")
+        let entries = LogLineParser.parse(file: Data(text.utf8), since: Date(timeIntervalSince1970: 0))
+        #expect(entries.map(\.key) == ["msg_A|r", "msg_B|r", "msg_C|r", "msg_D|r"])
+        #expect(entries.allSatisfy { $0.tokens == 3 && $0.model == "m" })
+    }
+
+    @Test func fileParsingTakesEmptyDataAndSlices() {
+        let since = Date(timeIntervalSince1970: 0)
+        #expect(LogLineParser.parse(file: Data(), since: since).isEmpty)
+        #expect(LogLineParser.parse(file: Data("\n\n".utf8), since: since).isEmpty)
+        let line = #"{"timestamp":"2026-10-17T10:00:00Z","requestId":"r","message":{"id":"msg_A","usage":{"output_tokens":2}}}"#
+        // A slice keeps its parent's indices: offsets must be relative to it.
+        let slice = Data(("lixo\n" + line + "\n").utf8).dropFirst(5)
+        #expect(LogLineParser.parse(file: slice, since: since).map(\.key) == ["msg_A|r"])
+        #expect(LogLineParser.parse(line: slice.dropLast())?.key == "msg_A|r")
+    }
+
     @Test func blocksDedupeAndSplitBy5Hours() {
         let e = { (iso: String, tokens: Int, key: String) in LogEntry(timestamp: self.date(iso), tokens: tokens, key: key) }
         let blocks = LocalUsageEstimator.blocks(from: [

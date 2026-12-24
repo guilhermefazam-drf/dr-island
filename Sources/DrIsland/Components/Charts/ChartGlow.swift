@@ -28,8 +28,8 @@ extension ChartContent {
     }
 }
 
-/// The current value's dot: solid, ringed in the plot's colour, glowing, with a halo that breathes out (still when the
-/// system asks for reduced motion).
+/// The current value's dot: solid, ringed in the plot's colour, glowing, with a halo that breathes out a few times when
+/// the chart shows (still when the system asks for reduced motion).
 struct PulseDot: View {
     let color: Color
     let ring: Color
@@ -40,7 +40,7 @@ struct PulseDot: View {
 
     var body: some View {
         ZStack {
-            // The halo only exists while the island shows it: a repeating animation keeps redrawing even when faded out.
+            // The breathing halo only exists while the island shows it: the animation keeps redrawing even when faded out.
             if reduceMotion || contentHidden {
                 Circle().fill(color.opacity(0.4)).frame(width: size * 2.6, height: size * 2.6).scaleEffect(0.45).opacity(0.9)
             } else {
@@ -53,18 +53,22 @@ struct PulseDot: View {
         .frame(width: size * 2.6, height: size * 2.6)
     }
 
-    /// The expanding, fading halo; starts breathing as it appears.
+    /// The expanding, fading halo; starts breathing as it appears and then rests, faded out. Each frame redraws the whole
+    /// chart it sits in (a third of a core), so it must not loop for as long as the page is open.
     private struct Breath: View {
         let color: Color
         let size: CGFloat
         @State private var breathing = false
+        private static let breaths = 3
 
         var body: some View {
             Circle().fill(color.opacity(0.4))
                 .frame(width: size, height: size)
                 .scaleEffect(breathing ? 1 : 0.45)
                 .opacity(breathing ? 0 : 0.9)
-                .onAppear { withAnimation(.easeOut(duration: 1.8).repeatForever(autoreverses: false)) { breathing = true } }
+                .onAppear {
+                    withAnimation(.easeOut(duration: 1.8).repeatCount(Self.breaths, autoreverses: false)) { breathing = true }
+                }
         }
     }
 }

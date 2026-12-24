@@ -18,8 +18,8 @@ extension EnvironmentValues {
         set { self[IslandMetricsKey.self] = newValue }
     }
 
-    /// The expanded content is not showing (the island is closed): it stays in the view tree, faded out, so clocks,
-    /// progress bars and looping animations in it pause instead of redrawing something nobody sees.
+    /// The content is not showing (the island is closed, or turned to its other page): it stays in the view tree, so
+    /// clocks, progress bars and looping animations in it pause instead of redrawing something nobody sees.
     var islandContentHidden: Bool {
         get { self[IslandContentHiddenKey.self] }
         set { self[IslandContentHiddenKey.self] = newValue }

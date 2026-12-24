@@ -20,40 +20,56 @@ public struct LogEntry: Equatable, Sendable {
 }
 
 public enum LogLineParser {
-    private static let usageMarker = Data(#""usage":{"#.utf8)
+    private static let usageMarker: StaticString = "\"usage\":{"
+    private static let newline: UInt8 = 0x0A
 
-    /// Cheap pre-filter + targeted extraction: transcripts are huge, so full-line JSON parsing is avoided.
+    /// Targeted extraction over the raw bytes: transcripts are huge, so neither full-line JSON parsing nor turning each
+    /// line into a `String` is affordable (a launch reads two weeks of them, easily 1 GB).
     /// Counts input + output + cache-creation tokens (cache reads are far cheaper against the limit).
     public static func parse(line: Data) -> LogEntry? {
-        guard let usageRange = line.range(of: usageMarker),
-            let usageObject = balancedObject(in: line, from: usageRange.upperBound - 1),
+        line.withUnsafeBytes { bytes in
+            offset(of: usageMarker, in: bytes).flatMap { parse(line: bytes, usageAt: $0) }
+        }
+    }
+
+    public static func parse(file data: Data, since cutoff: Date) -> [LogEntry] {
+        var entries: [LogEntry] = []
+        data.withUnsafeBytes { bytes in
+            var position = 0
+            // From one usage marker to the next: the lines without one (most of the file) are never split or copied.
+            while let found = offset(of: usageMarker, in: UnsafeRawBufferPointer(rebasing: bytes[position...])) {
+                let marker = position + found
+                var start = marker
+                while start > position, bytes[start - 1] != newline { start -= 1 }
+                let end = offset(of: newline, in: bytes, from: marker) ?? bytes.count
+                // Drained per line: the Foundation temporaries of a whole transcript would otherwise pile up.
+                autoreleasepool {
+                    let line = UnsafeRawBufferPointer(rebasing: bytes[start..<end])
+                    if let entry = parse(line: line, usageAt: marker - start), entry.timestamp >= cutoff { entries.append(entry) }
+                }
+                position = min(end + 1, bytes.count)
+            }
+        }
+        return entries
+    }
+
+    private static func parse(line: UnsafeRawBufferPointer, usageAt marker: Int) -> LogEntry? {
+        guard let usageObject = balancedObject(in: line, from: marker + usageMarker.utf8CodeUnitCount - 1),
             let usage = (try? JSONSerialization.jsonObject(with: usageObject)) as? [String: Any],
-            let text = String(data: line, encoding: .utf8),
-            let stamp = string(after: #""timestamp":""#, in: text),
+            let stamp = string(after: "\"timestamp\":\"", in: line),
             let timestamp = parseTimestamp(stamp)
         else { return nil }
         func number(_ key: String) -> Int { (usage[key] as? NSNumber)?.intValue ?? 0 }
         let tokens = number("input_tokens") + number("output_tokens") + number("cache_creation_input_tokens")
         guard tokens > 0 else { return nil }
-        let messageID = string(after: #""id":"msg_"#, in: text).map { "msg_" + $0 } ?? ""
-        let requestID = string(after: #""requestId":""#, in: text) ?? ""
+        let messageID = string(after: "\"id\":\"msg_", in: line).map { "msg_" + $0 } ?? ""
+        let requestID = string(after: "\"requestId\":\"", in: line) ?? ""
         let key = messageID.isEmpty && requestID.isEmpty ? "\(timestamp.timeIntervalSince1970)-\(tokens)" : messageID + "|" + requestID
         return LogEntry(
             timestamp: timestamp, tokens: tokens, key: key,
             input: number("input_tokens"), output: number("output_tokens"),
             cacheWrite: number("cache_creation_input_tokens"), cacheRead: number("cache_read_input_tokens"),
-            model: string(after: #""model":""#, in: text) ?? "")
-    }
-
-    public static func parse(file data: Data, since cutoff: Date) -> [LogEntry] {
-        var entries: [LogEntry] = []
-        for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-            // Drained per line: the Foundation temporaries of a whole transcript would otherwise pile up.
-            autoreleasepool {
-                if let entry = parse(line: Data(line)), entry.timestamp >= cutoff { entries.append(entry) }
-            }
-        }
-        return entries
+            model: string(after: "\"model\":\"", in: line) ?? "")
     }
 
     /// Parses only the complete lines of `chunk` (up to its last newline) and says how many bytes that was, so a
@@ -65,19 +81,32 @@ public enum LogLineParser {
         return (parse(file: complete, since: cutoff), complete.count)
     }
 
-    private static func string(after marker: String, in text: String) -> String? {
-        guard let start = text.range(of: marker)?.upperBound,
-            let end = text[start...].firstIndex(of: "\"")
+    /// Where `marker` first appears in `bytes`.
+    private static func offset(of marker: StaticString, in bytes: UnsafeRawBufferPointer) -> Int? {
+        guard let base = bytes.baseAddress,
+            let found = memmem(base, bytes.count, marker.utf8Start, marker.utf8CodeUnitCount)
         else { return nil }
-        return String(text[start..<end])
+        return base.distance(to: UnsafeRawPointer(found))
     }
 
-    /// Returns the `{…}` object starting at `from` (index of the opening brace), honouring nesting and strings.
-    private static func balancedObject(in data: Data, from start: Data.Index) -> Data? {
+    private static func offset(of byte: UInt8, in bytes: UnsafeRawBufferPointer, from start: Int) -> Int? {
+        guard let base = bytes.baseAddress, let found = memchr(base + start, Int32(byte), bytes.count - start) else { return nil }
+        return base.distance(to: UnsafeRawPointer(found))
+    }
+
+    /// The text between `marker` and the next quote.
+    private static func string(after marker: StaticString, in line: UnsafeRawBufferPointer) -> String? {
+        guard let found = offset(of: marker, in: line) else { return nil }
+        let start = found + marker.utf8CodeUnitCount
+        guard let end = offset(of: 0x22, in: line, from: start) else { return nil }
+        return String(decoding: line[start..<end], as: UTF8.self)
+    }
+
+    /// Returns the `{…}` object starting at `start` (index of the opening brace), honouring nesting and strings.
+    private static func balancedObject(in line: UnsafeRawBufferPointer, from start: Int) -> Data? {
         var depth = 0, inString = false, escaped = false
-        var index = start
-        while index < data.endIndex {
-            let byte = data[index]
+        for index in start..<line.count {
+            let byte = line[index]
             if inString {
                 if escaped { escaped = false } else if byte == 0x5C { escaped = true } else if byte == 0x22 { inString = false }
             } else if byte == 0x22 {
@@ -86,9 +115,8 @@ public enum LogLineParser {
                 depth += 1
             } else if byte == 0x7D {
                 depth -= 1
-                if depth == 0 { return data[start...index] }
+                if depth == 0 { return Data(line[start...index]) }
             }
-            index += 1
         }
         return nil
     }

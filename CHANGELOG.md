@@ -4,6 +4,11 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+### Corrigido
+- O ponto que pulsa no burndown gastava cerca de um terço de um núcleo do processador enquanto a ilha estivesse aberta, mesmo depois de voltar à vista geral. Agora pulsa três vezes e para.
+- A primeira leitura dos transcripts do Claude, em cada arranque, gasta cerca de 7 vezes menos processador.
+- Abrir e fechar a ilha gasta cerca de 12 % menos processador.
+
 ## [1.3.0] — 2026-12-24
 
 ### Adicionado

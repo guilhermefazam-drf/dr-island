@@ -554,8 +554,6 @@ struct IslandView: View {
     /// Music goes into the dock in Bento, when something is playing.
     private var dockMusic: MusicStore? { isBento && musicStore.nowPlaying != nil ? musicStore : nil }
 
-    private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
-
     /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
     /// state instead of leaving a gap that moves the others. Avisos is left out while the alerts block is off (the
     /// default) and in the calm look, where the alerts live under the header bell.
@@ -585,9 +583,11 @@ struct IslandView: View {
         }
     }
 
-    private func kpiModels(now: Date) -> [KPITile.Model] {
-        BentoLayout.kpis(columns: layout.columnCount, available: kpiAvailable, order: layout.kpiOrder).map { kpiModel($0, now: now) }
+    private var shownKPIs: [BentoLayout.KPI] {
+        BentoLayout.kpis(columns: layout.columnCount, available: kpiAvailable, order: layout.kpiOrder)
     }
+
+    private func kpiModels(now: Date) -> [KPITile.Model] { shownKPIs.map { kpiModel($0, now: now) } }
 
     /// Every number there is; the alerts have none, they live under the header bell.
     private var kpiChoices: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases).subtracting([.alerts]) }
@@ -717,7 +717,8 @@ struct IslandView: View {
         }
     }
 
-    private var kpiRows: Int { BentoLayout.kpiRows(count: isBento ? kpiModels.count : 0, columns: layout.columnCount) }
+    /// Only counts the numbers: the heights read it several times per render, and building every tile for that was most of the work.
+    private var kpiRows: Int { BentoLayout.kpiRows(count: isBento ? shownKPIs.count : 0, columns: layout.columnCount) }
     private var kpiTileHeight: CGFloat { CGFloat(islandMetrics.card(Double(KPITile.contentHeight(islandMetrics)))) }
 
     /// The numbers' rows and the space under them.
@@ -1585,16 +1586,15 @@ struct IslandView: View {
             }
             .overlay(alignment: .top) {
                 IslandPager(progress: state.pageProgress, width: layoutWidth) {
-                    details
+                    details.environment(\.islandContentHidden, isHidden(.overview))
                 } second: {
-                    managementPage
+                    managementPage.environment(\.islandContentHidden, isHidden(.management))
                 }
                 .frame(width: layoutWidth, height: contentHeight, alignment: .top)
                 .scaleEffect(x: showContent ? 1 : from.x, y: showContent ? 1 : from.y, anchor: .top)
                 .blur(radius: showContent ? 0 : from.blur)
                 .opacity(showContent ? 1 : 0)
                 .allowsHitTesting(showContent)
-                .environment(\.islandContentHidden, !showContent)
             }
             // Under the list: a click anywhere else on the island (the bell included) only closes it.
             .overlay {
@@ -1627,6 +1627,9 @@ struct IslandView: View {
             }
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
+
+    /// The island is closed, or it shows the other page: both stay in the view tree, so the page out of sight would keep animating.
+    private func isHidden(_ page: IslandPage) -> Bool { !showContent || page.isOffScreen(progress: state.pageProgress) }
 
     /// Under this width the header's right side has no room for words beside the notch: the live badge is just its dot.
     private var narrowHeader: Bool { layoutWidth < 700 }
