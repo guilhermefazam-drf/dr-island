@@ -4,8 +4,8 @@ import SwiftUI
 /// The island's «Editar» mode: every block as a compact tile (grip, source tile, name, caption) that is dragged within
 /// its column or into another one, in both styles. Each drop is saved at once through `save`. Blocks Bento shows
 /// elsewhere keep their caption and can still be moved (their place counts in Camadas). Each tile's eye button hides
-/// the card from the island or shows it again; a hidden tile stays in its place, dimmed, so it can be brought back
-/// from here (or from Settings → Layout). In Bento, the numbers on top
+/// the card from the island or shows it again (turning its option back on); a hidden tile stays in its place, dimmed, so it can be brought back
+/// from here (or from Settings → Cards). In Bento, the numbers on top
 /// (`highlights`) are a row above the columns, dragged sideways to change their order.
 struct LayoutEditor: View {
     let layout: IslandLayoutConfig
@@ -15,6 +15,9 @@ struct LayoutEditor: View {
     /// Bento's numbers for this column count, in their order; empty in Camadas.
     var highlights: [BentoLayout.KPI] = []
     var highlightEnabled: (BentoLayout.KPI) -> Bool = { _ in true }
+    /// The card is off, whether its option is off or it was hidden: the eye is crossed out and brings it back.
+    let isOff: (IslandBlock) -> Bool
+    let toggleEye: (IslandBlock) -> Void
     let save: (IslandLayoutConfig) -> Void
 
     @Environment(\.islandPalette) private var palette
@@ -119,10 +122,10 @@ struct LayoutEditor: View {
 
     /// The eye: hides the card from the island, or (crossed out, on a hidden tile) shows it again.
     private func visibilityButton(_ block: IslandBlock) -> some View {
-        let hidden = layout.isHidden(block)
+        let hidden = isOff(block)
         let help = LayoutEditing.visibilityHelp(hidden: hidden, block: block)
         return Button {
-            withAnimation(motion) { save(layout.setting(block, hidden: !hidden)) }
+            withAnimation(motion) { toggleEye(block) }
         } label: {
             Image(systemName: hidden ? "eye.slash" : "eye")
                 .font(.system(size: metrics.type(10), weight: .semibold))

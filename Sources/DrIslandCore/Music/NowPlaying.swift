@@ -67,6 +67,13 @@ public struct NowPlaying: Equatable, Sendable {
         self.sourceBundleID = sourceBundleID ?? (player == .system ? nil : player.bundleID)
     }
 
+    /// The same track with play and pause swapped, from where it is now.
+    public func toggled(now: Date = Date()) -> NowPlaying {
+        NowPlaying(
+            player: player, title: title, artist: artist, isPlaying: !isPlaying, artworkURL: artworkURL, artworkData: artworkData,
+            position: currentPosition(now: now), duration: duration, asOf: now, sourceBundleID: sourceBundleID)
+    }
+
     /// The position right now: it keeps advancing between polls while playing.
     public func currentPosition(now: Date = Date()) -> TimeInterval? {
         guard let position else { return nil }

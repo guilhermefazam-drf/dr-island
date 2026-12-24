@@ -5,19 +5,20 @@ import Foundation
 public enum IslandBlock: String, CaseIterable, Codable, Sendable {
     case claude, pullRequests, sprint, backlog, jira, focus, history, music, alerts, briefing, timeline
 
+    /// The card's name, the same one its header shows in the island.
     public var title: String {
         switch self {
         case .claude: return "Claude"
-        case .pullRequests: return "Git"
+        case .pullRequests: return "Pull requests"
         case .sprint: return "Sprint atual"
         case .jira: return "Jira"
         case .backlog: return "Backlog"
         case .focus: return "Foco"
-        case .history: return "Histórico"
+        case .history: return "Uso · 14 dias"
         case .music: return "Música"
         case .alerts: return "Avisos recentes"
         case .briefing: return "Resumo do dia"
-        case .timeline: return "Linha do tempo"
+        case .timeline: return "Hoje"
         }
     }
 
@@ -109,6 +110,15 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     public static let threeColumns = IslandLayoutConfig(columns: [
         [.briefing, .claude, .focus, .history], [.pullRequests, .sprint, .backlog, .jira], [.music, .timeline, .alerts],
     ])
+
+    /// The recommended arrangement for a number of columns.
+    public static func preset(columns: Int) -> IslandLayoutConfig {
+        switch columns {
+        case ...1: .vertical
+        case 2: .twoColumns
+        default: .threeColumns
+        }
+    }
 
     public var columnCount: Int { columns.count }
 

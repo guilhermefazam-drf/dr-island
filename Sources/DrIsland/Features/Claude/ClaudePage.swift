@@ -2,113 +2,74 @@ import DrIslandCore
 import SwiftUI
 
 struct ClaudePage: View {
-    @AppStorage(SettingsKey.claudeRefreshSeconds) private var refresh = 120.0
+    let store: UsageStore
+    let costStore: CostStore
+    @AppStorage(SettingsKey.claudeGauge) private var gauge = "bar"
+    @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
+    @AppStorage(SettingsKey.showForecast) private var forecast = true
+    @AppStorage(SettingsKey.showCost) private var showCost = false
+    @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     @AppStorage(SettingsKey.amberThreshold) private var amber = 60.0
     @AppStorage(SettingsKey.redThreshold) private var red = 85.0
-    @AppStorage(SettingsKey.claudeLocalFallback) private var localFallback = true
-    @AppStorage(SettingsKey.claudeManualLimit) private var manualLimit = 0.0
     @AppStorage(SettingsKey.workStart) private var workStart = WeeklyPace.defaultWorkStartMinute
+    @AppStorage(SettingsKey.claudeRefreshSeconds) private var refresh = 120.0
+    @AppStorage(SettingsKey.modelPrices) private var pricesJSON = PriceTable.standard.encoded()
     @State private var testing = false
     @State private var testResult: String?
-    @AppStorage(SettingsKey.claudeUpdateAnimation) private var updateAnimation = true
-    @AppStorage(SettingsKey.claudeNewSessionAnimation) private var newSessionAnimation = true
-    @AppStorage(SettingsKey.claudeNewSessionNotice) private var newSessionNotice = true
-    @State private var calibrationPercent = ""
-    @State private var calibrationResult: String?
 
     var body: some View {
         Form {
-            Section("Leitura") {
-                SliderRow(title: "Atualizar a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...600, step: 30)
-                Text("O endpoint de uso limita os pedidos: não é consultado mais de uma vez a cada 20 s, mesmo com «Atualizar agora».")
-                    .font(.caption).foregroundStyle(.secondary)
+            Section("Ligação") {
+                ConnectionRow(state: ConnectionState(claude: store))
                 TestRow(title: "Testar ligação", running: testing, result: testResult) { Task { await test() } }
             }
-            Section {
+            Section("O que mostrar no card") {
+                CardOffRow(.claude)
+                Picker("Medidor da sessão", selection: $gauge) {
+                    Text("Barra").tag("bar")
+                    Text("Anel").tag("ring")
+                }
+                .pickerStyle(.segmented)
+                ToggleRow("Uso da semana", isOn: $showWeekly)
+                ToggleRow("Previsão de esgotamento", detail: "«Esgota às HH:mm», só se for antes de a sessão reiniciar.", isOn: $forecast)
                 ToggleRow(
-                    "Ao atualizar o uso", detail: "Um brilho percorre a borda sempre que chega uma leitura nova do Claude.",
-                    isOn: $updateAnimation)
-                ToggleRow(
-                    "Ao começar uma sessão nova",
-                    detail: "Um cometa percorre a borda e ela acende-se quando começa uma sessão nova do Claude.",
-                    isOn: $newSessionAnimation)
-                ToggleRow(
-                    "Aviso no mini island",
-                    detail:
-                        "Mostra «Nova sessão» no mini island quando a sessão começa. Não fica no histórico nem conta como aviso por ver.",
-                    isOn: $newSessionNotice)
-                Button("Testar animação de nova sessão") { NotificationCenter.default.post(name: .newSessionTest, object: nil) }
-            } header: {
-                Text("Animações da borda")
-            } footer: {
-                Text("Só se veem com a borda ligada, a ilha fechada e sem uma app em ecrã inteiro. O teste respeita os toggles acima.")
+                    "Tokens e custo",
+                    detail: costEnabled ? "O consumo de hoje e dos últimos 7 dias." : "Liga primeiro o cálculo, em baixo.",
+                    isOn: $showCost
+                )
+                .disabled(!costEnabled)
             }
-            Section("Cores da barra") {
+            Section {
                 SliderRow(title: "Âmbar a partir de", value: "\(Int(amber))%", number: $amber, range: 10...100, step: 5)
                 SliderRow(title: "Vermelho a partir de", value: "\(Int(max(red, amber)))%", number: $red, range: 10...100, step: 5)
-            }
-            Section {
-                DatePicker("Começo do dia", selection: minutes($workStart), displayedComponents: .hourAndMinute)
-            } header: {
-                Text("Horário de trabalho")
-            } footer: {
-                Text(
-                    "A barra «Semana» reparte-se pelos 5 dias úteis; o limite de hoje vai sendo libertado ao longo de 8 horas de trabalho a partir desta hora, descontando 1 hora de almoço a meio (das 09:00: 09–13 e 14–18). Antes do início conta só o que já passou; depois do fim, o dia inteiro."
-                )
-            }
-            Section {
-                ToggleRow(
-                    "Estimar com os logs locais do Claude Code",
-                    detail: "Usado enquanto a API limita os pedidos ou está sem ligação. Vem marcado com ≈.", isOn: $localFallback)
-                if localFallback {
-                    LabeledContent("Limite da sessão (tokens)") {
-                        TextField("", value: $manualLimit, format: .number, prompt: Text("0 = automático"))
-                            .multilineTextAlignment(.trailing).frame(maxWidth: 140)
-                    }
-                    HStack {
-                        TextField("% real agora", text: $calibrationPercent, prompt: Text("% do /usage")).frame(width: 120)
-                        Button("Calibrar") { Task { await calibrate() } }
-                            .disabled(Double(calibrationPercent.replacingOccurrences(of: ",", with: ".")) == nil)
-                        if let calibrationResult { Text(calibrationResult).font(.caption).foregroundStyle(.secondary) }
-                        Spacer(minLength: 0)
-                    }
-                    Text(
-                        "Automático: aprende com a última leitura real da API e, sem ela, usa a maior sessão dos últimos 14 dias. Para afinar, escreve a percentagem que vês no /usage do Claude Code e clica em Calibrar."
-                    )
-                    .font(.caption).foregroundStyle(.secondary)
+                DatePicker(selection: $workStart.clockTime, displayedComponents: .hourAndMinute) {
+                    Text("Início do dia de trabalho")
+                    Text("A semana reparte-se por 5 dias de 8 horas, com 1 hora de almoço.")
                 }
             } header: {
-                Text("Quando a API limita")
+                Text("Cores e ritmo")
+            } footer: {
+                SectionNote("As cores valem para o medidor e para a borda do notch.")
+            }
+            CostSection(costStore: costStore)
+            AdvancedSection(summary: "Intervalo de leitura, estimativa local e preços") {
+                SliderRow(title: "Ler a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...600, step: 30)
+                LocalEstimateSettings()
+                if costEnabled {
+                    ForEach([ModelFamily.opus, .sonnet, .haiku], id: \.self) { ModelPriceRow(family: $0, pricesJSON: $pricesJSON) }
+                    LabeledContent {
+                        Button("Repor preços") { pricesJSON = PriceTable.standard.encoded() }
+                    } label: {
+                        Text("Preços de origem")
+                        Text("Em dólares por milhão de tokens. Confirma-os em anthropic.com/pricing.")
+                    }
+                }
             }
         }
         .formStyle(.grouped)
-    }
-
-    private func minutes(_ binding: Binding<Int>) -> Binding<Date> {
-        Binding(
-            get: {
-                Calendar.current.date(bySettingHour: binding.wrappedValue / 60, minute: binding.wrappedValue % 60, second: 0, of: Date())
-                    ?? Date()
-            },
-            set: {
-                let c = Calendar.current.dateComponents([.hour, .minute], from: $0);
-                binding.wrappedValue = (c.hour ?? 0) * 60 + (c.minute ?? 0)
-            })
-    }
-
-    /// Sets the 100% reference from the real percentage the user reads in Claude Code's /usage.
-    private func calibrate() async {
-        guard let percent = Double(calibrationPercent.replacingOccurrences(of: ",", with: ".")) else { return }
-        let now = Date()
-        let tokens = LocalUsageEstimator.estimate(blocks: await LocalUsageScanner.scan(now: now), now: now).sessionTokens
-        if let limit = LocalUsageEstimator.calibratedLimit(realPercent: percent, localTokens: tokens) {
-            Settings.usageCalibrationLimit = limit
-            manualLimit = 0
-            calibrationResult = "Calibrado: 100% ≈ \(Int(limit).formatted()) tokens"
-            calibrationPercent = ""
-        } else {
-            calibrationResult = "Precisa de ≥3% e de atividade nesta sessão."
-        }
+        .task { await costStore.refresh() }
+        .onChange(of: pricesJSON) { _, _ in Task { await costStore.refresh() } }
+        .onChange(of: costEnabled) { _, _ in Task { await costStore.refresh() } }
     }
 
     private func test() async {

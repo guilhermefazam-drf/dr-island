@@ -97,6 +97,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path + ".menubar.png"))
             }
         }
+        if let folder = SettingsSnapshot.folder {
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                await SettingsSnapshot.write(to: folder) { self.settingsView }
+            }
+        }
         if DemoData.isOn {
             // Made-up data only: no network, no players, no history sync.
             store.loadDemo()
@@ -161,7 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         mute.tag = Self.muteTag
         menu.delegate = self
         menu.addItem(withTitle: "Acerca do Dr Island", action: #selector(showAbout), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Histórico de avisos…", action: #selector(openHistory), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Atividade…", action: #selector(openHistory), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Definições…", action: #selector(openSettings), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Registo de erros…", action: #selector(openLog), keyEquivalent: "").target = self
         menu.addItem(withTitle: "Reiniciar Dr Island", action: #selector(restart), keyEquivalent: "").target = self
@@ -248,17 +254,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.state = muted ? .on : .off
     }
 
-    @objc private func openHistory() {
-        UserDefaults.standard.set(SettingsPage.history.rawValue, forKey: SettingsPage.pendingKey)  // read when the window is created
-        openSettings()
-        NotificationCenter.default.post(name: .showSettingsPage, object: SettingsPage.history.rawValue)  // and when it already exists
-    }
+    @objc private func openHistory() { SettingsPage.openActivity(today: false) }
 
-    @objc private func openLog() {
-        UserDefaults.standard.set(SettingsPage.log.rawValue, forKey: SettingsPage.pendingKey)
-        openSettings()
-        NotificationCenter.default.post(name: .showSettingsPage, object: SettingsPage.log.rawValue)
-    }
+    @objc private func openLog() { SettingsPage.openErrorLog() }
 
     @objc private func restart() { ErrorLog.relaunch() }
 
@@ -272,10 +270,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func refresh() { store.refreshNow(); prStore.refreshNow(); jiraStore.refreshNow() }
 
+    private var settingsView: SettingsView {
+        SettingsView(store: store, prStore: prStore, jiraStore: jiraStore, costStore: costStore, historySync: historySync)
+    }
+
     @objc func openSettings() {
         if settingsWindow == nil {
             let window = NSWindow(
-                contentViewController: NSHostingController(rootView: SettingsView(costStore: costStore, historySync: historySync)))
+                contentViewController: NSHostingController(rootView: settingsView))
             window.title = "Definições do Dr Island"
             window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             window.setContentSize(NSSize(width: 780, height: 600))

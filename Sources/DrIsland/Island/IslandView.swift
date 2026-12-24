@@ -58,18 +58,20 @@ struct IslandView: View {
     @AppStorage(SettingsKey.githubLimit) private var prLimit = ListLimit.standard
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     private var showCost: Bool { showCostLine && costEnabled }
-    @AppStorage(SettingsKey.showFocus) private var showFocus = false
+    /// The cards' own options; `CardSwitch` joins them with what the layout hides.
+    private var cardOptions = CardOptions()
+    private var showFocus: Bool { cardOptions.focus }
+    private var showTimeline: Bool { cardOptions.timeline }
+    private var showHistory: Bool { cardOptions.history }
+    private var showSprint: Bool { cardOptions.sprint }
+    private var showBacklog: Bool { cardOptions.backlog }
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
     private var gaugeIsRing: Bool { claudeGauge == "ring" }
     @AppStorage(SettingsKey.islandLayout) private var layoutJSON = IslandLayoutConfig.vertical.encoded()
-    @AppStorage(SettingsKey.showHistory) private var showHistory = false
-    @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showManagement) private var showManagement = true
-    @AppStorage(SettingsKey.jiraBacklogEnabled) private var showBacklog = true
     @AppStorage(SettingsKey.shortcuts) private var shortcutsJSON = "[]"
     @AppStorage(SettingsKey.showForecast) private var showForecast = true
     @AppStorage(SettingsKey.alertBanner) private var alertBanner = false
@@ -88,6 +90,8 @@ struct IslandView: View {
     @AppStorage(SettingsKey.claudeNewSessionAnimation) private var newSessionAnimation = true
     @AppStorage(SettingsKey.alertDot) private var alertDot = true
     @AppStorage(SettingsKey.alertRow) private var alertRow = true
+    @AppStorage(SettingsKey.musicIndicator) private var musicIndicator = true
+    @AppStorage(SettingsKey.borderAnimation) private var borderAnimation = true
     @AppStorage(SettingsKey.githubIncludeReviewRequests) private var includeReviews = true
     @AppStorage(SettingsKey.showBorder) private var showBorder = true
     @AppStorage(SettingsKey.borderThickness) private var thickness = 3.0
@@ -123,7 +127,10 @@ struct IslandView: View {
     var body: some View {
         ZStack(alignment: .top) {
             Color.clear
-            island
+            ringHalo
+            playingWing
+            // Closed, it has nothing to click, and it would keep the pointer from the music button beside the notch.
+            island.allowsHitTesting(state.expanded)
             ring
             miniIsland
                 .environment(\.islandMetrics, designMetrics)  // it keeps its size: it must not cover the menu bar
@@ -134,7 +141,7 @@ struct IslandView: View {
             attentionDot
             newsDot
             newSessionSparkles
-            syncIndicator
+            followsOutline(syncIndicator)
             openNotice
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
@@ -149,6 +156,7 @@ struct IslandView: View {
         .environment(\.linkedTasks, linkedTasks)
         .animation(.easeOut(duration: 0.2), value: state.expanded)
         .animation(.easeInOut(duration: 0.2), value: syncing)
+        .onChange(of: playingWidth, initial: true) { _, width in state.playingWidth = width }
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: prStore.unseen.isEmpty)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice.isEmpty)
         .onChange(of: anyRefreshing) { _, refreshing in
@@ -285,7 +293,7 @@ struct IslandView: View {
         switch prStore.status {
         case .notAuthenticated: return [.message("Lido \(age) · corre «gh auth login»", .copy("gh auth login"))]
         case .notInstalled: return [.message("Lido \(age) · gh não encontrado", .copy("brew install gh"))]
-        default: return [.message("Lido \(age) · o GitHub não respondeu", .settings(.log))]
+        default: return [.message("Lido \(age) · o GitHub não respondeu", .errorLog)]
         }
     }
 
@@ -298,7 +306,7 @@ struct IslandView: View {
         case .unauthorized: return [.message("Lido \(age) · credenciais inválidas", .settings(.jira))]
         case .invalidSite: return [.message("Lido \(age) · URL do Jira inválido", .settings(.jira))]
         case .rateLimited: return [.message("Lido \(age) · limite de pedidos do Jira")]
-        default: return [.message("Lido \(age) · o Jira não respondeu", .settings(.log))]
+        default: return [.message("Lido \(age) · o Jira não respondeu", .errorLog)]
         }
     }
 
@@ -468,7 +476,7 @@ struct IslandView: View {
         case .invalidSite: return [.message("URL do Jira inválido (usa https)", .settings(.jira))]
         case .offline: return [.message("Sem ligação ao Jira")]
         case .rateLimited: return [.message("Jira: limite de pedidos — a aguardar")]
-        case .error(let code): return [.message("Jira: erro HTTP \(code)", .settings(.log))]
+        case .error(let code): return [.message("Jira: erro HTTP \(code)", .errorLog)]
         }
     }
 
@@ -563,7 +571,7 @@ struct IslandView: View {
         .init(
             id: kpi.rawValue, title: title, icon: icon, source: source, value: "—", detail: detail,
             gauge: .bar(0, Color(islandPalette.neutral)), tip: settings.map { _ in "Abrir as Definições" },
-            action: settings.map { page in { openSettingsPage(page) } })
+            action: settings.map { page in { SettingsPage.open(page) } })
     }
 
     /// Why a Jira number has nothing: off, not configured, not read yet or failed.
@@ -643,7 +651,7 @@ struct IslandView: View {
                 ]))
         case .sprint:
             guard showSprint else {
-                return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
+                return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .cards)
             }
             guard let section = sprintSections.first else {
                 let reason = jiraStore.status == .ok ? (detail: "sem sprint ativa", settings: nil) : jiraEmptyReason
@@ -672,7 +680,7 @@ struct IslandView: View {
                 tip: sprint.map { SprintBar.tooltip($0) })
         case .focus:
             guard showFocus else {
-                return emptyKPI(kpi, title: "Foco", icon: "timer", source: .focus, detail: "foco desligado", settings: .focus)
+                return emptyKPI(kpi, title: "Foco", icon: "timer", source: .focus, detail: "foco desligado", settings: .cards)
             }
             let timer = focusStore.timer, config = focusStore.config
             let remaining = Int(timer.remaining(now: now, config).rounded(.up))
@@ -811,13 +819,7 @@ struct IslandView: View {
         }
     }
 
-    private func openHistory() { openSettingsPage(.history) }
-
-    private func openSettingsPage(_ page: SettingsPage) {
-        UserDefaults.standard.set(page.rawValue, forKey: SettingsPage.pendingKey)
-        openSettings()
-        NotificationCenter.default.post(name: .showSettingsPage, object: page.rawValue)
-    }
+    private func openHistory() { SettingsPage.openActivity(today: false) }
 
     private func isVisible(_ block: IslandBlock) -> Bool {
         switch block {
@@ -828,7 +830,7 @@ struct IslandView: View {
         case .backlog: return showBacklog && jiraStore.status != .disabled
         case .focus: return showFocus
         case .history: return showHistory
-        case .music: return true  // shown disabled when nothing is playing
+        case .music: return cardOptions.music  // with nothing playing, the card says so
         case .alerts: return false  // under the header bell, in both themes
         case .briefing: return briefingActive
         case .timeline: return showTimeline
@@ -844,8 +846,20 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .timeline: return showTimeline
-        case .claude, .pullRequests, .music, .briefing, .alerts: return true
+        case .music: return cardOptions.music
+        case .claude, .pullRequests, .briefing, .alerts: return true
         }
+    }
+
+    /// The eye on an «Editar» tile. In a test run (`savesLayout` off) only the run's own layout changes.
+    private func toggleEye(_ block: IslandBlock) {
+        let next = CardSwitch(option: cardOptions.value(block), hidden: layout.isHidden(block)).eyeToggled
+        saveLayout(layout.setting(block, hidden: next.hidden))
+        if savesLayout, let option = next.option, option != cardOptions.value(block) { cardOptions.set(block, option) }
+    }
+
+    private func saveLayout(_ layout: IslandLayoutConfig) {
+        if savesLayout { layoutJSON = layout.encoded() } else { sessionLayout = layout }
     }
 
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
@@ -1147,7 +1161,8 @@ struct IslandView: View {
         return NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
             .stroke(alertColor, style: StrokeStyle(lineWidth: t + 1.5, lineCap: .round))
             .shadow(color: alertColor.opacity(0.9), radius: 7)
-            .frame(width: metrics.width + 2 * t, height: metrics.height + t)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
+            .offset(x: -wing / 2)
             .opacity(state.expanded || state.fullscreen || alertOnMini ? 0 : alertOpacity)
             .allowsHitTesting(false)
     }
@@ -1175,11 +1190,62 @@ struct IslandView: View {
 
     private var anyRefreshing: Bool { store.isRefreshing || prStore.isRefreshing || jiraStore.isRefreshing }
 
+    /// The room the music button takes to the left of the closed notch; 0 unless music is playing (or was just paused there).
+    private var playingWidth: CGFloat {
+        guard musicIndicator, musicStore.showsControls, !state.fullscreen, !state.splashPending else { return 0 }
+        return PlayingWing.width(notchHeight: metrics.height)
+    }
+
+    /// `playingWidth` as drawn: folded away while the island or the mini island is out.
+    private var wing: CGFloat { state.expanded || !state.peek.isEmpty ? 0 : playingWidth }
+
+    /// How the closed island grows and shrinks beside the notch. Everything on its outline moves with this one.
+    private var wingGrowth: Animation { reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.38, dampingFraction: 0.86) }
+
+    /// How long the open (or mini) island takes to be back at the notch's size; the outline grows from there.
+    private var closingTime: TimeInterval {
+        if reduceMotion { return 0.1 }
+        switch effect {
+        case .spring, .hinge: return 0.2 / speed
+        case .dissolve: return 0.18 / speed
+        case .drop: return 0.28 / speed
+        case .genie, .slit: return 0.34 / speed
+        }
+    }
+
+    /// The border, the music button's side and what sits next to them come back as one shape when the island closes: same
+    /// start, same curve. They go at once when it opens, or they would still be fading while it grows over them.
+    private func followsOutline(_ content: some View) -> some View {
+        content
+            .animation(ringHidden ? nil : wingGrowth.delay(closingTime), value: ringHidden)
+            .animation(wingGrowth, value: playingWidth)
+    }
+
+    /// The closed island grown to the left with the music button. The border follows the same outline.
+    private var playingWing: some View {
+        followsOutline(
+            ZStack(alignment: .topTrailing) {
+                UnevenRoundedRectangle(bottomLeadingRadius: notchCornerRadius, bottomTrailingRadius: notchCornerRadius).fill(Color.black)
+                PlayingWingView(store: musicStore, palette: notchPalette, notchHeight: metrics.height, reduceMotion: reduceMotion)
+                    .frame(width: wing, alignment: .trailing)
+                    .clipped()
+                    .padding(.trailing, metrics.width)
+            }
+            .frame(width: metrics.width + wing, height: metrics.height)
+            .offset(x: -wing / 2)
+        )
+        // Solid from the first moment: it starts at the notch's size, behind the closing island, and only its width moves.
+        .opacity(ringHidden || state.fullscreen ? 0 : 1)
+        .animation(nil, value: ringHidden)
+        .allowsHitTesting(wing > 0)
+        .accessibilityHidden(wing == 0)
+    }
+
     /// Mirror of the attention dot: that one sits right of the notch, this one left of it.
     @ViewBuilder private var syncIndicator: some View {
         if !state.expanded, !state.splashPending, syncing || anyRefreshing {
             SyncIcon()
-                .offset(x: -(metrics.width / 2 + CGFloat(thickness) + 11), y: metrics.height / 2 - 5)
+                .offset(x: -(metrics.width / 2 + CGFloat(thickness) + 11 + wing), y: metrics.height / 2 - 5)
                 .transition(.opacity)
         }
     }
@@ -1202,12 +1268,14 @@ struct IslandView: View {
     /// The ring stays away while the island or the mini island is up, and from launch until the splash has finished.
     private var ringHidden: Bool { state.expanded || !state.peek.isEmpty || state.splashPending }
 
-    @ViewBuilder private var ring: some View {
+    private var ring: some View { followsOutline(ringOutline).allowsHitTesting(false) }
+
+    @ViewBuilder private var ringOutline: some View {
         if showBorder, !state.fullscreen {
             let t = CGFloat(thickness)
             let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
             ZStack {
-                shape.stroke(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: t))
+                ringBase(shape, thickness: t)
                 if store.hasValue, store.sessionFraction > 0.001 {
                     // Dimmed while the last refresh failed, so a stale value is not mistaken for a live one.
                     shape.trim(from: 0, to: store.sessionFraction)
@@ -1231,14 +1299,64 @@ struct IslandView: View {
                     .stroke(Color.white.opacity(0.95 * sweepOpacity), style: StrokeStyle(lineWidth: t, lineCap: .round))
                     .shadow(color: .white.opacity(0.8 * sweepOpacity), radius: 4)
             }
-            .frame(width: metrics.width + 2 * t, height: metrics.height + t)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
+            .offset(x: -wing / 2)
             .opacity(ringHidden ? 0 : 1)
-            // Hidden at once when the island opens (the open spring would otherwise leave it fading while the shape grows);
-            // it comes back softly, after the island has closed.
-            .animation(ringHidden ? nil : .easeIn(duration: 0.25).delay(0.35), value: ringHidden)
             .animation(.easeInOut(duration: 0.8), value: store.sessionFraction)
             .animation(.easeInOut(duration: 0.4), value: isOffline)
         }
+    }
+
+    private var borderMoves: Bool { borderAnimation && !reduceMotion && !ringHidden && musicStore.isPlaying }
+
+    /// What Claude's usage (and every state) is painted over: a quiet line and, while music plays, colours flowing slowly.
+    private func ringBase(_ shape: NotchRing, thickness t: CGFloat) -> some View {
+        ZStack {
+            shape.stroke(Color.white.opacity(0.14), style: StrokeStyle(lineWidth: t))
+            FlowingGradient(colors: notchPalette.glow.map { Color($0) }, moves: borderMoves)
+                .mask { shape.stroke(style: StrokeStyle(lineWidth: t)) }
+                .opacity(musicStore.isPlaying ? 0.85 : 0)
+                .animation(.easeInOut(duration: 0.5), value: musicStore.isPlaying)
+        }
+    }
+
+    /// The light around the border, behind the island, only while music plays: the colour of the state where the border
+    /// says something, and the border's own colours on the rest.
+    private var ringHalo: some View {
+        followsOutline(ringHaloOutline)
+            .opacity(musicStore.isPlaying ? 1 : 0)
+            .animation(.easeInOut(duration: 0.5), value: musicStore.isPlaying)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var ringHaloOutline: some View {
+        if showBorder, !state.fullscreen {
+            let t = CGFloat(thickness)
+            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+            let used = store.hasValue ? min(max(store.sessionFraction, 0), 1) : 0
+            let colors = notchPalette.glow.map { Color($0) }
+            ZStack {
+                if let tint = haloTint {
+                    RingHalo(colors: [tint, tint], shape: shape, thickness: t, moves: borderMoves)
+                } else {
+                    RingHalo(colors: colors, shape: shape, thickness: t, from: used, moves: borderMoves)
+                    RingHalo(colors: [statusColor, statusColor], shape: shape, thickness: t, to: used, moves: borderMoves)
+                        .opacity(ringOpacity)
+                }
+            }
+            .padding(-RingHalo.reach)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
+            .offset(x: -wing / 2)
+            .opacity(ringHidden ? 0 : 1)
+        }
+    }
+
+    /// The whole border is one state: no network, or the Pomodoro running.
+    private var haloTint: Color? {
+        if isOffline { return Color(notchPalette.red) }
+        guard focusStore.timer.isRunning else { return nil }
+        return Color(focusStore.timer.phase == .focus ? notchPalette.accent : notchPalette.green)
     }
 
     /// While the Pomodoro runs, its elapsed time fills the border (blue for focus, green for a break) on top of the Claude
@@ -1291,7 +1409,8 @@ struct IslandView: View {
                     .opacity(newSessionSparkle)
                     // Beside the mini island when it announces the session, beside the notch otherwise.
                     .offset(
-                        x: side * ((newSessionOnMini ? IslandLayout.peekWidth : metrics.width) / 2 + CGFloat(thickness) + 16),
+                        x: side * ((newSessionOnMini ? IslandLayout.peekWidth : metrics.width) / 2 + CGFloat(thickness) + 16)
+                            - (side < 0 ? wing : 0),
                         y: metrics.height / 2 - 6
                     )
                     .allowsHitTesting(false)
@@ -1786,7 +1905,7 @@ struct IslandView: View {
         case .alerts: EmptyView()
         case .briefing:
             BriefingBlock(entries: briefingEntries, since: Date(timeIntervalSince1970: briefingSince), dismiss: { Briefing.dismiss() })
-        case .timeline: TimelineBlock(counts: todayCounts, showBriefing: { Briefing.activate() }, openDetails: { openSettingsPage(.day) })
+        case .timeline: TimelineBlock(counts: todayCounts, showBriefing: { Briefing.activate() }, openDetails: { SettingsPage.openActivity(today: true) })
         }
     }
 
@@ -1797,7 +1916,7 @@ struct IslandView: View {
                 LayoutEditor(
                     layout: layout, columnWidth: columnWidth, columnGap: columnGap,
                     state: tileState, highlights: editableKPIs, highlightEnabled: { available.contains($0) },
-                    save: { if savesLayout { layoutJSON = $0.encoded() } else { sessionLayout = $0 } })
+                    isOff: { layout.isHidden($0) || cardOptions.value($0) == false }, toggleEye: toggleEye, save: saveLayout)
             } else {
                 overviewContent
             }

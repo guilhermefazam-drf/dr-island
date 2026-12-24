@@ -2,6 +2,7 @@ import DrIslandCore
 import SwiftUI
 
 struct GitHubPage: View {
+    let store: PullRequestStore
     @AppStorage(SettingsKey.githubEnabled) private var enabled = true
     @AppStorage(SettingsKey.githubGhPath) private var ghPath = ""
     @AppStorage(SettingsKey.githubIncludeReviewRequests) private var includeReviews = true
@@ -13,24 +14,33 @@ struct GitHubPage: View {
 
     var body: some View {
         Form {
-            Section {
-                ToggleRow("Mostrar pull requests", isOn: $enabled)
-                ToggleRow("Bloco «A rever»", detail: "PRs onde te pediram review.", isOn: $includeReviews)
-                    .disabled(!enabled)
-                ListLimitRow(
-                    title: "Máximo de PRs por lista",
-                    detail: "De 1 a 50, os atualizados mais recentemente. Só há avisos dos PRs lidos; aplica-se na próxima leitura.",
-                    limit: $limit
-                )
-                .disabled(!enabled)
-            }
             Section("Ligação") {
-                TextField("Caminho do gh", text: $ghPath, prompt: Text(GitHubClient.locateGh() ?? "não encontrado"))
-                TextField("Filtro", text: $scope, prompt: Text("org ou org/repo, separados por vírgulas (vazio = tudo)"))
-                SliderRow(title: "Atualizar a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...600, step: 30)
-                TestRow(title: "Testar ligação", running: testing, result: testResult) { Task { await test() } }
+                ToggleRow("Ligar ao GitHub", detail: "Só para ler, com a conta que já usas no gh.", isOn: $enabled)
+                if enabled {
+                    ConnectionRow(state: ConnectionState(github: store))
+                    TestRow(title: "Testar ligação", running: testing, result: testResult) { Task { await test() } }
+                }
             }
-            .disabled(!enabled)
+            if enabled {
+                Section("O que mostrar") {
+                    CardOffRow(.pullRequests)
+                    ToggleRow("PRs a rever", detail: "Os que esperam o teu review, ao lado dos teus.", isOn: $includeReviews)
+                    TextField(text: $scope, prompt: Text("todos")) {
+                        Text("Só estes repositórios")
+                        Text("org ou org/repo, separados por vírgulas.")
+                    }
+                    ListLimitRow(
+                        title: "Máximo de PRs por lista", detail: "Os mais recentes. Os que ficam de fora também não avisam.", limit: $limit
+                    )
+                }
+                AdvancedSection(summary: "Intervalo de leitura e caminho do gh") {
+                    SliderRow(title: "Ler a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...600, step: 30)
+                    TextField(text: $ghPath, prompt: Text(GitHubClient.locateGh() ?? "não encontrado")) {
+                        Text("Caminho do gh")
+                        Text("Vazio = a app procura-o.")
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
     }
@@ -40,7 +50,7 @@ struct GitHubPage: View {
         defer { testing = false }
         do {
             let snap = try await GitHubClient().fetch(Settings.githubOptions)
-            testResult = "OK — \(snap.authored.count) meus, \(snap.reviewRequested.count) a pedir review"
+            testResult = "OK — \(snap.authored.count) teus, \(snap.reviewRequested.count) a rever"
         } catch GitHubError.notInstalled {
             testResult = "gh não encontrado. Instala com: brew install gh"
         } catch GitHubError.notAuthenticated {

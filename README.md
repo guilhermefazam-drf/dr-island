@@ -61,9 +61,9 @@ Em cinco minutos, do zero à ilha a funcionar:
 3. **Claude:** se usas o Claude Code, o uso aparece logo. Se o Keychain pedir acesso, escolhe **Permitir sempre**.
 4. **GitHub:** no terminal, `gh auth login`. Os teus PRs e os reviews pedidos aparecem depois da primeira leitura.
 5. **Jira (opcional):** ícone da barra de menu → **Definições… → Jira**, cola o token e liga.
-6. **Escolhe o que queres ver** em **Definições → Layout** (que cards, em quantas colunas) e **Definições → Aparência** (estilo e tema).
+6. **Escolhe o que queres ver** em **Definições → Cards** (que cards, em que ordem e em quantas colunas) e **Definições → Aparência** (estilo e tema).
 
-O ícone na barra de menu dá acesso às Definições (⌘,), ao histórico de avisos, ao registo de erros e a sair da app.
+O ícone na barra de menu dá acesso às Definições (⌘,), à atividade (o histórico de avisos), ao registo de erros e a sair da app.
 
 ## Funcionalidades
 
@@ -105,24 +105,24 @@ brew install gh
 gh auth login
 ```
 
-Em **Definições → GitHub** podes limitar a org/repositório (ex.: `doutorfinancas`). A app encontra o `gh` em `/opt/homebrew/bin`, `/usr/local/bin` ou `/usr/bin`; noutro sítio, indica o caminho nas Definições.
+Em **Definições → GitHub** podes limitar a org/repositório (ex.: `doutorfinancas`). A app encontra o `gh` em `/opt/homebrew/bin`, `/usr/local/bin` ou `/usr/bin`; noutro sítio, indica o caminho em **Avançado**, no fim da mesma página. Se faltar alguma coisa, o **Estado** diz o quê e dá o comando a correr.
 
 ### Jira
 
-Desligado por defeito. Em **Definições → Jira**:
+Desligado por defeito. Em **Definições → Jira**, ativa **Ligar ao Jira** e depois:
 
 1. Cria um token em <https://id.atlassian.com/manage-profile/security/api-tokens>.
 2. Preenche **Site** (`empresa.atlassian.net`), **Email** (o da tua conta Atlassian) e cola o **token**. Fica guardado só no Keychain.
-3. Carrega em **Testar** e liga o Jira.
+3. Carrega em **Testar ligação**: o **Estado** passa a «Ligado».
 
-As tasks vêm do JQL configurado (por omissão, as que estão atribuídas a ti e por concluir). A secção "Aprovações" usa o campo personalizado `customfield_10127` da instância da Doutor Finanças; noutra instância, ajusta o JQL nas Definições.
+As tasks vêm do JQL configurado (por omissão, as que estão atribuídas a ti e por concluir). A secção "Aprovações" usa o campo personalizado `customfield_10127` da instância da Doutor Finanças; noutra instância, ajusta o JQL em **Definições → Jira → Avançado**.
 
 #### Sprint
 
-Com o Jira ligado e **Sprint** ativa nas definições, aparece um bloco separado **Sprint atual** para cada stream escolhido. Mostra as tasks da sprint e o tempo restante; passa o rato sobre o indicador para ver as datas e o progresso. A app descobre sozinha o campo Sprint da tua instância. Uma sprint continua a ser considerada ativa até ser fechada no Jira, mesmo depois da data planeada.
+Com o Jira ligado e o card **Sprint atual** ligado, aparece um bloco separado **Sprint atual** para cada stream escolhido. Mostra as tasks da sprint e o tempo restante; passa o rato sobre o indicador para ver as datas e o progresso. A app descobre sozinha o campo Sprint da tua instância. Uma sprint continua a ser considerada ativa até ser fechada no Jira, mesmo depois da data planeada.
 
 - O bloco **Sprint atual** tem um fundo azul com contorno fino, para se distinguir dos outros cards.
-- Em **Definições → Jira → Sprint** (ou **Conteúdo**) podes ligar ou desligar o bloco e escolher os streams. Com ele desligado, as tasks da sprint voltam ao card Jira; o que está planeado para sprints futuras ou sem sprint aparece no card **Backlog**.
+- Em **Definições → Cards** ligas ou desligas o card; em **Definições → Jira → Sprints** escolhes os streams. Com ele desligado, as tasks da sprint voltam ao card Jira; o que está planeado para sprints futuras ou sem sprint aparece no card **Backlog**.
 
 ### Permissões do macOS
 
@@ -141,14 +141,14 @@ Uma borda à volta do notch enche à medida que gastas a sessão do Claude (fica
 
 No topo da ilha ficam a saudação e a data e, à direita, três grupos: o indicador **ao vivo** (verde com os dados a atualizar, vermelho «sem ligação» sem rede ou com o Claude offline; numa ilha estreita é só o ponto), o **sino** dos avisos e, depois de um separador, os botões **gráficos** (abre a página Gestão), **editar layout**, **atualizar** e **definições**.
 
-Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Layout** ou arrastado no modo **Editar layout**:
+Cada bloco está num card próprio e pode ser organizado em 1 a 3 colunas em **Definições → Cards** ou arrastado no modo **Editar layout**:
 
 - **Claude** — uso da sessão e da semana, e histórico. A linha «Semana» marca «redefinida» ou «promoção» quando for o caso; a dica mostra a semana por produto e os créditos de uso.
 - **Git** — Os meus PRs e A rever; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Um PR onde te pediram review fica em A rever até o aprovares, mesmo que já o tenhas comentado. Menu de contexto para abrir, copiar o link ou silenciar um PR.
 - **Jira** — As minhas tasks e Aprovações; aparecem em abas quando ambas as listas estão ligadas e têm conteúdo. Com o card da sprint visível, mostra só as que estão fora da sprint (e não aparece se não houver nenhuma).
-- **Música** — Spotify, Música e o que toca no browser.
+- **Música** — Spotify, Música e o que toca no browser. Enquanto toca, a ilha fechada mostra um botão de pausa à esquerda do notch.
 - **Foco** — temporizador Pomodoro (também na barra de menu).
-- **Gráfico de eventos do dia** (desligado por omissão; liga em Definições → Conteúdo) e **Resumo do dia**.
+- **Gráfico de eventos do dia** (card «Hoje», desligado por omissão; liga em Definições → Cards) e **Resumo do dia**.
 - **Avisos:** estão no sino do cabeçalho, nos dois temas. O número conta os de hoje por ler, a lista fecha ao clicar fora dela, e fechá-la marca-os como lidos.
 - **Sprint** e **Backlog** — as tuas tasks da sprint ativa, as que esperam a tua aprovação e o que está planeado para a próxima sprint.
 
@@ -159,11 +159,11 @@ Exemplos de uso no dia a dia:
 - **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint ou, se forem de fora da sprint, no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
-No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Atalhos), com pasta opcional para abrir um projeto diretamente no editor.
+No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Apps no rodapé), com pasta opcional para abrir um projeto diretamente no editor.
 
 ### Avisos
 
-Quando algo muda (review pedido, CI, aprovação, comentário, conflito, novidade no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, confetti, notificação do macOS e som. Em **Definições → O que avisar** escolhes que acontecimentos contam.
+Quando algo muda (review pedido, CI, aprovação, comentário, conflito, novidade no Jira…), a ilha avisa pelos canais que escolheres em **Definições → Avisos**: pulso na borda, ponto azul, linha destacada, mini ilha, confetti, notificação do macOS e som. Na mesma página, em **O que avisar**, escolhes que acontecimentos contam.
 
 **Onde aparecem**
 
@@ -181,14 +181,14 @@ Quando algo muda (review pedido, CI, aprovação, comentário, conflito, novidad
 **Silêncio e histórico**
 
 - **Não incomodar** (manual, horário silencioso ou Focus do macOS) corta o som e as notificações.
-- O histórico dos últimos 30 dias está no menu da barra → **Histórico de avisos…** e em **Definições → Dia**.
-- Há cópia num gist secreto do GitHub ou no OneDrive. Só o gist leva também as **definições** (sem o token do Jira): num Mac novo, basta o `gh` com a mesma conta para as recuperar.
+- O histórico dos últimos 30 dias está no menu da barra → **Atividade…**, que abre **Definições → Atividade**.
+- Em **Definições → Geral → Cópia de segurança**, há cópia num gist secreto do GitHub ou no OneDrive. Só o gist leva também as **definições** (sem o token do Jira): num Mac novo, basta o `gh` com a mesma conta para as recuperar.
 
-**CI a correr** vem desligado. Ligado, avisa quando o CI de um PR teu começa. Enquanto houver CI pendente num PR teu, a app consulta o GitHub de 30 em 30 segundos.
+**CI a começar** vem desligado. Ligado, avisa quando o CI de um PR teu começa. Enquanto houver CI pendente num PR teu, a app consulta o GitHub de 30 em 30 segundos.
 
 **Resumo do dia:** é calculado depois das 05:00, quando o GitHub e o Jira fizerem uma leitura com sucesso (uma fonte que falhe durante 30 min deixa de ser esperada), e é anunciado no máximo uma vez por dia, se houver novidades. Também o podes pedir à mão. Regras completas em [Resumo do dia](docs/features/daily-summary-and-timeline.md).
 
-**Experimentar:** os botões de teste em **Definições → Avisos** e **Definições → Claude** mostram cada aviso no teu Mac. Há imagens em [Avisos e alertas](docs/features/alerts.md).
+**Experimentar:** os botões de teste no fim de **Definições → Avisos** mostram cada aviso no teu Mac. Há imagens em [Avisos e alertas](docs/features/alerts.md).
 
 ### Gestão da sprint
 
@@ -196,7 +196,7 @@ Com o Jira ligado, passa para a segunda página da ilha (deslizar com dois dedos
 
 ### Aparência e movimento
 
-Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo e a música no rodapé), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), a velocidade e a elasticidade, com pré-visualização.
+Em **Definições → Aparência** escolhes o estilo (**Camadas**, os teus blocos em colunas, ou **Bento**, com números grandes em cima (o do Claude mostra a sessão e a semana), as listas por baixo e a música no rodapé), o tema (Clássico, o padrão, com as cores de sempre, ou Neutro, em cinzento com um só acento), o Liquid Glass (macOS 26+) e o tamanho: **Normal** ou **Compacto**, com cards mais pequenos e linhas de uma só linha. O tamanho também pode ter um atalho de teclado próprio, em **Definições → Geral**. Também escolhes o efeito de abrir e fechar (Mola, Génio, Gota, Dissolver, Dobradiça, Fenda), com pré-visualização; a velocidade e a elasticidade estão em **Avançado**.
 
 Imagens dos estilos, dos temas e dos tamanhos em [Layout e aparência](docs/features/layout-and-appearance.md).
 
@@ -208,7 +208,7 @@ Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibil
 - **Sem avisos do macOS:** a app tem de estar instalada como `.app` e com notificações permitidas.
 - **Não incomodar com o Focus do macOS:** precisa de Acesso Total ao Disco.
 - **O botão de pausa deixou de funcionar depois de uma build:** a assinatura ad-hoc mudou; volta a dar a permissão de Acessibilidade.
-- **A sprint não aparece:** confirma que o Jira está ligado, que há uma sprint ativa e que **Definições → Jira → Sprint** está ligado; se falhar, o motivo fica no registo de erros.
+- **A sprint não aparece:** confirma que o Jira está ligado, que há uma sprint ativa e que o card **Sprint atual** está ligado em **Definições → Cards**; se falhar, o motivo fica no registo de erros.
 - **Registo de erros:** menu da barra → **Registo de erros…**.
 
 ## Desenvolvimento

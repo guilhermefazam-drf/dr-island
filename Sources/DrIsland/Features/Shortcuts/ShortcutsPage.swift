@@ -11,7 +11,7 @@ struct ShortcutsPage: View {
         Form {
             Section {
                 if list.isEmpty {
-                    Text("Ainda não adicionaste nenhum atalho.").foregroundStyle(.secondary)
+                    Text("Ainda não adicionaste nenhuma app.").foregroundStyle(.secondary)
                 }
                 ForEach(list) { shortcut in row(shortcut) }
                     .onMove { from, to in
@@ -19,15 +19,13 @@ struct ShortcutsPage: View {
                     }
                 Button("Adicionar app…") { addApp() }
             } header: {
-                Text("Atalhos na ilha")
+                Text("Apps no rodapé da ilha")
             } footer: {
-                Text(
-                    "Um clique abre a app, ou passa-a para a frente se já estiver aberta. Com uma pasta definida, a app abre nessa pasta (por exemplo, um projeto no VS Code). Arrasta para mudar a ordem."
-                )
+                SectionNote("Um clique abre a app, na pasta que escolheres no menu de cada uma. Arrasta para mudar a ordem.")
             }
             let suggestions = ShortcutList.availableSuggestions(pinned: list) { FileManager.default.fileExists(atPath: $0) }
             if !suggestions.isEmpty {
-                Section("Sugestões instaladas") {
+                Section("Sugestões") {
                     ForEach(suggestions, id: \.self) { path in
                         HStack {
                             Image(nsImage: AppIcons.icon(forFile: path)).resizable().interpolation(.high).frame(width: 22, height: 22)

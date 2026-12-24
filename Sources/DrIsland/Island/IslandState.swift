@@ -14,6 +14,11 @@ final class IslandState {
     /// The taller of the two pages: the island stays open while the pointer is anywhere over either, so turning to the
     /// shorter page does not leave the pointer outside it and close the island.
     var hitHeight: CGFloat = 0
+    /// How far the closed island grows to the left of the notch, for the music controls; 0 without them.
+    var playingWidth: CGFloat = 0 {
+        didSet { if oldValue != playingWidth { playingWidthChanged?() } }
+    }
+    @ObservationIgnored var playingWidthChanged: (() -> Void)?
     /// "+N mais" clicked: show the full list for that section until the island closes.
     var expandedPRGroups: [PRList: Set<PullRequestGroup.Kind>] = [:]
     var showAllJira = false

@@ -1,9 +1,11 @@
 import DrIslandCore
-import ServiceManagement
 import SwiftUI
 
 /// The settings window: a sidebar with the pages grouped by what they are about, and the page on the right.
 struct SettingsView: View {
+    let store: UsageStore
+    let prStore: PullRequestStore
+    let jiraStore: JiraStore
     let costStore: CostStore
     let historySync: HistorySyncStore
     @State private var page: SettingsPage = {
@@ -40,21 +42,16 @@ struct SettingsView: View {
 
     @ViewBuilder private var detail: some View {
         switch page {
-        case .general: GeneralPage()
+        case .general: GeneralPage(sync: historySync)
+        case .cards: CardsPage()
         case .appearance: AppearancePage()
-        case .content: ContentPage()
-        case .layout: LayoutPage()
-        case .claude: ClaudePage()
-        case .cost: CostPage(costStore: costStore)
-        case .github: GitHubPage()
-        case .jira: JiraPage()
+        case .claude: ClaudePage(store: store, costStore: costStore)
+        case .github: GitHubPage(store: prStore)
+        case .jira: JiraPage(store: jiraStore)
+        case .focus: FocusPage()
         case .shortcuts: ShortcutsPage()
         case .alerts: AlertsPage()
-        case .events: EventsPage()
-        case .day: DayPage()
-        case .history: HistoryPage(sync: historySync)
-        case .log: LogPage()
-        case .focus: FocusPage()
+        case .activity: ActivityPage()
         case .about: AboutPage()
         }
     }

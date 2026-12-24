@@ -166,7 +166,7 @@ struct ClaudeBlock: View {
         }
         .accessibilityElement(children: .combine)
         .islandTip(
-            "Equivalente à API, a preços editáveis nas Definições → Custo. Estimado a partir dos logs locais do Claude Code.",
+            "Equivalente à API, a preços editáveis nas Definições → Claude. Estimado a partir dos logs locais do Claude Code.",
             reads: .hint)
     }
 

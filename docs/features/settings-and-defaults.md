@@ -2,6 +2,8 @@
 
 *[← Índice das funcionalidades](../features.md)*
 
+O que está em cada página: [Páginas das Definições](layout-and-appearance.md).
+
 | Definição | Default |
 |---|---|
 | Limiar âmbar / vermelho | 60% / 85% |
@@ -29,7 +31,8 @@
 | `menuBarText` | desligado |
 | `settingsSyncEnabled` | ligado |
 | `historySyncMode` | gist |
-| `showMusic` | ligado |
+| `showMusic` (desligado, o card da música sai da ilha) | ligado |
+| `musicIndicator` (onda e pausa com a ilha fechada, enquanto toca) | ligado |
 | `showFocus` | desligado |
 | Foco / curta / longa / rondas | 25 / 5 / 15 / 4 |
 | `showTimeline` | desligado |
@@ -45,9 +48,10 @@
 | Tema / Liquid Glass / tamanho / estilo | Clássico / desligado / Normal / Camadas |
 | Atalho para alternar o tamanho | desligado |
 | `alertConfetti` | ligado |
-| `alertCIStarted` («CI a correr») | desligado |
-| `alertPeekFullscreen` («Mini ilha em ecrã inteiro») | desligado |
+| `alertCIStarted` («CI a começar») | desligado |
+| `alertPeekFullscreen` («Mini ilha por cima de apps em ecrã inteiro») | desligado |
 | `alertPeekAllScreens` («Mini ilha em todos os ecrãs») | desligado, não sincronizado |
 | `showOwner` | ligado |
+| `borderAnimation` (borda animada com música) | ligado |
 | `claudeUpdateAnimation` | ligado |
 | `claudeNewSessionAnimation` | ligado |

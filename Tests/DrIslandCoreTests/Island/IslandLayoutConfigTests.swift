@@ -175,6 +175,12 @@ import Testing
         #expect(layout.hidden == [.jira, .music])
     }
 
+    @Test func presetForAColumnCount() {
+        #expect(IslandLayoutConfig.preset(columns: 1) == .vertical)
+        #expect(IslandLayoutConfig.preset(columns: 2) == .twoColumns)
+        #expect(IslandLayoutConfig.preset(columns: 3) == .threeColumns)
+    }
+
     @Test func withHiddenReplacesTheSet() {
         let layout = IslandLayoutConfig.vertical.setting(.music, hidden: true).withHidden([.alerts])
         #expect(layout.hidden == [.alerts])

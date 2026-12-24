@@ -4,6 +4,17 @@
 
 ## Por lançar
 
+- Enquanto toca música, a ilha fechada cresce para a esquerda com uma onda animada e um botão de pausa. Liga-se e desliga-se em Definições → Cards → «Música com a ilha fechada».
+- Enquanto toca música, a borda do notch ganha um degradê que corre devagar e um brilho à volta, com o uso do Claude por cima. A animação desliga-se em Definições → Aparência → «Borda animada com música».
+- Ao fechar a ilha, a borda volta a crescer a partir do notch, sem atraso.
+- A app nota logo quando o Spotify ou a Música começam, pausam ou mudam de faixa.
+- Definições reorganizadas: 11 páginas em vez de 16, por grupos (Ilha, Fontes, Ferramentas, Avisos, Dr Island). Nenhuma opção desapareceu e as escolhas de cada um mantêm-se.
+- Novo Definições → Cards, em vez de Conteúdo e Layout: um só interruptor por card, com a coluna e a ordem. Se a fonte estiver desligada, a linha diz qual e leva até lá.
+- Claude, GitHub e Jira passam a mostrar o estado da ligação, o que falta e o comando a correr. O custo está na página do Claude.
+- As opções raras (JQL, caminho do `gh`, calibração, preços, intervalos de leitura, ajuste do notch) ficam em «Avançado», fechado, no fim da página a que pertencem.
+- «O que avisar» e «Avisos» juntam-se numa página; «Dia» e «Histórico» passam a «Atividade» (também no menu da barra); a cópia de segurança passa para Geral, com os dois atalhos de teclado.
+- Corrigido: com a música desligada nas definições, o card continuava na ilha com «Nada a tocar».
+- No modo «Editar», o olho também volta a ligar um card desligado nas Definições.
 - Novo «Tamanho da letra» em Definições → Aparência, de 100 % a 140 %: as linhas, os cards e a largura da ilha crescem com ela.
 - Os PRs aparecem em dois grupos, «Pendentes de aprovação» e «Falta merge», em «Meus» e em «A rever», cada um com o seu «+N mais». As linhas deixam de ter a etiqueta «falta merge», que o grupo já diz.
 - Novo «Máximo de PRs por lista» em Definições → GitHub, de 1 a 50 (10 por omissão). Ao expandir aparecem todos, sem o teto de 8.

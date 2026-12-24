@@ -36,6 +36,25 @@ public enum NotchGeometry {
         return NotchMetrics(width: fallbackPillWidth, height: max(menuBarHeight, 24), hasNotch: false)
     }
 
+    /// Where the pointer opens the closed island: the notch with a small margin, past the screen edge so the very top row
+    /// counts.
+    public static func hotRect(screenFrame: CGRect, metrics: NotchMetrics) -> CGRect {
+        topCenteredFrame(
+            screenFrame: screenFrame, size: CGSize(width: metrics.width + 12, height: metrics.height + 6),
+            centerOffset: metrics.centerOffset
+        )
+        .offsetBy(dx: 0, dy: 6)
+    }
+
+    /// The music controls beside the closed notch, on its left; empty without them. The pointer clicks them there instead
+    /// of opening the island.
+    public static func wingRect(screenFrame: CGRect, metrics: NotchMetrics, width: CGFloat) -> CGRect {
+        guard width > 0 else { return .null }
+        let notch = topCenteredFrame(
+            screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
+        return CGRect(x: notch.minX - width, y: notch.minY, width: width, height: metrics.height + 6)
+    }
+
     /// A rect of `size` centered horizontally (plus `centerOffset`) and flush with the top of `screenFrame` (AppKit coordinates).
     public static func topCenteredFrame(screenFrame: CGRect, size: CGSize, centerOffset: CGFloat = 0) -> CGRect {
         CGRect(

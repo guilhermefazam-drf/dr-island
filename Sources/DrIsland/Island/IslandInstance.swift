@@ -48,6 +48,11 @@ final class IslandInstance {
         self.focusStore = focusStore
         self.managementStore = managementStore
         self.openSettings = openSettings
+        // The controls can come and go under a pointer that does not move: what takes clicks has to follow them.
+        state.playingWidthChanged = { [weak self] in
+            guard let self, !self.state.expanded, !self.previewing else { return }
+            self.panel?.ignoresMouseEvents = !self.overControls(NSEvent.mouseLocation)
+        }
         // The border waits for the launch splash; if it never plays here (a screen plugged in later, the island opened first), do not keep it away.
         DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
             MainActor.assumeIsolated { self?.state.splashPending = false }
@@ -299,10 +304,13 @@ final class IslandInstance {
     // MARK: Hover
 
     private var hotRect: CGRect {
-        let frame = NotchGeometry.topCenteredFrame(
-            screenFrame: screenFrame, size: CGSize(width: metrics.width + 12, height: metrics.height + 6),
-            centerOffset: metrics.centerOffset)
-        return frame.offsetBy(dx: 0, dy: 6)  // extends above the screen edge so the very top row counts
+        NotchGeometry.hotRect(screenFrame: screenFrame, metrics: metrics)
+    }
+
+    /// The pointer is over the music controls of the closed island, which take clicks; everything else passes through.
+    private func overControls(_ point: CGPoint) -> Bool {
+        !state.expanded && state.peek.isEmpty
+            && NotchGeometry.wingRect(screenFrame: screenFrame, metrics: metrics, width: state.playingWidth).contains(point)
     }
 
     private var expandedRect: CGRect {
@@ -314,8 +322,9 @@ final class IslandInstance {
         guard !previewing else { return }
         // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
         // Also with hover off: an island opened by the shortcut must not take the clicks around it.
-        panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
-        guard Settings.expandOnHover else { return }
+        let overControls = overControls(point)
+        panel?.ignoresMouseEvents = !(overControls || state.expanded && expandedRect.contains(point))
+        guard Settings.expandOnHover, !overControls else { return }
         if state.expanded {
             if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
                 cancelCollapse()

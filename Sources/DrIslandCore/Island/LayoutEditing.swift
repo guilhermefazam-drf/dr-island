@@ -10,7 +10,7 @@ public enum LayoutEditing {
         case empty
         /// Turned off in Settings.
         case disabled
-        /// Hidden by the user (eye button or Settings → Layout): kept in its place but left out of the island.
+        /// Hidden by the user (eye button or Settings → Cards): kept in its place but left out of the island.
         case hidden
         /// Bento shows it elsewhere (numbers, dock or events strip); its place only counts in Camadas.
         case heldOutside

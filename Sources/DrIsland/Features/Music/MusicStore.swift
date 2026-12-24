@@ -10,6 +10,12 @@ import Observation
 final class MusicStore {
     private(set) var nowPlaying: NowPlaying?
     private(set) var artwork: NSImage?
+    var isPlaying: Bool { nowPlaying?.isPlaying == true }
+    /// Paused from the island a moment ago: the closed island's controls stay, to be able to press play.
+    private var pausedHere = false
+    private var pausedHereTimer: Task<Void, Never>?
+    /// The closed island shows the controls while music plays and for a moment after pausing it from the island.
+    var showsControls: Bool { isPlaying || (pausedHere && nowPlaying != nil) }
 
     private var loop: Task<Void, Never>?
     /// The wait between readings; cancelling it reads at once (the island opened, the screens woke).
@@ -17,6 +23,9 @@ final class MusicStore {
     /// The islands (one per screen) that are open right now.
     private var openIslands: Set<ObjectIdentifier> = []
     private var observingResume = false
+    /// A player said something changed while a reading was already running: read again right after it.
+    private var changedDuringReading = false
+    private var isReading = false
     private var artworkKey: String?
     private var systemTitle: String?
     private var systemArtwork: Data?
@@ -45,12 +54,22 @@ final class MusicStore {
         if !observingResume {
             observingResume = true
             ActivityGate.shared.onResume { [weak self] in self?.wake() }
+            for name in MusicPolling.playerNotifications {
+                DistributedNotificationCenter.default().addObserver(forName: Notification.Name(name), object: nil, queue: .main) {
+                    [weak self] _ in MainActor.assumeIsolated { self?.playerChanged() }
+                }
+            }
         }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
-                if self.screensActive { await self.poll() }
-                await self.wait()
+                if self.screensActive {
+                    self.isReading = true
+                    self.changedDuringReading = false
+                    await self.poll()
+                    self.isReading = false
+                }
+                if !self.changedDuringReading { await self.wait() }
             }
         }
     }
@@ -59,13 +78,19 @@ final class MusicStore {
 
     /// Sleeps until the next reading is due (see `MusicPolling`), or until `wake()`.
     private func wait() async {
-        let seconds = MusicPolling.interval(islandOpen: !openIslands.isEmpty, screensActive: screensActive)
+        let seconds = MusicPolling.interval(
+            islandOpen: !openIslands.isEmpty, screensActive: screensActive, showsPlaying: showsControls && Settings.musicIndicator)
         let pause = Task { _ = try? await Task.sleep(for: .seconds(seconds ?? 3600)) }
         self.pause = pause
         await pause.value
     }
 
     private func wake() { pause?.cancel() }
+
+    private func playerChanged() {
+        guard Settings.showMusic else { return }
+        if isReading { changedDuringReading = true } else { wake() }
+    }
 
     /// Called by each island as it opens and closes: the track is read every few seconds only while one is open,
     /// and once at once when it opens.
@@ -166,12 +191,30 @@ final class MusicStore {
         if needsAutomation { MediaKeys.openSettings(pane: "Privacy_Automation") } else { MediaKeys.requestAccess() }
     }
 
-    func playPause() { send(.toggle) }
+    func playPause() {
+        if isPlaying { holdControls() }
+        send(.toggle)
+    }
+
+    private func holdControls() {
+        pausedHere = true
+        pausedHereTimer?.cancel()
+        pausedHereTimer = Task { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(PlayingWing.holdAfterPause))) != nil else { return }
+            self?.pausedHere = false
+        }
+    }
+
     func next() { send(.next) }
     func previous() { send(.previous) }
 
     private func send(_ command: Command) {
         guard let player = nowPlaying?.player else { return }
+        if DemoData.isOn {
+            // The made-up track has no player: never touch the real one.
+            if command == .toggle, let track = nowPlaying { nowPlaying = track.toggled() }
+            return
+        }
         if player == .system {
             // Browsers and other apps have no script: the media keys reach them, with the Accessibility permission.
             guard MediaKeys.isAllowed else {

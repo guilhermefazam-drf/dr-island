@@ -28,6 +28,7 @@ enum SettingsKey {
     static let animBounce = "animBounce"  // 0…1, how much the island overshoots
     static let animCollapseDelay = "animCollapseDelay"  // seconds the pointer may be away before it closes
     static let animEffect = "animEffect"  // IslandEffect.rawValue
+    static let borderAnimation = "borderAnimation"  // while music plays, the border's colours flow and its halo breathes
     static let claudeUpdateAnimation = "claudeUpdateAnimation"  // the border sweeps on every fresh Claude reading
     static let claudeNewSessionAnimation = "claudeNewSessionAnimation"  // the border flashes when a new Claude session starts
     static let claudeNewSessionNotice = "claudeNewSessionNotice"  // the mini island says "Nova sessão" (never logged)
@@ -40,7 +41,7 @@ enum SettingsKey {
     static let alertSound = "alertSound"
     static let alertComments = "alertComments"  // new comments and mentions on PRs
     static let alertMerged = "alertMerged"  // own PR merged
-    static let alertCIStarted = "alertCIStarted"  // «CI a correr» on own PRs (every push; off by default)
+    static let alertCIStarted = "alertCIStarted"  // «CI a começar» in the settings, on own PRs (every push; off by default)
     static let alertPeekFullscreen = "alertPeekFullscreen"  // the mini island also comes down over an app in full screen
     static let alertPeekAllScreens = "alertPeekAllScreens"  // the mini island comes down on every screen, not just the pointer's
     static let alertJira = "alertJira"  // Jira task changes
@@ -55,6 +56,9 @@ enum SettingsKey {
     static let quietFocus = "quietFocus"  // also stay silent while a macOS Focus is on
     static let quietMuted = "quietMuted"  // manual "silenciar agora"
     static let alertsReadAt = "alertsReadAt"  // when the alerts were last read, for the header bell
+    // What the settings window last showed. No default is registered, so they stay on this Mac.
+    static let activityPeriod = "activityPeriod"  // «Atividade»: ActivityPage.wholeHistory, or how many days back
+    static let aboutTab = "aboutTab"  // «Acerca e diagnóstico»: AboutPage.Tab.rawValue
     static let alertHistory = "alertHistory"  // JSON list of AlertEntry
     static let historySyncMode = "historySyncMode"  // HistorySyncMode: "gist" (default) | "oneDrive" | "local"
     // timeIntervalSince1970 of the last "Limpar histórico" (0 = never), synced so other Macs drop it too
@@ -96,6 +100,7 @@ enum SettingsKey {
     static let showCost = "showCost"  // today's tokens and cost in the island
     static let modelPrices = "modelPrices"  // JSON PriceTable
     static let showMusic = "showMusic"  // now-playing player in the island
+    static let musicIndicator = "musicIndicator"  // the closed island grows with the music controls while music plays
     static let usageHistory = "usageHistory"  // JSON list of DayUsage
     static let showHistory = "showHistory"  // the small chart in the island
     static let showIsland = "showIsland"  // false = menu bar only

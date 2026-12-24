@@ -1,23 +1,21 @@
-import DrIslandCore
-import ServiceManagement
-import SwiftUI
+import Foundation
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, appearance, content, layout, claude, cost, github, jira, shortcuts, focus, alerts, events, day, history, log, about
+    case general, cards, appearance, claude, github, jira, focus, shortcuts, alerts, activity, about
 
     var id: String { rawValue }
     /// UserDefaults key that asks the next settings window to open on a given page.
     static let pendingKey = "settingsPagePending"
 
     enum Group: String, CaseIterable, Identifiable {
-        case island, sources, tools, interaction, about
+        case island, sources, tools, alerts, about
         var id: String { rawValue }
         var title: String {
             switch self {
             case .island: return "Ilha"
             case .sources: return "Fontes"
             case .tools: return "Ferramentas"
-            case .interaction: return "Interação"
+            case .alerts: return "Avisos"
             case .about: return "Dr Island"
             }
         }
@@ -25,11 +23,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
 
     var group: Group {
         switch self {
-        case .general, .appearance, .content, .layout: return .island
-        case .claude, .cost, .github, .jira: return .sources
-        case .shortcuts, .focus: return .tools
-        case .alerts, .events, .day, .history: return .interaction
-        case .log: return .about
+        case .general, .cards, .appearance: return .island
+        case .claude, .github, .jira: return .sources
+        case .focus, .shortcuts: return .tools
+        case .alerts, .activity: return .alerts
         case .about: return .about
         }
     }
@@ -37,42 +34,52 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .general: return "Geral"
+        case .cards: return "Cards"
         case .appearance: return "Aparência"
-        case .content: return "Conteúdo"
-        case .layout: return "Layout"
         case .claude: return "Claude"
-        case .cost: return "Custo"
         case .github: return "GitHub"
         case .jira: return "Jira"
-        case .shortcuts: return "Atalhos"
         case .focus: return "Foco"
+        case .shortcuts: return "Apps no rodapé"
         case .alerts: return "Avisos"
-        case .events: return "O que avisar"
-        case .day: return "Dia"
-        case .history: return "Histórico"
-        case .log: return "Registo de erros"
-        case .about: return "Acerca"
+        case .activity: return "Atividade"
+        case .about: return "Acerca e diagnóstico"
         }
     }
 
     var icon: String {
         switch self {
         case .general: return "gearshape"
+        case .cards: return "rectangle.3.group"
         case .appearance: return "paintbrush"
-        case .content: return "rectangle.3.group"
-        case .layout: return "rectangle.split.3x1"
         case .claude: return "gauge.with.dots.needle.50percent"
-        case .cost: return "dollarsign.circle"
         case .github: return "arrow.triangle.pull"
         case .jira: return "checklist"
-        case .shortcuts: return "square.grid.2x2"
         case .focus: return "timer"
+        case .shortcuts: return "square.grid.2x2"
         case .alerts: return "bell.badge"
-        case .events: return "list.bullet.rectangle"
-        case .day: return "chart.xyaxis.line"
-        case .history: return "clock.arrow.circlepath"
-        case .log: return "exclamationmark.triangle"
+        case .activity: return "clock.arrow.circlepath"
         case .about: return "info.circle"
         }
+    }
+}
+
+extension SettingsPage {
+    /// Opens the settings window on `page`, whether or not it is already open.
+    @MainActor static func open(_ page: SettingsPage) {
+        UserDefaults.standard.set(page.rawValue, forKey: pendingKey)  // read when the window is created
+        NotificationCenter.default.post(name: .openSettingsWindow, object: nil)
+        NotificationCenter.default.post(name: .showSettingsPage, object: page.rawValue)  // and when it already exists
+    }
+
+    /// «Atividade» on the last 30 days, or on today with its chart.
+    @MainActor static func openActivity(today: Bool) {
+        UserDefaults.standard.set(today ? 0 : ActivityPage.wholeHistory, forKey: SettingsKey.activityPeriod)
+        open(.activity)
+    }
+
+    @MainActor static func openErrorLog() {
+        UserDefaults.standard.set(AboutPage.Tab.log.rawValue, forKey: SettingsKey.aboutTab)
+        open(.about)
     }
 }

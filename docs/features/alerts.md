@@ -9,7 +9,7 @@
 | Pulso da borda | ligado | 2 flashes, cor do tom |
 | Ponto azul | ligado | até abrir a ilha |
 | Linha destacada com tag | ligado | no tema Neutro, em vez do fundo tingido, um ponto à esquerda (azul: precisa de ti; vermelho: está partido) |
-| Confetti | ligado | só aparece com a Mini ilha ligada; definição `alertConfetti` (default ligado) em Definições → Avisos; botão "Testar confetti" simula um PR aprovado; ~2,2 s, 36 peças, animação guiada pelo relógio (`ConfettiBurst`, TimelineView) que dispara em PR aprovado ou merged |
+| Confetti | ligado | só aparece com a Mini ilha ligada; definição `alertConfetti` (default ligado) em Definições → Avisos; botão «Celebração» simula um PR aprovado; ~2,2 s, 36 peças, animação guiada pelo relógio (`ConfettiBurst`, TimelineView) que dispara em PR aprovado ou merged |
 | Aprovação de review | ligado (mesma definição) | quando um review aprova um PR meu (`reviewApproved`): um cometa verde dá a volta ao contorno da mini ilha (~1 s) a largar faíscas (riscos curtos brancos, verdes e âmbar que saltam para fora da cabeça, abrandam, caem um pouco e apagam-se; fixos e repetíveis, desenhados num `Canvas`), com uma pequena explosão de faíscas onde a volta fecha; a borda acende quando fecha e, logo a seguir, sai de trás da borda direita um avatar redondo com as iniciais de quem aprovou (um por aprovador, máx. 3, sobrepostos) com um pequeno visto verde; ~2,8 s no total, guiado pelo relógio (`ApprovalCelebration`). Não toca se o confetti já disparar no mesmo aviso. Partilha `alertConfetti` (o interruptor chama-se agora «Celebrações»); botão «Testar aprovação de review»; desligado com Reduzir movimento |
 | Banner | desligado | a ilha abre sozinha uns segundos |
 | Notificação macOS | desligado | requer bundle `.app` |
@@ -51,11 +51,11 @@
 
 **Origem do aviso**
 - Todas as mensagens começam pela origem, no formato `ORIGEM - texto`: `GIT - PR aprovado: #n`, `JIRA - Novo comentário em TEP-1`. Outras origens: `CLAUDE` (nova sessão), `REDE` (offline/online), `RESUMO` (briefing, só o título).
-- Vale para a notificação do macOS, a mini ilha (marca pequena com a origem antes do código), a lista do sino, o histórico (Definições → Avisos e Dia) e a linha do tempo.
+- Vale para a notificação do macOS, a mini ilha (marca pequena com a origem antes do código), a lista do sino, o histórico (Definições → Atividade) e a linha do tempo.
 - As entradas antigas do histórico foram gravadas sem origem: ao mostrar, o app junta-a (`AlertEntry.displayMessage`); os dados guardados não mudaram.
 
 **Avisos simulados**
-- "Testar avisos" e "Testar confetti" usam um PR real da lista para mostrar a etiqueta na linha, mas NÃO são gravados nos "não vistos" (`sampleIDs`). O «novo review» de teste vai para o primeiro PR à espera do meu review (os outros, para o primeiro PR meu).
+- Os botões de «Experimentar na ilha» (Definições → Avisos) usam um PR real da lista para mostrar a etiqueta na linha, mas NÃO são gravados nos "não vistos" (`sampleIDs`). O «novo review» de teste vai para o primeiro PR à espera do meu review (os outros, para o primeiro PR meu).
 
 **O que avisar**
 - Avisam SEMPRE: PR meu aberto, review pedido (também pedido de novo), CI, aprovações (pessoas e CodeRabbit), comentários e pedidos de alterações do CodeRabbit, alterações pedidas, conflitos, novos commits e aprovação da equipa nos PRs que já reviste.
@@ -72,9 +72,9 @@
 - 30 dias, máx. 300, mais recentes primeiro. O mesmo alerta (mesmo PR, tipo e texto) repetido nas últimas 12 h não duplica; outro estado ou outra pessoa a aprovar é um alerta novo. Comentários, CodeRabbit e novos commits só contam como repetidos durante 1 min, porque cada um é um acontecimento novo com o mesmo texto (`repeatWindow`).
 - Só PRs e Jira (offline/online, nova sessão e briefing nunca entram). Entradas de tipos antigos removidos são ignoradas ao ler.
 - Filtro por origem (Tudo / PRs / Jira); clicar abre o PR/task.
-- Acesso: menu da barra "Histórico de avisos…", Definições, sino («Ver histórico»).
+- Acesso: menu da barra «Atividade…», Definições → Atividade (os últimos 30 dias ou um só dia, com o gráfico por hora e «Em números»), sino («Ver histórico»).
 
-**Cópia de segurança do histórico** (`HistorySyncStore`, `HistorySync`; Definições → Histórico → "Guardar em")
+**Cópia de segurança do histórico** (`HistorySyncStore`, `HistorySync`; Definições → Geral → Cópia de segurança → «Guardar o histórico em»)
 - O histórico fica sempre neste Mac (UserDefaults); a cópia só acrescenta. Uma falha de sincronização mostra o erro na página e no registo de erros, sem perder nada.
 - **Gist do GitHub** (default): gist secreto `dr-island-sync.json` na conta do `gh` (sem tokens na app; precisa do scope `gist`). No arranque procura um gist com esse ficheiro; se não houver, cria-o. O id e a conta ficam guardados; se o `gh` mudar de conta, procura de novo. Secreto = não listado: quem tiver o link consegue abri-lo.
 - **OneDrive**: pasta `Dr Island` dentro de `~/Library/CloudStorage/OneDrive-…` (a da empresa antes da pessoal), um ficheiro por Mac (`dr-island-historico-<nome-do-mac>.json`), por isso o OneDrive nunca cria cópias de conflito. Lê e junta os ficheiros de todos os Macs. Se a pasta não existir, a opção aparece como "não encontrado" e não pode ser escolhida.
@@ -86,7 +86,7 @@
 - Ficheiro `dr-island-settings.json` no mesmo gist secreto do histórico, com a data da última alteração, o Mac e os valores (`SettingsBackup`, DrIslandCore).
 - Vão todas as preferências com default em `Settings.registerDefaults()`, menos (`SyncedSettings.excluded`): caminho do `gh`, ecrãs (todos/desligados/ecrã da ilha), ajuste do notch, calibração interna do uso, o histórico e a sua configuração, a contabilidade desta sincronização, «silenciar agora», estado do resumo do dia, timer a correr e uso diário. O token do Jira nunca vai (só está na Keychain).
 - Regras (`SettingsSync`): ganha a alteração mais recente (`settingsChangedAt`, carimbada ~2 s depois de uma preferência mudar neste Mac); um Mac que nunca sincronizou as definições (`settingsSyncedOnce`) adota as do gist; só se aplicam chaves conhecidas e do mesmo tipo; o que vem do gist não conta como alteração local.
-- Sincroniza com o histórico (arranque, 15 min, "Sincronizar agora") e 5 s depois de uma alteração. Ao sair do modo «Editar» da ilha («Concluído», atalho ou a ilha a fechar) o layout vai logo, sem esperar (`settingsEditFinished`). Uma falha aparece à parte em Definições → Histórico e no registo de erros, sem afetar o histórico.
+- Sincroniza com o histórico (arranque, 15 min, "Sincronizar agora") e 5 s depois de uma alteração. Ao sair do modo «Editar» da ilha («Concluído», atalho ou a ilha a fechar) o layout vai logo, sem esperar (`settingsEditFinished`). Uma falha aparece à parte em Definições → Geral → Cópia de segurança e no registo de erros, sem afetar o histórico.
 
 **Registo de erros: o que não é escrito** (`ErrorLog`; `~/Library/Logs/DrIsland/errors.log`, menu da barra → «Registo de erros…»)
 - A mesma mensagem da mesma fonte só é escrita uma vez a cada 30 min.

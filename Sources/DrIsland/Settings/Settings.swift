@@ -39,6 +39,7 @@ enum Settings {
             SettingsKey.animEffect: IslandEffect.default.rawValue,
             SettingsKey.alertPulse: true,
             SettingsKey.claudeNewSessionNotice: true,
+            SettingsKey.borderAnimation: true,
             SettingsKey.claudeUpdateAnimation: true,
             SettingsKey.claudeNewSessionAnimation: true,
             SettingsKey.alertDot: true,
@@ -99,6 +100,7 @@ enum Settings {
             SettingsKey.showCost: false,
             SettingsKey.modelPrices: PriceTable.standard.encoded(),
             SettingsKey.showMusic: true,
+            SettingsKey.musicIndicator: true,
             SettingsKey.usageHistory: "[]",
             SettingsKey.showHistory: false,
             SettingsKey.showIsland: true,
@@ -268,6 +270,7 @@ enum Settings {
     }
     static var costEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.costEnabled) }
     static var showMusic: Bool { UserDefaults.standard.bool(forKey: SettingsKey.showMusic) }
+    static var musicIndicator: Bool { UserDefaults.standard.bool(forKey: SettingsKey.musicIndicator) }
     static var showIsland: Bool { UserDefaults.standard.bool(forKey: SettingsKey.showIsland) }
     /// Stable ids (display UUIDs) of the screens the user switched the island off on.
     static var disabledScreens: Set<String> {
