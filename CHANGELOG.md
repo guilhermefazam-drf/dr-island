@@ -4,6 +4,8 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.4.0] — 2026-12-24
+
 ### Adicionado
 - Ilha arrastável: podes levá-la para qualquer borda do ecrã (no notch, com ⌘). Em cima ou em baixo fica uma barrinha com os números do dia; numa lateral, uma coluna fina. A posição fica guardada por ecrã e repõe-se em Definições → Geral.
 - Enquanto a arrastas, um contorno mostra onde vai encaixar; ao largar, voa até lá com a velocidade do gesto e muda de forma pelo caminho. Respeita «Reduzir movimento».

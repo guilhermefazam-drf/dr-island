@@ -4,6 +4,8 @@
 
 ## Por lançar
 
+## v1.4.0 (24/dez/2026)
+
 - [Ilha arrastável](./draggable-island.md) para qualquer borda do ecrã, com a posição guardada por ecrã: barrinha em cima e em baixo, coluna nas laterais.
 - Arrastar mostra um contorno no sítio onde a ilha vai encaixar; ao largar, ela voa até lá com uma mola que continua a velocidade do gesto e muda de forma pelo caminho.
 - Fora do centro, a faixa aberta empilha os cards em colunas equilibradas, e o painel lateral tem saudação, estado da ligação e sino dos avisos.
