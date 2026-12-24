@@ -4,6 +4,8 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+## [1.3.0] — 2026-12-24
+
 ### Adicionado
 - Música com a ilha fechada: enquanto toca, a ilha cresce para a esquerda com uma onda animada e um botão de pausa. Desliga-se em Definições → Cards.
 - Enquanto toca música, a borda do notch ganha um degradê em movimento e um brilho à volta, com o uso do Claude por cima. A animação desliga-se em Definições → Aparência.

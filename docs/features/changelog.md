@@ -4,6 +4,8 @@
 
 ## Por lançar
 
+## v1.3.0 (24/dez/2026)
+
 - Enquanto toca música, a ilha fechada cresce para a esquerda com uma onda animada e um botão de pausa. Liga-se e desliga-se em Definições → Cards → «Música com a ilha fechada».
 - Enquanto toca música, a borda do notch ganha um degradê que corre devagar e um brilho à volta, com o uso do Claude por cima. A animação desliga-se em Definições → Aparência → «Borda animada com música».
 - Ao fechar a ilha, a borda volta a crescer a partir do notch, sem atraso.
