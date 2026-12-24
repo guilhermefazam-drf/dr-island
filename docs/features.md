@@ -22,6 +22,7 @@ Este índice organiza as regras de negócio, os comportamentos e as limitações
 | Canais, regras, histórico e sincronização de avisos | [Avisos e alertas](./features/alerts.md) |
 | Briefing diário e atividade ao longo do dia | [Resumo do dia e gráfico de eventos](./features/daily-summary-and-timeline.md) |
 | Colunas, modo de edição, estilos, temas e acessibilidade | [Layout e aparência](./features/layout-and-appearance.md) |
+| Arrastar a ilha para outra borda do ecrã (no notch, com ⌘) | [Ilha arrastável](./features/draggable-island.md) |
 | Identificação do autor ou responsável nas linhas | [Marca de dono nas linhas](./features/row-owner-badge.md) |
 | Métricas e gráficos da sprint | [Gestão da sprint](./features/sprint-management.md) |
 

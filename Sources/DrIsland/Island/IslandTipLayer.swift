@@ -14,8 +14,8 @@ struct IslandTipLayer: View {
 
     var body: some View {
         if let tip = tips.tip, state.expanded {
-            let left = (expandedSize.width - state.visibleWidth) / 2 + 6
-            let right = (expandedSize.width + state.visibleWidth) / 2 - 6 - size.width
+            let left = (expandedSize.width - state.visibleWidth) / 2 + state.visibleOffset + 6
+            let right = (expandedSize.width + state.visibleWidth) / 2 + state.visibleOffset - 6 - size.width
             let x = min(max(tip.anchor.midX - size.width / 2, left), max(right, left))
             let below = tip.anchor.maxY + 6
             let y = below + size.height > state.visibleHeight - 4 ? max(tip.anchor.minY - size.height - 6, 4) : below

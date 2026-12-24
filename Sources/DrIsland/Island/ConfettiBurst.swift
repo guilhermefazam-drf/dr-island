@@ -6,6 +6,8 @@ struct ConfettiBurst: View {
     let tick: Int
     @State private var progress: CGFloat = 0
     @Environment(\.islandPalette) private var palette
+    /// Drawn mirrored at the bottom of the screen: gravity flips too, so it still falls down.
+    @Environment(\.islandAnchor) private var anchor
 
     private struct Piece: Identifiable {
         let id: Int
@@ -44,7 +46,8 @@ struct ConfettiBurst: View {
                             .rotationEffect(.degrees(p.spin * t))
                             .offset(
                                 x: CGFloat(cos(p.angle)) * p.distance * 1.6 * progress,
-                                y: CGFloat(sin(p.angle)) * p.distance * 0.5 * progress + 90 * CGFloat(t * t)
+                                y: CGFloat(sin(p.angle)) * p.distance * 0.5 * progress
+                                    + (anchor == .bottom ? -90 : 90) * CGFloat(t * t)
                             )
                             .opacity(min(1, (1 - t) * 3))
                     }

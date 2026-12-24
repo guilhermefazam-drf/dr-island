@@ -8,7 +8,7 @@ Levantamento factual, a partir do código, de todas as features e regras da app 
 
 - App nativa macOS que reúne: Claude (uso e custo), PRs GitHub, tasks Jira, música, temporizador de foco e atalhos de apps.
 - Uma borda à volta do notch enche conforme se gasta a sessão de 5h do Claude; com o rato por cima, a ilha expande.
-- Ecrãs sem notch usam uma pílula (150pt).
+- Ecrãs sem notch usam uma pílula (150pt) ao centro do topo. Em qualquer ecrã a ilha pode ser arrastada para outra borda (no notch, com ⌘; ver [Ilha arrastável](./draggable-island.md)).
 - Migração: na 1ª execução migra as definições do bundle antigo `com.fazam.token-island`. O arranque no login tem de ser religado.
 - Registo de erros em ficheiro (`ErrorLog`): erros das fontes, exceções, crashes, UI bloqueada. Acessível pelo menu da barra ou em Definições → Acerca e diagnóstico → «Registo de erros».
 ![A ilha aberta no tema Neutro, em três colunas: Claude, foco, pull requests, Jira, sprint, música e backlog](../images/island-layers.png)

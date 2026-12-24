@@ -17,6 +17,7 @@ enum Settings {
             SettingsKey.showBorder: true,
             SettingsKey.expandOnHover: true,
             SettingsKey.showOnAllScreens: true,
+            SettingsKey.islandPlacements: "{}",
             SettingsKey.targetScreen: "notch",
             SettingsKey.claudeRefreshSeconds: 120.0,
             SettingsKey.amberThreshold: 60.0,
@@ -277,6 +278,18 @@ enum Settings {
         Set((UserDefaults.standard.string(forKey: SettingsKey.disabledScreens) ?? "").split(separator: ",").map(String.init))
     }
     static var showOnAllScreens: Bool { UserDefaults.standard.bool(forKey: SettingsKey.showOnAllScreens) }
+
+    /// Where the island was dragged on each screen without a notch (nil = the top centre).
+    private static var placements: [String: IslandPlacement] {
+        IslandPlacements.decode(UserDefaults.standard.string(forKey: SettingsKey.islandPlacements))
+    }
+    static func placement(forScreen id: String) -> IslandPlacement? { placements[id] }
+    static func setPlacement(_ placement: IslandPlacement?, forScreen id: String) {
+        UserDefaults.standard.set(
+            IslandPlacements.encode(IslandPlacements.setting(placement, for: id, in: placements)), forKey: SettingsKey.islandPlacements)
+    }
+    static func resetAllPlacements() { UserDefaults.standard.set("{}", forKey: SettingsKey.islandPlacements) }
+    static var hasCustomPlacement: Bool { !placements.isEmpty }
     static var targetScreenIsMain: Bool { UserDefaults.standard.string(forKey: SettingsKey.targetScreen) == "main" }
 }
 

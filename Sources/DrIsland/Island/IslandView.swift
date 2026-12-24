@@ -16,6 +16,12 @@ struct IslandView: View {
     /// Height of the screen this island is on: the columns never grow past half of it, they scroll instead.
     var screenHeight: CGFloat = 900
     var screenWidth: CGFloat = 1440
+    /// Where the island was dragged on a screen without a notch; nil = the top centre, as on a notch.
+    var placement: IslandPlacement? = nil
+    /// Off-centre, the panel spans the screen: the bar's centre minus the panel's.
+    var barOffset: CGFloat = 0
+    /// On a side: the bar's centre, from the panel's top.
+    var sideBarY: CGFloat = 0
 
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
@@ -124,27 +130,51 @@ struct IslandView: View {
 
     private let notchCornerRadius: CGFloat = 10
 
+    /// The screen edge the island hangs from (only off-centre can it be the bottom).
+    private var anchor: IslandAnchor { isSide ? .side : placement?.edge == .bottom ? .bottom : .top }
+    private var floats: Bool { anchor == .bottom }
+
     var body: some View {
         ZStack(alignment: .top) {
-            Color.clear
-            ringHalo
-            playingWing
-            // Closed, it has nothing to click, and it would keep the pointer from the music button beside the notch.
-            island.allowsHitTesting(state.expanded)
-            ring
-            miniIsland
-                .environment(\.islandMetrics, designMetrics)  // it keeps its size: it must not cover the menu bar
-            ConfettiBurst(tick: confettiTick)
-                .offset(y: metrics.height + 8)
-                .allowsHitTesting(false)
-            alertRing
-            attentionDot
-            newsDot
-            newSessionSparkles
-            followsOutline(syncIndicator)
-            openNotice
+            if isSide {
+                sideLayers
+            } else {
+                // At the bottom everything below is drawn mirrored, so it grows upwards; text is turned back with
+                // `islandUpright()`. It floats `bottomGap` above the panel's edge, which has the Dock right under it.
+                ZStack(alignment: .top) {
+                    Color.clear
+                    // Everything drawn around the pill follows the bar when the island was dragged off-centre.
+                    ZStack(alignment: .top) {
+                        ringHalo
+                        playingWing
+                        // Closed, it has nothing to click, and it would keep the pointer from the music button beside the notch.
+                        island
+                            .allowsHitTesting(state.expanded)
+                            .offset(x: stripShift * min(max(widthProgress, 0), 1))
+                        ring
+                        miniIsland
+                            .environment(\.islandMetrics, designMetrics)  // it keeps its size: it must not cover the menu bar
+                        // After the mini island: folded away it is a black pill the size of the bar, which would cover it.
+                        islandBar
+                        ConfettiBurst(tick: confettiTick)
+                            .offset(y: metrics.height + 8)
+                            .allowsHitTesting(false)
+                        alertRing
+                        attentionDot
+                        newsDot
+                        newSessionSparkles
+                        followsOutline(syncIndicator)
+                        openNotice
+                    }
+                    .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: metrics.height / 2))
+                    .offset(x: barOffset, y: floats ? IslandPlacement.bottomGap : 0)
+                }
+                .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
+                .scaleEffect(x: 1, y: floats ? -1 : 1)
+            }
             IslandTipLayer(tips: tips, state: state, expandedSize: expandedSize)
         }
+        .environment(\.islandAnchor, anchor)
         .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
         .coordinateSpace(.named(islandRootSpace))
         .environment(tips)
@@ -221,9 +251,10 @@ struct IslandView: View {
             newSessionOnMini = alertBanner && newSessionNotice
             if newSessionAnimation { playNewSessionAnimation() }
         }
-        .onChange(of: contentHeight, initial: true) { _, height in state.visibleHeight = height }
+        .onChange(of: isSide ? sideCardHeight : contentHeight, initial: true) { _, height in state.visibleHeight = height }
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
-        .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
+        .onChange(of: isSide ? sideCardWidth : layoutWidth, initial: true) { _, width in state.visibleWidth = width }
+        .onChange(of: barOffset + stripShift, initial: true) { _, offset in state.visibleOffset = offset }
         .onChange(of: state.expanded) { _, expanded in
             if !expanded {
                 tips.tip = nil
@@ -718,7 +749,9 @@ struct IslandView: View {
     }
 
     /// Only counts the numbers: the heights read it several times per render, and building every tile for that was most of the work.
-    private var kpiRows: Int { BentoLayout.kpiRows(count: isBento ? shownKPIs.count : 0, columns: layout.columnCount) }
+    private var kpiRows: Int {
+        isStrip ? 0 : BentoLayout.kpiRows(count: isBento ? shownKPIs.count : 0, columns: layout.columnCount)
+    }
     private var kpiTileHeight: CGFloat { CGFloat(islandMetrics.card(Double(KPITile.contentHeight(islandMetrics)))) }
 
     /// The numbers' rows and the space under them.
@@ -763,10 +796,85 @@ struct IslandView: View {
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
     private var layoutWidth: CGFloat {
-        CGFloat(
-            layout.width(
-                density: islandDensity, style: islandStyle, textScale: islandMetrics.textScale,
-                available: Double(IslandLayout.availableWidth(screenWidth))))
+        isStrip
+            ? max(stripWidth, singleColumnWidth)
+            : CGFloat(
+                layout.width(
+                    density: islandDensity, style: islandStyle, textScale: islandMetrics.textScale,
+                    available: Double(IslandLayout.availableWidth(screenWidth))))
+    }
+
+    // MARK: Strip (off-centre)
+
+    /// Off-centre the open island is a low strip: every card side by side (the columns read left to right, top to
+    /// bottom), Bento's numbers first. «Editar» keeps the usual column editor.
+    private var isStrip: Bool { placement != nil && !state.editingLayout }
+    private var stripBlocks: [IslandBlock] { visibleColumns.flatMap { $0 } }
+    /// One column of the density's width, wider with bigger text: the side card, and each card of the strip.
+    private var singleColumnWidth: CGFloat {
+        CGFloat((IslandLayoutConfig.width(columns: 1, density: islandDensity) * islandMetrics.textScale).rounded())
+    }
+    private var stripColumnWidth: CGFloat { singleColumnWidth - 2 * sidePadding }
+    private var stripHasNumbers: Bool { isBento && !shownKPIs.isEmpty }
+    private var stripCount: Int { stripBlocks.count + (stripHasNumbers ? 1 : 0) }
+    private var stripNaturalWidth: CGFloat {
+        let n = CGFloat(max(stripCount, 1))
+        return 2 * sidePadding + n * stripColumnWidth + (n - 1) * columnGap
+    }
+    /// The panel is the screen: the strip keeps `IslandPlacement.stripMargin` from each side and scrolls sideways beyond.
+    private var stripWidth: CGFloat { min(stripNaturalWidth, expandedSize.width - 2 * IslandPlacement.stripMargin) }
+    private var stripNumbersHeight: CGFloat {
+        let n = CGFloat(shownKPIs.count)
+        return n * kpiTileHeight + max(n - 1, 0) * CGFloat(islandMetrics.cardGap)
+    }
+
+    @ViewBuilder private var stripRow: some View {
+        let row = HStack(alignment: .top, spacing: columnGap) {
+            if stripHasNumbers {
+                // Scrolls like the cards beside it once the numbers are taller than the strip.
+                ScrollView(.vertical, showsIndicators: false) {
+                    TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
+                        VStack(spacing: CGFloat(islandMetrics.cardGap)) {
+                            ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                        }
+                    }
+                    .padding(.bottom, stripNumbersHeight > maxColumnHeight ? ColumnFade.height : 0)
+                }
+                .defaultScrollAnchor(.top)
+                .frame(width: stripColumnWidth, height: min(stripNumbersHeight, maxColumnHeight), alignment: .top)
+                .columnFade(active: stripNumbersHeight > maxColumnHeight)
+            }
+            ForEach(stripBlocks, id: \.self) { block in
+                let natural = height(of: block)
+                ScrollView(.vertical, showsIndicators: false) {
+                    blockView(block)
+                        .environment(\.listKeyCharacters, keyCharacters(for: block))
+                        .frame(width: stripColumnWidth, alignment: .topLeading)
+                        .padding(.bottom, natural > maxColumnHeight ? ColumnFade.height : 0)
+                }
+                .defaultScrollAnchor(.top)
+                .frame(width: stripColumnWidth, height: min(natural, maxColumnHeight), alignment: .top)
+                .columnFade(active: natural > maxColumnHeight)
+                .environment(\.islandColumnWidth, stripColumnWidth)
+            }
+        }
+        Group {
+            if stripNaturalWidth > stripWidth {
+                ScrollView(.horizontal, showsIndicators: false) { row }
+            } else {
+                row
+            }
+        }
+        .frame(height: columnsHeight, alignment: .top)
+    }
+
+    /// Off-centre, how far the open island moves from under the bar to stay inside the screen (the panel is the screen).
+    private var stripShift: CGFloat {
+        guard placement != nil else { return 0 }
+        let half = expandedSize.width / 2
+        return IslandPlacement.stripCentreX(
+            stripWidth: layoutWidth, barCentreX: barOffset,
+            screen: CGRect(x: -half, y: 0, width: expandedSize.width, height: 1)) - barOffset
     }
 
     // MARK: Theme and density
@@ -913,8 +1021,10 @@ struct IslandView: View {
         return total + CGFloat(max(column.count - 1, 0)) * CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// What the island's share of the screen leaves to the columns; a taller column scrolls inside it.
+    /// What the island's share of the screen leaves to the columns (40 % of it for the strip off-centre); a taller column
+    /// scrolls inside it.
     private var maxColumnHeight: CGFloat {
+        if isStrip { return screenHeight * 0.4 }
         let chrome = metrics.height + 6 + kpiExtra + dockExtra + 10
         return CGFloat(ColumnHeight.maximum(screen: Double(screenHeight), chrome: Double(chrome)))
     }
@@ -948,7 +1058,13 @@ struct IslandView: View {
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
-    private var columnsHeight: CGFloat { min(visibleColumns.map(naturalHeight(of:)).max() ?? 0, maxColumnHeight) }
+    private var columnsHeight: CGFloat {
+        if isStrip {
+            let cards = stripBlocks.map(height(of:)) + (stripHasNumbers ? [stripNumbersHeight] : [])
+            return min(cards.max() ?? 0, maxColumnHeight)
+        }
+        return min(visibleColumns.map(naturalHeight(of:)).max() ?? 0, maxColumnHeight)
+    }
 
     /// The overview page's height; the «Gestão» page has its own, and the island glides between the two with the swipe.
     private var overviewHeight: CGFloat {
@@ -1000,13 +1116,13 @@ struct IslandView: View {
         let shape = IslandShape(
             widthProgress: peekProgress, heightProgress: peekProgress,
             notchWidth: metrics.width, notchHeight: metrics.height,
-            collapsedRadius: notchCornerRadius, expandedRadius: 18)
+            collapsedRadius: notchCornerRadius, expandedRadius: 18, closedTop: floats)
         return Color.clear
             .frame(width: IslandLayout.peekWidth, height: miniHeight)
             .background(alignment: .top) { shape.fill(Color.black) }
             .overlay(alignment: .top) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(peekItems) { change in peekRow(change) }
+                    ForEach(peekItems) { change in peekRow(change).islandUpright() }
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, metrics.height + 6)
@@ -1016,15 +1132,19 @@ struct IslandView: View {
             }
             .clipShape(shape)
             .background(alignment: .top) {
-                IslandShoulders(widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10)
+                if !floats {
+                    IslandShoulders(
+                        widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, expandedRadius: 10
+                    )
                     .fill(Color.black)
+                }
             }
             .overlay(alignment: .top) {
                 // Same silhouette as the mini island, stroked: the pulse hugs its border.
                 IslandShape(
                     widthProgress: peekProgress, heightProgress: peekProgress,
                     notchWidth: metrics.width, notchHeight: metrics.height,
-                    collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true
+                    collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true, closedTop: floats
                 )
                 .stroke(alertColor, style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
                 .shadow(color: alertColor.opacity(0.9), radius: 7)
@@ -1047,7 +1167,7 @@ struct IslandView: View {
         let t = CGFloat(thickness)
         let outline = IslandShape(
             widthProgress: peekProgress, heightProgress: peekProgress, notchWidth: metrics.width, notchHeight: metrics.height,
-            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true)
+            collapsedRadius: notchCornerRadius, expandedRadius: 18, outlineOnly: true, closedTop: floats)
         let segments: [(from: CGFloat, to: CGFloat, opacity: Double, width: CGFloat)] = [
             (0.30, 0.20, 0.20, 0), (0.20, 0.10, 0.45, 0.5), (0.10, 0.03, 0.80, 1), (0.03, 0, 1, 2),
         ]
@@ -1130,6 +1250,7 @@ struct IslandView: View {
             .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
             .contentShape(Rectangle())
             .onTapGesture { state.openNotice = [] }
+            .islandUpright()
             .padding(.top, metrics.height + 4)
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice)
@@ -1159,11 +1280,11 @@ struct IslandView: View {
     /// Full ring flashing in the change's colour, drawn even when the normal border is turned off.
     private var alertRing: some View {
         let t = showBorder ? CGFloat(thickness) : 3
-        return NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+        return NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2, closed: floats)
             .stroke(alertColor, style: StrokeStyle(lineWidth: t + 1.5, lineCap: .round))
             .shadow(color: alertColor.opacity(0.9), radius: 7)
-            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
-            .offset(x: -wing / 2)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + (floats ? 2 * t : t))
+            .offset(x: -wing / 2, y: floats ? -t : 0)
             .opacity(state.expanded || state.fullscreen || alertOnMini ? 0 : alertOpacity)
             .allowsHitTesting(false)
     }
@@ -1192,8 +1313,9 @@ struct IslandView: View {
     private var anyRefreshing: Bool { store.isRefreshing || prStore.isRefreshing || jiraStore.isRefreshing }
 
     /// The room the music button takes to the left of the closed notch; 0 unless music is playing (or was just paused there).
+    /// Off-centre the bar says what is playing instead.
     private var playingWidth: CGFloat {
-        guard musicIndicator, musicStore.showsControls, !state.fullscreen, !state.splashPending else { return 0 }
+        guard placement == nil, musicIndicator, musicStore.showsControls, !state.fullscreen, !state.splashPending else { return 0 }
         return PlayingWing.width(notchHeight: metrics.height)
     }
 
@@ -1264,6 +1386,160 @@ struct IslandView: View {
         store.hasValue ? color(forFraction: store.sessionFraction) : Color(notchPalette.neutral)
     }
 
+    // MARK: Side (left or right edge)
+
+    private var isSide: Bool { placement?.isSide == true }
+    private var leftEdge: Bool { placement?.edge == .left }
+    /// The open card on a side: one column of the density's width, with the cards one under the other.
+    private var sideCardWidth: CGFloat { singleColumnWidth }
+    private var sideCardHeight: CGFloat {
+        let numbers = stripHasNumbers ? stripNumbersHeight + CGFloat(islandMetrics.sectionSpacing) : 0
+        let dock = shortcuts.isEmpty ? 0 : Self.footerShortcutsHeight + CGFloat(islandMetrics.sectionSpacing)
+        let natural = 6 + metrics.height + CGFloat(islandMetrics.sectionSpacing) + numbers + naturalHeight(of: stripBlocks) + dock + 10
+        return min(natural, expandedSize.height - 2 * IslandPlacement.sideMargin)
+    }
+    /// Level with the bar, moved to stay inside the panel (which is as tall as the visible frame).
+    private func sideCentreY(height: CGFloat) -> CGFloat {
+        IslandPlacement.sideCardY(cardHeight: height, barCentreY: sideBarY, visible: CGRect(origin: .zero, size: expandedSize))
+    }
+    /// Where something of `width` starts beside the bar, towards the middle of the screen.
+    private func besideBarX(width: CGFloat) -> CGFloat {
+        let inner = IslandPlacement.sideBarSize.width + IslandPlacement.sideMargin
+        return leftEdge ? inner : expandedSize.width - inner - width
+    }
+
+    @ViewBuilder private var sideLayers: some View {
+        let bar = IslandPlacement.sideBarSize
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            sideCard
+                .offset(x: besideBarX(width: sideCardWidth), y: sideCentreY(height: sideCardHeight) - sideCardHeight / 2)
+            sidePeek
+            TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
+                IslandSideBar(
+                    parts: barParts(now: context.date), claudeColor: statusColor,
+                    claudeFraction: store.hasValue ? store.sessionFraction : nil, palette: notchPalette, leftEdge: leftEdge,
+                    thickness: CGFloat(thickness), pulseColor: alertColor,
+                    pulseOpacity: alertOnMini || state.expanded ? 0 : alertOpacity)
+            }
+            .modifier(LiquidEffect(angle: state.liquidAngle, amount: state.liquidAmount, centreY: nil))
+            .offset(x: leftEdge ? 0 : expandedSize.width - bar.width, y: sideBarY - bar.height / 2)
+            .opacity(state.fullscreen ? 0 : 1)
+            .allowsHitTesting(false)
+        }
+        .frame(width: expandedSize.width, height: expandedSize.height, alignment: .topLeading)
+    }
+
+    private var sideCard: some View {
+        VStack(spacing: CGFloat(islandMetrics.sectionSpacing)) {
+            HStack(spacing: 2) {
+                Spacer(minLength: 0)
+                refreshButton
+                gearButton
+            }
+            .frame(height: metrics.height)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                    if stripHasNumbers {
+                        TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 30)) { context in
+                            VStack(spacing: CGFloat(islandMetrics.cardGap)) {
+                                ForEach(kpiModels(now: context.date)) { KPITile(model: $0).frame(height: kpiTileHeight) }
+                            }
+                        }
+                    }
+                    ForEach(stripBlocks, id: \.self) { block in
+                        blockView(block).environment(\.listKeyCharacters, keyCharacters(for: block))
+                    }
+                }
+                .frame(width: stripColumnWidth, alignment: .topLeading)
+            }
+            .defaultScrollAnchor(.top)
+            .environment(\.islandColumnWidth, stripColumnWidth)
+            // Only the app shortcuts: the dock's music end and the logo do not fit one column (the bar shows the music).
+            if !shortcuts.isEmpty {
+                FooterShortcuts(shortcuts: shortcuts, music: nil, height: Self.footerShortcutsHeight)
+                    .frame(width: stripColumnWidth, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, sidePadding)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .frame(width: sideCardWidth, height: sideCardHeight, alignment: .top)
+        .background {
+            IslandBackground(palette: islandPalette, collarHeight: 0, reduceTransparency: reduceTransparency, glass: glassOn)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .preferredColorScheme(islandPalette.isLight ? .light : .dark)
+        .foregroundStyle(Color(islandPalette.text))
+        // Grows out of the bar, sideways.
+        .scaleEffect(x: showContent || reduceMotion ? 1 : 0.6, y: 1, anchor: leftEdge ? .leading : .trailing)
+        .opacity(showContent ? 1 : 0)
+        .allowsHitTesting(showContent)
+    }
+
+    /// The mini island on a side: a card beside the bar with the alerts, level with it.
+    @ViewBuilder private var sidePeek: some View {
+        let width = IslandLayout.peekWidth
+        let rows = peekItems.reduce(0) { $0 + ($1.kind == .splash ? IslandLayout.splashRowHeight : IslandLayout.peekRowHeight) }
+        let height = max(rows, IslandLayout.peekRowHeight) + 20
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(peekItems) { change in peekRow(change) }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 10)
+        .opacity(peekContent)
+        .frame(width: width, height: height, alignment: .top)
+        .background(shape.fill(Color.black))
+        .overlay {
+            shape.stroke(alertColor, lineWidth: 4.5)
+                .shadow(color: alertColor.opacity(0.9), radius: 7)
+                .opacity(alertOnMini ? alertOpacity : 0)
+        }
+        .overlay(alignment: .top) { ConfettiBurst(tick: confettiTick).allowsHitTesting(false) }
+        .overlay(alignment: .top) {
+            // `notchHeight: 4` puts the avatars level with the rows (they start 10 pt down, as here).
+            ApprovalCelebration(
+                tick: approvalTick, approvers: approvalNames, notchWidth: width, notchHeight: 4,
+                thickness: CGFloat(thickness), rowOffset: approvalRowOffset, avatarsLeading: !leftEdge
+            )
+            .frame(width: width, height: height, alignment: .top)
+        }
+        .scaleEffect(x: reduceMotion ? 1 : 0.6 + 0.4 * min(max(peekProgress, 0), 1), y: 1, anchor: leftEdge ? .leading : .trailing)
+        .opacity(state.expanded ? 0 : min(peekOpacity, Double(min(max(peekProgress, 0), 1))))
+        .offset(x: besideBarX(width: width), y: sideCentreY(height: height) - height / 2)
+        .allowsHitTesting(false)
+    }
+
+    // MARK: Bar (off-centre)
+
+    /// Off-centre, the closed island shows the day's numbers in a line; it gives way to the island and the mini island.
+    @ViewBuilder private var islandBar: some View {
+        if placement != nil, !isSide {
+            let shown = !state.expanded && state.peek.isEmpty
+            TimelineView(.periodic(from: .now, by: focusStore.timer.isRunning ? 1 : 60)) { context in
+                IslandBar(parts: barParts(now: context.date), claudeColor: statusColor, palette: notchPalette)
+            }
+            .islandUpright()
+            .frame(width: metrics.width, height: metrics.height)
+            .opacity(shown ? 1 : 0)
+            .animation(shown ? .easeIn(duration: 0.2).delay(0.3) : nil, value: shown)
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func barParts(now: Date) -> [IslandBarPart] {
+        let jiraOn = jiraStore.status != .disabled && jiraStore.status != .notConfigured
+        let track = musicStore.nowPlaying.map { $0.artist.isEmpty ? $0.title : "\($0.artist) – \($0.title)" }
+        return IslandBarSummary.parts(
+            claudeFraction: store.hasValue ? store.sessionFraction : nil,
+            prCount: prStore.snapshot.authored.count + prStore.snapshot.reviewRequested.count,
+            prAttention: prStore.attention,
+            jira: jiraOn ? (jiraStore.tasks.count, jiraStore.approvals.count) : nil,
+            focusRemaining: focusStore.timer.isRunning ? focusStore.timer.remaining(now: now, focusStore.config) : nil,
+            nowPlaying: track)
+    }
+
     // MARK: Collapsed ring
 
     /// The ring stays away while the island or the mini island is up, and from launch until the splash has finished.
@@ -1274,7 +1550,7 @@ struct IslandView: View {
     @ViewBuilder private var ringOutline: some View {
         if showBorder, !state.fullscreen {
             let t = CGFloat(thickness)
-            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2, closed: floats)
             ZStack {
                 ringBase(shape, thickness: t)
                 if store.hasValue, store.sessionFraction > 0.001 {
@@ -1300,8 +1576,8 @@ struct IslandView: View {
                     .stroke(Color.white.opacity(0.95 * sweepOpacity), style: StrokeStyle(lineWidth: t, lineCap: .round))
                     .shadow(color: .white.opacity(0.8 * sweepOpacity), radius: 4)
             }
-            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
-            .offset(x: -wing / 2)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + (floats ? 2 * t : t))
+            .offset(x: -wing / 2, y: floats ? -t : 0)
             .opacity(ringHidden ? 0 : 1)
             .animation(.easeInOut(duration: 0.8), value: store.sessionFraction)
             .animation(.easeInOut(duration: 0.4), value: isOffline)
@@ -1334,7 +1610,7 @@ struct IslandView: View {
     @ViewBuilder private var ringHaloOutline: some View {
         if showBorder, !state.fullscreen {
             let t = CGFloat(thickness)
-            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2)
+            let shape = NotchRing(cornerRadius: notchCornerRadius + t / 2, inset: t / 2, closed: floats)
             let used = store.hasValue ? min(max(store.sessionFraction, 0), 1) : 0
             let colors = notchPalette.glow.map { Color($0) }
             ZStack {
@@ -1347,8 +1623,8 @@ struct IslandView: View {
                 }
             }
             .padding(-RingHalo.reach)
-            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + t)
-            .offset(x: -wing / 2)
+            .frame(width: metrics.width + wing + 2 * t, height: metrics.height + (floats ? 2 * t : t))
+            .offset(x: -wing / 2, y: floats ? -t : 0)
             .opacity(ringHidden ? 0 : 1)
         }
     }
@@ -1544,7 +1820,7 @@ struct IslandView: View {
         let shape = IslandShape(
             widthProgress: widthProgress, heightProgress: heightProgress,
             notchWidth: metrics.width, notchHeight: metrics.height,
-            funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius)
+            funnel: effect == .genie && !reduceMotion, collapsedRadius: notchCornerRadius, closedTop: floats)
         let hinge = effect == .hinge && !reduceMotion ? -78 * (1 - min(max(heightProgress, 0), 1)) : 0
         return Color.clear
             .frame(width: layoutWidth, height: contentHeight)
@@ -1557,7 +1833,7 @@ struct IslandView: View {
                 )
                 .clipShape(shape)
             }
-            .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
+            .overlay(alignment: .topLeading) { watermark.islandUpright().opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
                 // Three groups, left to right: the connection's state, the alerts, and the island's actions.
                 HStack(alignment: .top, spacing: narrowHeader ? 3 : 6) {
@@ -1576,21 +1852,24 @@ struct IslandView: View {
                     refreshButton
                     gearButton
                 }
+                .islandUpright()
             }
             .overlay(alignment: .bottom) {
                 if showManagement, !state.editingLayout {
                     IslandPageDots(page: state.page) { state.go(to: $0) }
+                        .islandUpright()
                         .opacity(showContent ? 1 : 0)
                         .allowsHitTesting(showContent)
                 }
             }
             .overlay(alignment: .top) {
-                IslandPager(progress: state.pageProgress, width: layoutWidth) {
+                IslandPager(progress: state.pageProgress, width: layoutWidth, alignment: floats ? .bottom : .top) {
                     details.environment(\.islandContentHidden, isHidden(.overview))
                 } second: {
                     managementPage.environment(\.islandContentHidden, isHidden(.management))
                 }
-                .frame(width: layoutWidth, height: contentHeight, alignment: .top)
+                .frame(width: layoutWidth, height: contentHeight, alignment: floats ? .bottom : .top)
+                .islandUpright()
                 .scaleEffect(x: showContent ? 1 : from.x, y: showContent ? 1 : from.y, anchor: .top)
                 .blur(radius: showContent ? 0 : from.blur)
                 .opacity(showContent ? 1 : 0)
@@ -1618,12 +1897,14 @@ struct IslandView: View {
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
-                IslandShoulders(
-                    widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
-                    funnel: effect == .genie && !reduceMotion
-                )
-                .fill(Color(islandPalette.collar))
-                .allowsHitTesting(false)
+                if !floats {
+                    IslandShoulders(
+                        widthProgress: widthProgress, heightProgress: heightProgress, notchWidth: metrics.width,
+                        funnel: effect == .genie && !reduceMotion
+                    )
+                    .fill(Color(islandPalette.collar))
+                    .allowsHitTesting(false)
+                }
             }
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
@@ -1925,16 +2206,41 @@ struct IslandView: View {
             }
         }
         .padding(.horizontal, sidePadding)
-        .padding(.top, metrics.height + 6)
-        .padding(.bottom, 10)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.top, floats ? 10 : metrics.height + 6)
+        .padding(.bottom, floats ? metrics.height + 6 : 10)
+        .frame(maxHeight: .infinity, alignment: floats ? .bottom : .top)
         .preferredColorScheme(islandPalette.isLight ? .light : .dark)
         .foregroundStyle(Color(islandPalette.text))
     }
 
     /// The overview's cards: the Bento numbers, the columns, the events strip and the dock row.
     @ViewBuilder private var overviewContent: some View {
-        if kpiRows > 0 { kpiGrid }
+        // Floating at the bottom the dock goes on top, away from the bar (as it is below the cards under the notch).
+        if floats { dockRow }
+        if isStrip {
+            stripRow
+        } else {
+            if kpiRows > 0 { kpiGrid }
+            columnsRow
+        }
+        if !floats { dockRow }
+    }
+
+    @ViewBuilder private var dockRow: some View {
+        if bottomRowHeight > 0 {
+            ZStack {
+                if hasDockContent {
+                    FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .frame(height: bottomRowHeight)
+        }
+    }
+
+    /// The user's columns side by side, each scrolling on its own past the height cap.
+    private var columnsRow: some View {
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
                 ScrollViewReader { proxy in
@@ -1971,25 +2277,15 @@ struct IslandView: View {
             }
         }
         .frame(height: columnsHeight, alignment: .top)
-        if bottomRowHeight > 0 {
-            ZStack {
-                if hasDockContent {
-                    FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .frame(height: bottomRowHeight)
-        }
     }
 
     /// The second page: the manager's burndown, in the same side padding as the overview.
     private var managementPage: some View {
         ManagementPage(store: managementStore, columns: managementColumns, gridHeight: managementGridHeight)
             .padding(.horizontal, sidePadding)
-            .padding(.top, metrics.height + 6)
-            .padding(.bottom, 10)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, floats ? 10 : metrics.height + 6)
+            .padding(.bottom, floats ? metrics.height + 6 : 10)
+            .frame(maxHeight: .infinity, alignment: floats ? .bottom : .top)
             .preferredColorScheme(islandPalette.isLight ? .light : .dark)
             .foregroundStyle(Color(islandPalette.text))
     }

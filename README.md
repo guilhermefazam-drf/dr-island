@@ -10,7 +10,7 @@ Feita para a equipa de desenvolvimento da Doutor Finanças. A documentação det
 
 ## Requisitos
 
-- macOS 14 ou superior. Funciona em ecrãs sem notch, com uma pílula no topo.
+- macOS 14 ou superior. Funciona em ecrãs sem notch, com uma pílula no topo. Em qualquer ecrã podes arrastar a ilha para outra borda.
 - Para o DMG: um Mac com **Apple Silicon** (a app publicada não corre em Macs Intel).
 - Cada integração é opcional:
 
@@ -159,6 +159,12 @@ Exemplos de uso no dia a dia:
 - **Numa daily:** o card da sprint mostra as tuas tasks e o tempo que falta; as **bloqueadas** (flag do Jira ou estado «Blocked») aparecem separadas com o 🚫 — no fim do card da sprint ou, se forem de fora da sprint, no topo do card Jira — incluindo as que esperavam a tua aprovação; o ⭐ marca as do *sprint goal* e o 🐞 os bugs.
 - **Concentração:** inicia uma ronda de foco no card **Foco** (25 min por omissão); o tempo também aparece na barra de menu.
 
+Podes arrastar a ilha para qualquer borda do ecrã (no notch, com **⌘** carregado, porque sem ⌘ ela abre ao passar o rato): em cima ou em baixo fica uma barrinha com os números do dia (Claude, PRs, Jira, foco ou música) e abre numa faixa com os cards lado a lado; numa lateral fica uma coluna fina que abre num painel. Enquanto a arrastas, estica como uma gota de líquido e, ao pousar, achata-se contra a borda e ondula até assentar. A posição fica guardada por ecrã. Aí a ilha abre ao fim de um instante com o rato parado, ou com um clique.
+
+![Barrinha no canto superior direito](docs/images/bar-top.png)
+
+![Faixa aberta a partir de baixo](docs/images/strip-bottom.png)
+
 No rodapé, à esquerda, ficam os **atalhos de apps** (Definições → Apps no rodapé), com pasta opcional para abrir um projeto diretamente no editor.
 
 ### Avisos
@@ -209,6 +215,7 @@ Com **Reduzir movimento** ligado no macOS (Definições do Sistema → Acessibil
 - **Não incomodar com o Focus do macOS:** precisa de Acesso Total ao Disco.
 - **O botão de pausa deixou de funcionar depois de uma build:** a assinatura ad-hoc mudou; volta a dar a permissão de Acessibilidade.
 - **A sprint não aparece:** confirma que o Jira está ligado, que há uma sprint ativa e que o card **Sprint atual** está ligado em **Definições → Cards**; se falhar, o motivo fica no registo de erros.
+- **A ilha está no sítio errado:** menu da barra → **Repor ilha ao centro**, ou **Definições → Geral → Ecrãs → Repor ao centro** (ou **Repor no notch**) para um só ecrã.
 - **Registo de erros:** menu da barra → **Registo de erros…**.
 
 ## Desenvolvimento

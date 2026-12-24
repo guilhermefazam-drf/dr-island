@@ -34,6 +34,7 @@ struct GeneralPage: View {
                         Text("Principal").tag("main")
                     }
                 }
+                ScreenPlacementRows()
             }
             Section("Atalhos de teclado") {
                 hotKeyPicker("Abrir e fechar a ilha", selection: $hotKey, taken: densityHotKey)

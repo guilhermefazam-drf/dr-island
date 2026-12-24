@@ -17,6 +17,11 @@ final class IslandInstance {
     private var panel: IslandPanel?
     private(set) var metrics = NotchMetrics(width: 184, height: 32, hasNotch: true)
     private var screenFrame = CGRect.zero
+    private var visibleFrame = CGRect.zero
+    /// The screen's `stableID`, under which a drag saves the placement.
+    private(set) var screenID = ""
+    /// Where the island was dragged; nil = the default place (around the notch, or the top centre).
+    private(set) var placement: IslandPlacement?
     private var displayID: CGDirectDisplayID?
     private var fullscreenTimer: Timer?
     private var spaceObserver: Any?
@@ -35,6 +40,18 @@ final class IslandInstance {
     /// The morning briefing opened the island and holds it until it is read, dismissed or 30 s pass.
     private var briefingPinned = false
     private var briefingWork: DispatchWorkItem?
+    /// Away from the notch the island opens only once the pointer rests on it, so a drag does not open it halfway.
+    private var hoverWork: DispatchWorkItem?
+    private var restingHover = RestingHover(delay: IslandInstance.hoverDelay)
+    private static let hoverDelay: TimeInterval = 0.4
+    /// The panel's frame when the current drag started; nil while not dragging.
+    private var dragOrigin: CGRect?
+    /// The last drag reading and when it came, for the liquid stretch (`LiquidDrag`).
+    private var lastDragDelta = CGVector.zero
+    private var lastDragTime = Date()
+    private var dragVelocity = CGVector.zero
+    /// Springs the stretch back once the pointer stops moving (no drag event comes while it rests).
+    private var liquidSettleWork: DispatchWorkItem?
 
     init(
         store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
@@ -60,33 +77,70 @@ final class IslandInstance {
     }
 
     /// Panel size: always the maximum, so content height changes never resize the window.
-    private var panelSize: CGSize { IslandLayout.panelSize(metrics, screenWidth: screenFrame.width) }
+    private var panelSize: CGSize {
+        if placement?.isSide == true {
+            return CGSize(width: Self.sidePanelWidth, height: visibleFrame.height)
+        }
+        let size = IslandLayout.panelSize(metrics, screenWidth: screenFrame.width)
+        // Off-centre it spans the whole screen, so the bar and the strip can sit anywhere across it.
+        return placement == nil ? size : CGSize(width: screenFrame.width, height: size.height)
+    }
+    /// The side panel fits the widest card (one Normal column with the biggest text) beside the bar.
+    private static let sidePanelWidth = IslandPlacement.sidePanelWidth(
+        columnWidth: CGFloat(IslandLayoutConfig.width(columns: 1, density: .regular) * IslandTextScale.range.upperBound / 100))
+    /// On a side: the bar's centre measured from the panel's top.
+    private var sideBarY: CGFloat {
+        guard let placement, placement.isSide else { return 0 }
+        let bar = placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height)
+        return visibleFrame.maxY - bar.midY
+    }
+    /// The bar's centre on the screen (off-centre), or the notch's.
+    private var barCentreX: CGFloat { placement?.barCentreX(in: screenFrame) ?? screenFrame.midX + metrics.centerOffset }
+    /// The open island's centre: under the bar, kept inside the screen.
+    private var stripCentreX: CGFloat {
+        placement == nil
+            ? barCentreX : IslandPlacement.stripCentreX(stripWidth: state.visibleWidth, barCentreX: barCentreX, screen: screenFrame)
+    }
     /// What is actually visible while expanded (for hover hit-testing).
     private var visibleExpandedSize: CGSize {
         CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height))
     }
 
     /// Creates or repositions the panel; does nothing when neither the screen frame nor the metrics changed.
-    func update(screen: NSScreen, metrics newMetrics: NotchMetrics) {
-        let unchanged = screenFrame == screen.frame && metrics == newMetrics
+    func update(screen: NSScreen, metrics newMetrics: NotchMetrics, placement newPlacement: IslandPlacement?) {
+        let unchanged =
+            metrics == newMetrics
+            && !IslandPlacement.needsRebuild(
+                screen: screenFrame, visible: visibleFrame, placement: placement,
+                newScreen: screen.frame, newVisible: screen.visibleFrame, newPlacement: newPlacement)
         // AppKit moves windows itself when a display is unplugged; the panel's real frame has to match too, not just our inputs.
         // AppKit rounds the panel's origin to whole points on some displays (a notch shift of 0.5 pt ends up as 0), so the frame
         // is compared with a tolerance: an exact match rebuilt the whole view on every settings change and cut its animations short.
         if let panel, unchanged, let locked = panel.lockedFrame, panel.frame.isClose(to: locked) { return }
         metrics = newMetrics
         screenFrame = screen.frame
+        visibleFrame = screen.visibleFrame
+        placement = newPlacement
+        screenID = screen.stableID
         displayID = screen.displayID
-        let frame = NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
+        let frame =
+            placement?.panelFrame(screen: screen.frame, visible: screen.visibleFrame, height: panelSize.height, sideWidth: panelSize.width)
+            ?? NotchGeometry.topCenteredFrame(screenFrame: screen.frame, size: panelSize, centerOffset: metrics.centerOffset)
 
         let view = IslandView(
             metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
-            openSettings: openSettings, screenHeight: screen.frame.height, screenWidth: screen.frame.width)
+            openSettings: openSettings, screenHeight: screen.frame.height, screenWidth: screen.frame.width,
+            placement: placement, barOffset: barCentreX - frame.midX, sideBarY: sideBarY)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
 
-        if panel == nil { panel = IslandPanel(frame: frame) }
+        if panel == nil {
+            panel = IslandPanel(frame: frame)
+            panel?.dragZone = { [weak self] in MainActor.assumeIsolated { self?.dragRect } }
+            panel?.onDrag = { [weak self] event in MainActor.assumeIsolated { self?.handleDrag(event) } }
+        }
         panel?.contentView = host
         panel?.lockedFrame = frame
         panel?.setFrame(frame, display: true)
@@ -125,9 +179,24 @@ final class IslandInstance {
 
     private func refreshFullscreen() {
         let now = displayID.map(FullscreenDetector.isFullscreen(displayID:)) ?? false
-        guard state.fullscreen != now else { return }
-        state.fullscreen = now
-        if !now { showHeldPeek() }
+        if state.fullscreen != now {
+            state.fullscreen = now
+            if !now { showHeldPeek() }
+        }
+        applyFullscreenHiding()
+    }
+    /// Floating at the bottom, the bar would sit on the fullscreen app's own controls: it goes away until the app
+    /// leaves fullscreen. At the top it stays as under the notch (border and dots hidden, alerts still shown).
+    private var hiddenForFullscreen: Bool { state.fullscreen && (placement?.edge == .bottom || placement?.isSide == true) }
+
+    private func applyFullscreenHiding() {
+        guard let panel else { return }
+        let alpha: CGFloat = hiddenForFullscreen ? 0 : 1
+        if panel.alphaValue != alpha { panel.alphaValue = alpha }
+        if hiddenForFullscreen {
+            panel.ignoresMouseEvents = true
+            cancelHoverOpen()
+        }
     }
 
     func close() {
@@ -304,27 +373,60 @@ final class IslandInstance {
     // MARK: Hover
 
     private var hotRect: CGRect {
-        NotchGeometry.hotRect(screenFrame: screenFrame, metrics: metrics)
+        if let placement {
+            let bar = placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height)
+            // Grows past the screen-side edge too, so the very top (or bottom) row counts.
+            return bar.insetBy(dx: -6, dy: -6)
+        }
+        return NotchGeometry.hotRect(screenFrame: screenFrame, metrics: metrics)
     }
 
     /// The pointer is over the music controls of the closed island, which take clicks; everything else passes through.
+    /// Off-centre there are none: the bar shows what is playing.
     private func overControls(_ point: CGPoint) -> Bool {
-        !state.expanded && state.peek.isEmpty
+        placement == nil && !state.expanded && state.peek.isEmpty
             && NotchGeometry.wingRect(screenFrame: screenFrame, metrics: metrics, width: state.playingWidth).contains(point)
     }
 
     private var expandedRect: CGRect {
-        NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: visibleExpandedSize, centerOffset: metrics.centerOffset).insetBy(
+        let size = visibleExpandedSize
+        // On a side: the bar and the card beside it (the view publishes the card's size).
+        if let placement, placement.isSide {
+            return placement.sideOpenRect(
+                screen: screenFrame, visible: visibleFrame,
+                cardSize: CGSize(width: state.visibleWidth, height: state.visibleHeight)
+            ).insetBy(dx: -4, dy: -4)
+        }
+        if let placement {
+            let y = placement.edge == .top ? screenFrame.maxY - size.height : visibleFrame.minY
+            return CGRect(x: stripCentreX - size.width / 2, y: y, width: size.width, height: size.height).insetBy(dx: -4, dy: -4)
+        }
+        return NotchGeometry.topCenteredFrame(screenFrame: screenFrame, size: size, centerOffset: metrics.centerOffset).insetBy(
             dx: -4, dy: -4)
     }
 
+    /// The closed pill or bar while it can be dragged; around the notch only with ⌘ held (it opens on hover).
+    private var dragRect: CGRect? {
+        guard IslandPlacement.canDrag(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)), !state.expanded,
+            !previewing, !hiddenForFullscreen, panel != nil
+        else { return nil }
+        if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
+        return NotchGeometry.topCenteredFrame(
+            screenFrame: screenFrame, size: CGSize(width: metrics.width, height: metrics.height), centerOffset: metrics.centerOffset)
+    }
+
     func mouseMoved(at point: CGPoint) {
-        guard !previewing else { return }
-        // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
-        // Also with hover off: an island opened by the shortcut must not take the clicks around it.
+        guard !previewing, dragOrigin == nil, !hiddenForFullscreen else { return }
+        // The panel is always max size, so only catch clicks over the visible island, the music controls and the bar that
+        // can be dragged; everywhere else passes through. Also with hover off: an island opened by the shortcut must not
+        // take the clicks around it.
         let overControls = overControls(point)
-        panel?.ignoresMouseEvents = !(overControls || state.expanded && expandedRect.contains(point))
-        guard Settings.expandOnHover, !overControls else { return }
+        let overDrag = dragRect?.contains(point) == true
+        panel?.ignoresMouseEvents = !(overControls || overDrag || state.expanded && expandedRect.contains(point))
+        guard Settings.expandOnHover, !overControls else {
+            cancelHoverOpen()
+            return
+        }
         if state.expanded {
             if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
                 cancelCollapse()
@@ -332,7 +434,124 @@ final class IslandInstance {
                 scheduleCollapse()
             }
         } else if hotRect.contains(point) {
-            setExpanded(true, reason: "hover")
+            switch IslandPlacement.hoverOpen(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)) {
+            case .now: setExpanded(true, reason: "hover")
+            case .afterRest: scheduleHoverOpen()
+            case .never: cancelHoverOpen()
+            }
+        } else {
+            cancelHoverOpen()
+        }
+    }
+
+    /// Every movement over the bar restarts the wait: it opens `hoverDelay` after the pointer stops, not after it entered.
+    private func scheduleHoverOpen() {
+        restingHover.moved(at: Date())
+        hoverWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.hoverWork = nil
+                // A button held down is the start of a drag, not a hover.
+                guard self.restingHover.isResting(at: Date()), self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
+                    self.hotRect.contains(NSEvent.mouseLocation)
+                else { return }
+                self.restingHover.reset()
+                self.setExpanded(true, reason: "hover")
+            }
+        }
+        hoverWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.hoverDelay, execute: work)
+    }
+
+    private func cancelHoverOpen() {
+        restingHover.reset()
+        hoverWork?.cancel()
+        hoverWork = nil
+    }
+
+    /// Dragging moves the whole panel; letting go saves where it settled, and the controller then rebuilds the
+    /// island there (`update`). A click opens it.
+    private func handleDrag(_ event: IslandDragEvent) {
+        guard let panel else { return }
+        switch event {
+        case .moved(let delta):
+            if dragOrigin == nil {
+                dragOrigin = panel.lockedFrame ?? panel.frame
+                cancelHoverOpen()
+                peekWork?.cancel()
+                state.peek = []
+                lastDragDelta = .zero
+                lastDragTime = Date()
+                dragVelocity = .zero
+            }
+            guard let origin = dragOrigin else { return }
+            let moved = origin.offsetBy(dx: delta.dx, dy: delta.dy)
+            panel.lockedFrame = moved
+            panel.setFrame(moved, display: true)
+            stretch(towards: delta)
+        case .ended(let dropCentre):
+            // Back where it was first: dropped in the same place, `update` sees no change and must find it there.
+            if let origin = dragOrigin {
+                panel.lockedFrame = origin
+                panel.setFrame(origin, display: true)
+            }
+            dragOrigin = nil
+            liquidSettleWork?.cancel()
+            // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
+            panel.ignoresMouseEvents = true
+            let notch = NSScreen.screens.first { $0.stableID == screenID }.flatMap(IslandController.notchRect(for:))
+            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame, notch: notch)
+            ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
+            if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
+            land(on: target?.edge)
+        case .click:
+            cancelHoverOpen()
+            setExpanded(true, reason: "clique")
+        }
+    }
+
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// Stretches the island along the drag, more the faster it goes, and lets it spring back with a wobble when the
+    /// pointer stops. Screen y points up and the view's down; at the bottom the view is mirrored, so it points up too.
+    private func stretch(towards delta: CGVector) {
+        guard !reduceMotion else { return }
+        let now = Date()
+        let sample = LiquidDrag.velocity(delta: delta, previous: lastDragDelta, interval: now.timeIntervalSince(lastDragTime))
+        lastDragDelta = delta
+        lastDragTime = now
+        dragVelocity = LiquidDrag.smoothed(dragVelocity, sample)
+        let flip: CGFloat = placement?.edge == .bottom ? 1 : -1
+        let speed = hypot(dragVelocity.dx, dragVelocity.dy)
+        let amount = LiquidDrag.amount(speed: speed)
+        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.75)) {
+            if amount > 0.01 { state.liquidAngle = atan2(dragVelocity.dy * flip, dragVelocity.dx) }
+            state.liquidAmount = amount
+        }
+        liquidSettleWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.dragVelocity = .zero
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.35)) { self.state.liquidAmount = 0 }
+        }
+        liquidSettleWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
+    }
+
+    /// The island lands flattened against its edge and wobbles back into shape, once it was rebuilt there.
+    private func land(on edge: IslandPlacement.Edge?) {
+        guard !reduceMotion else {
+            state.liquidAmount = 0
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+            guard let self else { return }
+            withTransaction(Transaction(animation: nil)) {
+                self.state.liquidAngle = LiquidDrag.landingAngle(for: edge)
+                self.state.liquidAmount = LiquidDrag.landingSquash
+            }
+            withAnimation(.spring(response: 0.45, dampingFraction: 0.3)) { self.state.liquidAmount = 0 }
         }
     }
 
