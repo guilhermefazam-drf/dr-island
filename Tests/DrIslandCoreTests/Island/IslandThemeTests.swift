@@ -3,49 +3,62 @@ import Testing
 @testable import DrIslandCore
 
 @Suite struct IslandThemeTests {
-    @Test func unknownStoredValueFallsBackToGrafite() {
-        #expect(IslandTheme(stored: nil) == .grafite)
-        #expect(IslandTheme(stored: "xpto") == .grafite)
-        #expect(IslandTheme(stored: "meia-noite") == .meiaNoite)
+    @Test func classicoIsTheDefault() {
+        #expect(IslandTheme(stored: nil) == .classico)
+        #expect(IslandTheme(stored: "xpto") == .classico)
     }
 
-    @Test func grafiteMatchesTodaysColours() {
-        let p = IslandTheme.grafite.palette
-        #expect(p.base == [ThemeColor(0x000000)])
-        #expect(p.surface == ThemeColor(0xFFFFFF, alpha: 0.055))
-        #expect(p.accent == ThemeColor(0x00A6E5))
-        #expect(p.green == ThemeColor(0x28C840))
-        #expect(p.amber == ThemeColor(0xFEBC2E))
-        #expect(p.red == ThemeColor(0xFF5F57))
-        #expect(p.isLight == false)
-    }
-
-    @Test func everyThemeIsReadable() {
-        for theme in IslandTheme.allCases {
-            let p = theme.palette
-            let card = p.surface.over(p.base.last!)
-            #expect(p.text.contrast(with: card) >= 4.5, "\(theme) text")
-            #expect(p.textSecondary.contrast(with: card) >= 3, "\(theme) secondary")
-            #expect(p.textTertiary.contrast(with: card) >= 3, "\(theme) tertiary")
+    @Test func removedThemesFallBackToClassico() {
+        for old in ["meia-noite", "aurora", "claro"] {
+            #expect(IslandTheme(stored: old) == .classico, "\(old)")
         }
     }
 
-    @Test func sourcesHaveTheirColour() {
-        let p = IslandTheme.aurora.palette
-        #expect(p.source(.claude) == p.orange)
-        #expect(p.source(.pullRequests) == p.purple)
-        #expect(p.source(.sprint) == p.accent)
-        #expect(p.source(.jira) == p.accent)
-        #expect(p.source(.backlog) == p.accent)
-        #expect(p.source(.focus) == p.green)
-        #expect(p.source(.music) == p.pink)
-        #expect(p.source(.alerts) == p.amber)
-        #expect(p.source(.briefing) == p.amber)
+    @Test func savedChoicesSurviveTheRename() {
+        #expect(IslandTheme(stored: "calma") == .neutro)
+        #expect(IslandTheme(stored: "grafite") == .classico)
+        #expect(IslandTheme.neutro.rawValue == "calma")
+        #expect(IslandTheme.classico.rawValue == "grafite")
     }
 
-    @Test func onlyClaroIsLight() {
-        #expect(IslandTheme.allCases.filter { $0.palette.isLight } == [.claro])
-        #expect(IslandTheme.claro.palette.collar == ThemeColor(0x000000))
+    @Test func newNamesAreAcceptedToo() {
+        #expect(IslandTheme(stored: "neutro") == .neutro)
+        #expect(IslandTheme(stored: "classico") == .classico)
+    }
+
+    @Test func titles() {
+        #expect(IslandTheme.allCases.map(\.title) == ["Clássico", "Neutro"])
+    }
+
+    @Test func onlyCalmaIsQuiet() {
+        #expect(IslandTheme.allCases.filter { $0.palette.quietChrome } == [.neutro])
+    }
+
+    @Test func calmaKeepsTheMeaningfulHues() {
+        let p = IslandTheme.neutro.palette
+        // Muted, so the meaning shows without the island turning colourful again.
+        #expect(p.accent == .calmBlue)
+        #expect(p.red == ThemeColor(0xE0716A))
+        #expect(p.green == ThemeColor(0x6FB886))
+        #expect(p.amber == ThemeColor(0xD6AE62))
+        for c in [p.purple, p.pink, p.orange, p.info, p.neutral] {
+            #expect(c.r == c.g && c.g == c.b, "\(c)")
+        }
+        #expect(p.isLight == false)
+    }
+
+    @Test func noThemeIsLight() {
+        #expect(IslandTheme.allCases.allSatisfy { !$0.palette.isLight })
+        #expect(IslandPalette.settingsLight.isLight)
+    }
+
+    @Test func everyBlueComesFromTheBrandBlue() {
+        #expect(ThemeColor.brandBlue == ThemeColor(0x0099CC))
+        #expect(IslandTheme.classico.palette.accent == .brandBlue)
+        // Readable as text on the black island, in both themes.
+        for blue in [ThemeColor.brandBlue, .calmBlue] {
+            #expect(blue.contrast(with: ThemeColor(0x000000)) > 4.5)
+        }
     }
 
     @Test func contrastIsTheWCAGRatio() {
@@ -54,8 +67,8 @@ import Testing
     }
 
     @Test func grafiteInfoAndNeutralTokens() {
-        let p = IslandTheme.grafite.palette
-        #expect(p.info == ThemeColor(0x5C9EFF))
+        let p = IslandTheme.classico.palette
+        #expect(p.info == .brandBlue)
         #expect(p.neutral == ThemeColor(0x8E8E93))
     }
 

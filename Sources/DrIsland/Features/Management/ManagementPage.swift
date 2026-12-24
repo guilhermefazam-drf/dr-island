@@ -12,7 +12,7 @@ struct ManagementPage: View {
 
     /// Everything above the cards: the strip, the numbers and the gaps under each.
     nonisolated static func topHeight(columns: Int, metrics m: IslandMetrics) -> CGFloat {
-        IslandLayout.managementHeader + CGFloat(m.cardGap) + ManagementKPIs.height(columns: columns, metrics: m) + CGFloat(m.cardGap)
+        IslandLayout.managementHeader(m) + CGFloat(m.cardGap) + ManagementKPIs.height(columns: columns, metrics: m) + CGFloat(m.cardGap)
     }
 
     var body: some View {

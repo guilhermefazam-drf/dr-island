@@ -147,4 +147,25 @@ import Testing
         let broken = #"{"files":{"dr-island-sync.json":{"content":"nope"}}}"#
         #expect(throws: GistSyncError.invalidResponse) { try GistSyncClient.parseGist(Data(broken.utf8)) }
     }
+
+    @Test func settingsAreReadFromTheGistAndWrittenWithAPatch() throws {
+        let backup = SettingsBackup(
+            updatedAt: Date(timeIntervalSince1970: 1_800_000_000), device: "mac", values: ["islandTheme": .string("aurora")])
+        let gist = String(decoding: GistSyncClient.settingsBody(backup), as: UTF8.self)
+        let fake = try FakeGH([("--method PATCH", "{}"), ("api gists/g1", gist), ("api gists/g2", #"{"files":{}}"#)])
+        defer { fake.remove() }
+        let client = try #require(GistSyncClient(ghPath: fake.path))
+        #expect(try client.readSettings(id: "g1") == backup)
+        #expect(try client.readSettings(id: "g2") == nil)
+        try client.updateSettings(id: "g1", backup)
+        #expect(fake.log.last == "api gists/g1 --method PATCH --input -")
+    }
+
+    @Test func settingsThatCannotBeReadAreAnInvalidResponse() throws {
+        #expect(throws: GistSyncError.invalidResponse) { try GistSyncClient.parseSettings(Data("[]".utf8)) }
+        let broken = #"{"files":{"dr-island-settings.json":{"content":"nope"}}}"#
+        #expect(throws: GistSyncError.invalidResponse) { try GistSyncClient.parseSettings(Data(broken.utf8)) }
+        let truncated = #"{"files":{"dr-island-settings.json":{"truncated":true}}}"#
+        #expect(throws: GistSyncError.truncated) { try GistSyncClient.parseSettings(Data(truncated.utf8)) }
+    }
 }

@@ -17,11 +17,12 @@ import Testing
         #expect(index["TEP-10"] == nil)
     }
 
-    @Test func aTaskShowsItsWorstPullRequest() {
-        #expect(LinkedPullRequests.state(of: []) == nil)
-        #expect(LinkedPullRequests.state(of: [pr(1, "x", review: .approved)]) == .approved)
-        #expect(LinkedPullRequests.state(of: [pr(1, "x", review: .approved), pr(2, "y", ci: .failing)]) == .ciFailed)
-        #expect(LinkedPullRequests.state(of: [pr(1, "x", ci: .pending), pr(2, "y")]) == .ciRunning)
-        #expect(LinkedPullRequests.state(of: [pr(1, "x", review: .changesRequested)]) == .changesRequested)
+    @Test func theTipSaysWhereTheReviewStands() {
+        func label(_ pr: PullRequest) -> String? { LinkedPullRequests.State(pr).reviewLabel }
+        #expect(label(pr(1, "x")) == "à espera de review")
+        #expect(label(pr(1, "x", review: .approved)) == "aprovado, falta merge")
+        #expect(label(pr(1, "x", review: .changesRequested)) == "alterações pedidas")
+        // The CI's own text already says these.
+        #expect(label(pr(1, "x", ci: .failing)) == nil && label(pr(1, "x", ci: .pending)) == nil)
     }
 }

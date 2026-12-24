@@ -27,8 +27,9 @@ struct ClaudeBlock: View {
         let gauge =
             ring
             ? CGFloat(metrics.ringSize)
-            : IslandLayout.claudeBarBody + (showsForecast(store, enabled: showForecast, metrics: metrics) ? IslandLayout.forecastExtra : 0)
-        let content = CGFloat(metrics.cardHeader) + 8 + gauge + (showCost ? IslandLayout.costExtra : 0)
+            : IslandLayout.claudeBarBody(metrics)
+                + (showsForecast(store, enabled: showForecast, metrics: metrics) ? IslandLayout.forecastExtra(metrics) : 0)
+        let content = CGFloat(metrics.cardHeader) + 8 + gauge + (showCost ? IslandLayout.costExtra(metrics) : 0)
         return CGFloat(metrics.card(Double(content)))
     }
 
@@ -45,20 +46,25 @@ struct ClaudeBlock: View {
                 ringBody
             } else {
                 // Pinned to the height `height(...)` assumes, so the card never clips or leaves a gap.
-                barBody.frame(height: IslandLayout.claudeBarBody + (showsForecast ? IslandLayout.forecastExtra : 0), alignment: .top)
+                barBody.frame(
+                    height: IslandLayout.claudeBarBody(metrics) + (showsForecast ? IslandLayout.forecastExtra(metrics) : 0),
+                    alignment: .top)
             }
             if showCost { costTiles }
         }
         .blockCard()
     }
 
+    private static let ringWidth: CGFloat = 9
+
     /// The session as a ring with the percentage inside; the details sit beside it.
     private var ringBody: some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle().stroke(Color(palette.text).opacity(0.12), lineWidth: 9)
-                Circle().trim(from: 0, to: min(max(store.sessionFraction, 0), 1))
-                    .stroke(color(store.sessionFraction), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                // Inset by half the stroke, which is centred on the path: the ring stays inside its frame, off the header.
+                Circle().inset(by: Self.ringWidth / 2).stroke(Color(palette.text).opacity(0.12), lineWidth: Self.ringWidth)
+                Circle().inset(by: Self.ringWidth / 2).trim(from: 0, to: min(max(store.sessionFraction, 0), 1))
+                    .stroke(color(store.sessionFraction), style: StrokeStyle(lineWidth: Self.ringWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.5), value: store.sessionFraction)
                 Text("\(store.isEstimate ? "≈" : "")\(Int((store.sessionFraction * 100).rounded()))%")
@@ -69,22 +75,24 @@ struct ClaudeBlock: View {
             }
             .frame(width: CGFloat(metrics.ringSize), height: CGFloat(metrics.ringSize))
             VStack(alignment: .leading, spacing: metrics.rowHasMeta ? 7 : 3) {
-                Text("Sessão · 5 h").font(.caption2).foregroundStyle(Color(palette.textSecondary))
+                Text("Sessão · 5 h").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
                 resetLabel(store.sessionResetsAt, prefix: "reinicia em")
                 if showsForecast, let eta = store.sessionExhaustsAt {
                     Label("esgota às \(eta.formatted(date: .omitted, time: .shortened))", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
+                        .font(metrics.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
                 }
                 if showWeekly, let weekly = store.weeklyFraction {
                     HStack(spacing: 6) {
-                        Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary))
+                        Text("Semana").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
                         weeklyBar(weekly)
-                        Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                        Text("\(Int((weekly * 100).rounded()))%").font(metrics.caption2.monospacedDigit()).foregroundStyle(
                             Color(palette.textSecondary))
-                        if columnWidth >= islandWideColumn { resetLabel(store.weeklyResetsAt, prefix: "·") }
+                        if columnWidth >= metrics.type(islandWideColumn) { resetLabel(store.weeklyResetsAt, prefix: "·") }
+                        weeklyBadges
                     }
+                    .help(weeklyHelp)
                 }
             }
             Spacer(minLength: 0)
@@ -96,7 +104,7 @@ struct ClaudeBlock: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(store.isEstimate ? "≈" : "")\(Int((store.sessionFraction * 100).rounded()))%")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .font(.system(size: metrics.type(34), weight: .semibold, design: .rounded))
                     .foregroundStyle(color(store.sessionFraction))
                     .contentTransition(.numericText())
                 Spacer()
@@ -110,20 +118,23 @@ struct ClaudeBlock: View {
                     "Ao ritmo atual, esgota às \(eta.formatted(date: .omitted, time: .shortened))",
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
+                .font(metrics.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
             }
             if showWeekly, let weekly = store.weeklyFraction {
                 HStack(spacing: 8) {
-                    Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary)).frame(width: 44, alignment: .leading)
+                    Text("Semana").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary)).frame(
+                        width: metrics.type(44), alignment: .leading)
                     weeklyBar(weekly)
-                    Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                    Text("\(Int((weekly * 100).rounded()))%").font(metrics.caption2.monospacedDigit()).foregroundStyle(
                         Color(palette.textSecondary)
                     )
-                    .frame(width: 30, alignment: .trailing)
+                    .frame(width: metrics.type(30), alignment: .trailing)
                     resetLabel(store.weeklyResetsAt, prefix: "·")
+                    weeklyBadges
                 }
+                .help(weeklyHelp)
             }
         }
     }
@@ -153,21 +164,31 @@ struct ClaudeBlock: View {
             tile("Hoje", "\(UsageCost.compactTokens(today.total.tokens)) tok · ≈ \(UsageCost.dollars(today.total.cost))")
             tile("7 dias", "≈ \(UsageCost.dollars(week.total.cost))")
         }
-        .islandTip("Equivalente à API, a preços editáveis nas Definições → Custo. Estimado a partir dos logs locais do Claude Code.")
+        .accessibilityElement(children: .combine)
+        .islandTip(
+            "Equivalente à API, a preços editáveis nas Definições → Custo. Estimado a partir dos logs locais do Claude Code.",
+            reads: .hint)
     }
 
     private func tile(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(Color(palette.textSecondary))
-            Text(value).font(.caption.weight(.semibold).monospacedDigit())
+            Text(title).font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
+            Text(value).font(metrics.caption.weight(.semibold).monospacedDigit())
         }
         .padding(.horizontal, 9)
-        .frame(maxWidth: .infinity, minHeight: IslandLayout.costTileHeight, maxHeight: IslandLayout.costTileHeight, alignment: .leading)
+        .frame(
+            maxWidth: .infinity, minHeight: IslandLayout.costTileHeight(metrics), maxHeight: IslandLayout.costTileHeight(metrics),
+            alignment: .leading
+        )
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(palette.text).opacity(0.06)))
     }
 
+    /// Nothing while the reading is good: the island's header already says «ao vivo».
     @ViewBuilder private var statusChip: some View {
-        let (text, tint) = status
+        if let (text, tint) = status { chip(text, tint) }
+    }
+
+    @ViewBuilder private func chip(_ text: String, _ tint: Color) -> some View {
         let chip = HStack(spacing: 5) {
             Circle().fill(tint).frame(width: 6, height: 6)
             Text(text).foregroundStyle(Color(palette.textSecondary))
@@ -182,13 +203,13 @@ struct ClaudeBlock: View {
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
-            .islandTip(action.hint)
+            .islandTip(action.hint, reads: .hint)
         } else {
             chip
         }
     }
 
-    private var status: (String, Color) {
+    private var status: (String, Color)? {
         if store.isRefreshing { return ("a atualizar", Color(palette.accent)) }
         if store.isEstimate {
             // Say why it is an estimate: the API error must stay visible while the local fallback fills in.
@@ -200,7 +221,7 @@ struct ClaudeBlock: View {
             }
         }
         switch store.status {
-        case .ok, .loading: return ("ao vivo", Color(palette.green))
+        case .ok, .loading: return nil
         case .noCredentials: return ("faz login no Claude Code", Color(palette.amber))
         case .unauthorized: return ("sessão expirada", Color(palette.red))
         case .offline: return ("sem ligação · último valor", Color(palette.amber))
@@ -208,10 +229,46 @@ struct ClaudeBlock: View {
         }
     }
 
+    /// «redefinida» when Anthropic restarted the week early today, and «promoção» when the usage response carries
+    /// a filled-in promotion field.
+    @ViewBuilder private var weeklyBadges: some View {
+        if store.weeklyResetToday { badge("redefinida", color: palette.accent) }
+        if !store.extras.promotions.isEmpty { badge("promoção", color: palette.amber) }
+    }
+
+    private func badge(_ text: String, color: ThemeColor) -> some View {
+        Text(text).font(metrics.caption2.weight(.medium)).foregroundStyle(Color(color))
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .background(Capsule().fill(Color(color).opacity(0.16)))
+            .fixedSize()
+    }
+
+    /// The week's tooltip: the early reset, promotions, usage by product and extra-usage credits.
+    private var weeklyHelp: String {
+        var lines: [String] = []
+        if store.weeklyResetToday, let at = store.weeklyEarlyResetAt {
+            lines.append("A semana foi redefinida hoje (\(at.formatted(date: .omitted, time: .shortened))), antes da data prevista.")
+        }
+        if !store.extras.promotions.isEmpty {
+            lines.append("Promoção na resposta de uso: \(store.extras.promotions.joined(separator: ", ")).")
+        }
+        if !store.extras.weeklyByProduct.isEmpty {
+            let parts = store.extras.weeklyByProduct.map { "\($0.name) \(Int($0.percentOfLimit.rounded()))%" }
+            lines.append("Semana por produto: \(parts.joined(separator: " · ")).")
+        }
+        if store.extras.creditsEnabled {
+            let used = store.extras.creditsUsed.map {
+                $0.formatted(.currency(code: store.extras.currency ?? "EUR"))
+            }
+            lines.append("Créditos de uso ligados" + (used.map { ": \($0) gastos neste período." } ?? "."))
+        }
+        return lines.joined(separator: "\n")
+    }
+
     @ViewBuilder private func resetLabel(_ date: Date?, prefix: String) -> some View {
         if let date {
             TimelineView(.animation(minimumInterval: 30, paused: contentHidden)) { context in
-                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(.caption2).foregroundStyle(
+                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(metrics.caption2).foregroundStyle(
                     Color(palette.textSecondary))
             }
         }

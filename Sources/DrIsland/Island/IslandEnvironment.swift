@@ -1,7 +1,7 @@
 import DrIslandCore
 import SwiftUI
 
-private struct IslandPaletteKey: EnvironmentKey { static let defaultValue = IslandTheme.grafite.palette }
+private struct IslandPaletteKey: EnvironmentKey { static let defaultValue = IslandTheme.classico.palette }
 private struct IslandMetricsKey: EnvironmentKey { static let defaultValue = IslandMetrics.forDensity(.regular) }
 private struct IslandContentHiddenKey: EnvironmentKey { static let defaultValue = false }
 

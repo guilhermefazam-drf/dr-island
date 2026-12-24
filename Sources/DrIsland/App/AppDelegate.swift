@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard !isLaunching() else { return }
             self?.prStore.showTransient([PRChange(prID: "network", ref: "Rede", title: "Offline", kind: .offline)])
         }
-        if Brand.logo != nil {
+        if IslandOverrides.showsSplash {
             // Give the panels a moment to be on screen before the mini island opens.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
                 MainActor.assumeIsolated { self?.prStore.showTransient([PRChange(prID: "splash", ref: "", title: "", kind: .splash)]) }

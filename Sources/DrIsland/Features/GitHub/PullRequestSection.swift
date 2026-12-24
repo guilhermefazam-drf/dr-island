@@ -1,38 +1,32 @@
 import DrIslandCore
 import SwiftUI
 
-/// One list of the Git card ("Os meus PRs", "A rever"); nothing when it has no rows.
+/// The Git card's list («Os meus PRs» or «A rever»), its groups one under the other with a rule between them.
 struct PullRequestSection: View {
-    let list: PRList
-    let rows: [PRRow]
+    let content: PRListContent
     /// Unseen changes to tag rows with (empty with row alerts off).
     let changes: [PRChange]
-    /// False inside a tabbed or single-list card, whose header already names the list.
-    var showsHeader = true
-    /// "+N mais" / "mostrar menos".
-    let showAll: (Bool) -> Void
+    /// "+N mais" / "mostrar menos" of a group.
+    let showAll: (PullRequestGroup.Kind, Bool) -> Void
 
     var body: some View {
-        if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
-                if showsHeader { ListSectionHeader(title: title) }
-                ForEach(rows) { row in
-                    switch row {
-                    case .pr(let pr): PullRequestRow(pr: pr, change: changes.last { $0.prID == pr.id })
-                    case .message(let text, let action): ListNote(text: text, action: action)
-                    case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
-                    case .less: ListExpander(title: "mostrar menos") { showAll(false) }
-                    case .overflow(let count): ListNote(text: "+\(count) não listados", small: true)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(content.notes) { row($0) { _ in } }
+            ForEach(Array(content.groups.enumerated()), id: \.element.id) { index, group in
+                if index > 0 { ListRule() }
+                ListSectionHeader(title: group.title)
+                ForEach(group.rows) { row($0) { showAll(group.kind, $0) } }
             }
+            if content.unlisted > 0 { ListNote(text: "+\(content.unlisted) não listados", small: true) }
         }
     }
 
-    private var title: String {
-        switch list {
-        case .authored: "Os meus PRs"
-        case .review: "A rever"
+    @ViewBuilder private func row(_ row: PRRow, showAll: @escaping (Bool) -> Void) -> some View {
+        switch row {
+        case .pr(let pr): PullRequestRow(pr: pr, change: changes.last { $0.prID == pr.id })
+        case .message(let text, let action): ListNote(text: text, action: action)
+        case .more(let count): ListExpander(title: "+\(count) mais") { showAll(true) }
+        case .less: ListExpander(title: "mostrar menos") { showAll(false) }
         }
     }
 }

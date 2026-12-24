@@ -8,8 +8,9 @@
 | Refresh Claude | 120s (60–600) |
 | Refresh GitHub | 120s (60–600) |
 | Refresh Jira | 180s (60–900) |
-| Limite PRs | 20 (1–50) |
-| Máx. tasks Jira | 20 (1–20) |
+| Máximo de PRs por lista (`githubLimit`) | 10 (1–50) |
+| Tamanho da letra da ilha (`islandTextPercent`) | 100 % (100–140) |
+| Máximo de tasks do Jira por lista (`jiraMaxTasks`) | 10 (1–50) |
 | Espessura da borda | 3pt (1–8) |
 | `showWeekly` | ligado |
 | `showForecast` | ligado |
@@ -31,7 +32,7 @@
 | `showMusic` | ligado |
 | `showFocus` | desligado |
 | Foco / curta / longa / rondas | 25 / 5 / 15 / 4 |
-| `showTimeline` | ligado |
+| `showTimeline` | desligado |
 | `briefingAuto` | ligado |
 | `alertComments` / merged / `alertJira` | ligados |
 | `alertOnClose` | desligado |
@@ -41,7 +42,7 @@
 | Atraso ao fechar | 0,2s |
 | Efeito / velocidade / elasticidade | Mola / 1,6× / 0,55 |
 | Atalho global | ⌃⌥I |
-| Tema / tamanho / estilo | Grafite / Normal / Camadas |
+| Tema / Liquid Glass / tamanho / estilo | Clássico / desligado / Normal / Camadas |
 | Atalho para alternar o tamanho | desligado |
 | `alertConfetti` | ligado |
 | `alertCIStarted` («CI a correr») | desligado |

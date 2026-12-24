@@ -13,10 +13,10 @@ struct CardTitle: View {
     var body: some View {
         HStack(spacing: 8) {
             Label(title, systemImage: icon)
-                .font(.caption.weight(.semibold)).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
+                .font(metrics.caption.weight(.semibold)).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
             Spacer(minLength: 6)
             if let onManagement {
-                Button(action: onManagement) { Image(systemName: "chart.xyaxis.line").font(.caption) }
+                Button(action: onManagement) { Image(systemName: "chart.xyaxis.line").font(metrics.caption) }
                     .buttonStyle(.plain).foregroundStyle(Color(palette.textSecondary)).islandTip("Gestão")
             }
             if let sprint { SprintBar(sprint: sprint) }
@@ -24,6 +24,6 @@ struct CardTitle: View {
         .frame(height: CGFloat(metrics.cardHeader) - 4)
         .padding(.bottom, 4)
         .contentShape(Rectangle())
-        .islandTip(sprint.map { SprintBar.tooltip($0) } ?? "")
+        .islandTip(sprint.map { SprintBar.tooltip($0) } ?? "", reads: .hint)
     }
 }

@@ -30,12 +30,12 @@ import Testing
 
     static func snapshot(
         _ issues: [SprintIssue], state: String = "closed",
-        end: Date = day(23, 18)
+        end: Date = day(23, 18), completedAt: Date? = nil
     ) -> SprintSnapshot {
         SprintSnapshot(
             sprint: SprintRecord(
                 id: sprintID, name: "S1", boardID: 1, start: day(12, 0), end: end,
-                state: state, completedAt: nil),
+                state: state, completedAt: completedAt),
             issues: issues, statusCategories: categories, fetchedAt: day(23, 18))
     }
 
@@ -61,6 +61,28 @@ import Testing
         #expect(Self.point(r, 14).remaining == 6)
         #expect(Self.point(r, 15).remaining == 3)
         #expect(r.doneShare == 0.5)
+    }
+
+    private static func doneOn(_ key: String, _ d: Int, _ hour: Int = 10) -> SprintIssue {
+        issue(key, status: "3", events: [SprintIssueEvent(date: day(d, hour), kind: .status, from: "1", to: "3")])
+    }
+
+    @Test func aSprintClosedLateCountsTheWorkDoneUntilItWasClosed() {
+        // Planned end on the 23rd, closed on the 26th at 12:00.
+        let issues = [Self.doneOn("A-1", 15), Self.doneOn("A-2", 24), Self.doneOn("A-3", 26, 15), Self.issue("A-4")]
+        let r = Self.compute(Self.snapshot(issues, completedAt: Self.day(26, 12)), now: Self.day(30))
+        #expect(r.points.count == 15)  // 12th to 26th
+        #expect(Self.point(r, 23).remaining == 9)
+        #expect(Self.point(r, 26).remaining == 6)  // A-3 was finished after the sprint was closed
+        #expect(Self.point(r, 26).ideal == 0)
+        #expect(!r.isOverdue)
+    }
+
+    @Test func aSprintClosedEarlyStopsWhenItWasClosed() {
+        let r = Self.compute(
+            Self.snapshot([Self.doneOn("A-1", 15), Self.doneOn("A-2", 22)], completedAt: Self.day(21, 12)), now: Self.day(30))
+        #expect(r.points.count == 10)  // 12th to 21st
+        #expect(r.points.last?.remaining == 3)
     }
 
     @Test func idealLineIsLinearInWorkdays() {

@@ -20,6 +20,7 @@ enum SettingsKey {
     static let githubIncludeReviewRequests = "githubIncludeReviewRequests"
     static let githubScope = "githubScope"
     static let githubRefreshSeconds = "githubRefreshSeconds"
+    static let githubLimit = "githubLimit"  // PRs per search and per list, ListLimit
     static let claudeLocalFallback = "claudeLocalFallback"  // estimate from local logs while the API is rate-limited
     static let claudeManualLimit = "claudeManualLimit"  // tokens per 5h session; 0 = automatic
     static let usageCalibrationLimit = "usageCalibrationLimit"  // internal: tokens that equalled 100% in the last real reading
@@ -53,7 +54,7 @@ enum SettingsKey {
     static let quietEnd = "quietEnd"
     static let quietFocus = "quietFocus"  // also stay silent while a macOS Focus is on
     static let quietMuted = "quietMuted"  // manual "silenciar agora"
-    static let showAlertsBlock = "showAlertsBlock"  // recent alerts block in the island
+    static let alertsReadAt = "alertsReadAt"  // when the alerts were last read, for the header bell
     static let alertHistory = "alertHistory"  // JSON list of AlertEntry
     static let historySyncMode = "historySyncMode"  // HistorySyncMode: "gist" (default) | "oneDrive" | "local"
     // timeIntervalSince1970 of the last "Limpar histórico" (0 = never), synced so other Macs drop it too
@@ -74,11 +75,14 @@ enum SettingsKey {
     static let briefingActive = "briefingActive"  // the briefing block is showing (until dismissed)
     static let briefingSince = "briefingSince"  // timeIntervalSince1970 the showing briefing counts from
     static let briefingLastShown = "briefingLastShown"  // when the daily briefing last ran (first refresh of the day)
+    static let briefingEmptyRetry = "briefingEmptyRetry"  // when an empty daily briefing was last left for the next reading
     static let briefingLastSeen = "briefingLastSeen"  // when the island was last looked at (closed)
     static let claudeGauge = "claudeGauge"  // "bar" | "ring": how the session is drawn in the Claude block
     static let islandLayout = "islandLayout"  // JSON IslandLayoutConfig
-    static let islandTheme = "islandTheme"  // IslandTheme.rawValue: "grafite" | "meia-noite" | "aurora" | "claro"
+    static let islandTheme = "islandTheme"  // IslandTheme.rawValue: "calma" (Neutro) | "grafite" (Clássico)
+    static let islandGlass = "islandGlass"  // Liquid Glass body for the expanded island (macOS 26+)
     static let islandDensity = "islandDensity"  // IslandDensity.rawValue: "regular" | "compact"
+    static let islandTextPercent = "islandTextPercent"  // the island's text size in %, 100–140 (IslandTextScale)
     static let islandStyle = "islandStyle"  // IslandStyle.rawValue: "camadas" | "bento"
     static let densityHotKey = "densityHotKey"  // HotKeyOption.rawValue that toggles Normal / Compacto
     static let showFocus = "showFocus"  // focus timer block in the island
@@ -103,7 +107,7 @@ enum SettingsKey {
     static let jiraJQL = "jiraJQL"
     static let jiraApproverEnabled = "jiraApproverEnabled"
     static let jiraApproverJQL = "jiraApproverJQL"
-    static let jiraMaxTasks = "jiraMaxTasks"
+    static let jiraMaxTasks = "jiraMaxTasks"  // tasks per search and per list, ListLimit
     static let jiraRefreshSeconds = "jiraRefreshSeconds"
     static let jiraRowTemplate = "jiraRowTemplate"  // Jira card rows: JiraRowTemplate raw value (simples/completo/personalizado)
     static let jiraRowCustom = "jiraRowCustom"  // the «Personalizado» elements, JiraRowOptions.encoded

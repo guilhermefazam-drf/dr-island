@@ -8,6 +8,7 @@ struct IslandTipModifier: ViewModifier {
     private final class Anchor { var frame: CGRect = .zero }
 
     let text: String
+    let reads: IslandTipReading
     @Environment(IslandTipCenter.self) private var tips: IslandTipCenter?
     @State private var anchor = Anchor()
     @State private var pending: Task<Void, Never>?
@@ -32,11 +33,28 @@ struct IslandTipModifier: ViewModifier {
             .onDisappear {
                 pending?.cancel(); tips?.tip = nil
             }
-            .accessibilityLabel(text)
+            .modifier(Reading(text: text, reads: reads))
+    }
+
+    private struct Reading: ViewModifier {
+        let text: String
+        let reads: IslandTipReading
+
+        func body(content: Content) -> some View {
+            // An empty label or hint would silence the view.
+            switch text.isEmpty ? .nothing : reads {
+            case .label: content.accessibilityLabel(text)
+            case .hint: content.accessibilityHint(text)
+            case .nothing: content
+            }
+        }
     }
 }
 
 extension View {
-    /// Hover label that works in the island (see `IslandTipData`); also the accessibility label.
-    func islandTip(_ text: String) -> some View { modifier(IslandTipModifier(text: text)) }
+    /// Hover label that works in the island (see `IslandTipData`). For VoiceOver it is the view's name unless `reads` says
+    /// otherwise: a view with text of its own must pass `.hint`, or the tip replaces that text.
+    func islandTip(_ text: String, reads: IslandTipReading = .label) -> some View {
+        modifier(IslandTipModifier(text: text, reads: reads))
+    }
 }

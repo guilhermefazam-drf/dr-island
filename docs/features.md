@@ -1,4 +1,4 @@
-# Dr Island — documentação por funcionalidade (v1.0.1)
+# Dr Island — documentação por funcionalidade (v1.2.1)
 
 Este índice organiza as regras de negócio, os comportamentos e as limitações da Dr Island por tema. O conteúdo detalhado foi separado por funcionalidade para facilitar consulta e manutenção; as páginas preservam o inventário factual anterior.
 
@@ -18,9 +18,9 @@ Este índice organiza as regras de negócio, os comportamentos e as limitações
 | Jira: tasks, sprint, aprovações e backlog | [Jira](./features/jira.md) |
 | Música e controlos de reprodução | [Música](./features/music.md) |
 | Temporizador Pomodoro | [Temporizador de foco](./features/focus-timer.md) |
-| Dock de aplicações e pastas de projeto | [Atalhos de desenvolvimento](./features/shortcuts.md) |
+| Atalhos de apps e pastas de projeto | [Atalhos de desenvolvimento](./features/shortcuts.md) |
 | Canais, regras, histórico e sincronização de avisos | [Avisos e alertas](./features/alerts.md) |
-| Briefing diário e atividade ao longo do dia | [Resumo do dia e linha do tempo](./features/daily-summary-and-timeline.md) |
+| Briefing diário e atividade ao longo do dia | [Resumo do dia e gráfico de eventos](./features/daily-summary-and-timeline.md) |
 | Colunas, modo de edição, estilos, temas e acessibilidade | [Layout e aparência](./features/layout-and-appearance.md) |
 | Identificação do autor ou responsável nas linhas | [Marca de dono nas linhas](./features/row-owner-badge.md) |
 | Métricas e gráficos da sprint | [Gestão da sprint](./features/sprint-management.md) |

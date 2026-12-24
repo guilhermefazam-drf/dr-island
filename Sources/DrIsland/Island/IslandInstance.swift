@@ -55,7 +55,7 @@ final class IslandInstance {
     }
 
     /// Panel size: always the maximum, so content height changes never resize the window.
-    private var panelSize: CGSize { IslandLayout.panelSize(metrics) }
+    private var panelSize: CGSize { IslandLayout.panelSize(metrics, screenWidth: screenFrame.width) }
     /// What is actually visible while expanded (for hover hit-testing).
     private var visibleExpandedSize: CGSize {
         CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height))
@@ -76,7 +76,7 @@ final class IslandInstance {
         let view = IslandView(
             metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
-            openSettings: openSettings, screenHeight: screen.frame.height)
+            openSettings: openSettings, screenHeight: screen.frame.height, screenWidth: screen.frame.width)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
@@ -137,6 +137,9 @@ final class IslandInstance {
         panel = nil
     }
 
+    /// Pixels per point of the screen this island is on.
+    var scale: CGFloat { panel?.backingScaleFactor ?? 1 }
+
     /// Development aid: opens the island and writes what the panel renders to a PNG (no screen-recording permission needed).
     func writeSnapshot(to path: String) {
         if ProcessInfo.processInfo.environment["DR_ISLAND_COLLAPSED"] == nil {
@@ -175,6 +178,9 @@ final class IslandInstance {
         return swiper.handle(event, state: state, width: state.visibleWidth) { [weak state] in state?.go(to: $0) }
     }
 
+    /// A click on another app: closes what is popped up inside the island.
+    func clickedOutside() { state.outsideClicks += 1 }
+
     func toggleFromHotKey() {
         guard !previewing else { return }
         if state.expanded {
@@ -182,8 +188,8 @@ final class IslandInstance {
             state.editingLayout = false
             setExpanded(false, reason: "atalho")
         } else {
-            setExpanded(true, reason: "atalho")
             pinned = true
+            setExpanded(true, reason: "atalho")
         }
     }
 
@@ -216,7 +222,11 @@ final class IslandInstance {
     }
 
     func collapseIfHoverDisabled() {
-        if !Settings.expandOnHover, state.expanded, !previewing { setExpanded(false, reason: "hover-desligado") }
+        guard
+            HoverRule.closesWhenHoverIsOff(
+                expandOnHover: Settings.expandOnHover, expanded: state.expanded, previewing: previewing, pinned: pinned)
+        else { return }
+        setExpanded(false, reason: "hover-desligado")
     }
 
     /// Plays the current show/hide effect: closes first if open, then opens, holds and closes again.
@@ -301,9 +311,11 @@ final class IslandInstance {
     }
 
     func mouseMoved(at point: CGPoint) {
-        guard Settings.expandOnHover, !previewing else { return }
+        guard !previewing else { return }
         // The panel is always max size, so only catch clicks over the visible island; everywhere else passes through.
+        // Also with hover off: an island opened by the shortcut must not take the clicks around it.
         panel?.ignoresMouseEvents = !(state.expanded && expandedRect.contains(point))
+        guard Settings.expandOnHover else { return }
         if state.expanded {
             if pinned || state.editingLayout || expandedRect.contains(point) || hotRect.contains(point) {
                 cancelCollapse()
@@ -315,8 +327,12 @@ final class IslandInstance {
         }
     }
 
-    /// One line per open/close in errors.log, so a island that stays open leaves the reason behind.
+    /// With `DR_ISLAND_TRACE_ISLAND=1`, one line per open/close in errors.log, so an island that stays open leaves the
+    /// reason behind. Off by default: on every hover it buried the real errors.
+    private static let tracesTransitions = ProcessInfo.processInfo.environment["DR_ISLAND_TRACE_ISLAND"] == "1"
+
     private func logTransition(_ expanded: Bool, reason: String) {
+        guard Self.tracesTransitions else { return }
         let point = NSEvent.mouseLocation
         var text =
             "\(expanded ? "abre" : "fecha") motivo=\(reason) rato=(\(Int(point.x)),\(Int(point.y))) pinned=\(pinned) briefingPinned=\(briefingPinned)"
@@ -355,12 +371,15 @@ final class IslandInstance {
         guard state.expanded != expanded else { return }
         logTransition(expanded, reason: reason)
         if !expanded {
-            pinned = false; briefingPinned = false; state.editingLayout = false; Briefing.markSeen()
+            pinned = false; briefingPinned = false; state.editingLayout = false
             noticeWork?.cancel(); state.openNotice = []
         }
         cancelCollapse()
         if expanded { peekWork?.cancel(); state.peek = [] }
         state.expanded = expanded
+        // Only now that the island counts as closed: this writes a preference, and every preference change comes straight
+        // back through `collapseIfHoverDisabled`, which would close it again, and again, until the app crashed.
+        if !expanded { Briefing.markSeen() }
         musicStore.setIslandOpen(expanded, id: ObjectIdentifier(self))
         panel?.ignoresMouseEvents = !expanded
         if !expanded {
@@ -369,8 +388,7 @@ final class IslandInstance {
                 MainActor.assumeIsolated {
                     guard let self, !self.state.expanded else { return }
                     self.showHeldPeek()
-                    self.state.showAllPRs = false
-                    self.state.showAllReviews = false
+                    self.state.expandedPRGroups = [:]
                     self.state.showAllJira = false
                     self.state.expandedSprintLists = []
                     self.state.showAllApprovals = false

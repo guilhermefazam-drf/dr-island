@@ -11,8 +11,7 @@ struct ContentPage: View {
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     @AppStorage(SettingsKey.showHistory) private var showHistory = false
     @AppStorage(SettingsKey.showMusic) private var showMusic = true
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlerts = true
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
+    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.showSprint) private var showSprint = true
     @AppStorage(SettingsKey.showOwner) private var showOwner = true
     @AppStorage(SettingsKey.briefingAuto) private var briefingAuto = true
@@ -40,12 +39,7 @@ struct ContentPage: View {
                     detail: "Gráfico do pico de uso nos últimos 14 dias; os 7 mais antigos, mais claros, são a semana anterior.",
                     isOn: $showHistory)
             }
-            Section("Avisos") {
-                ToggleRow(
-                    "Avisos recentes",
-                    detail:
-                        "Os últimos avisos de PRs e Jira com a hora, na ilha. Só aparece quando há avisos; o histórico completo está na página Histórico.",
-                    isOn: $showAlerts)
+            Section("Linhas e sprint") {
                 ToggleRow(
                     "Dono nas linhas",
                     detail: "Uma marca no fim de cada PR e task com as iniciais do autor ou do responsável; nas tuas não aparece nada.",
@@ -56,9 +50,9 @@ struct ContentPage: View {
                         "No topo do card Jira: nome, datas e uma barra com o tempo decorrido da sprint ativa. Só aparece com o Jira ligado e uma sprint ativa.",
                     isOn: $showSprint)
                 ToggleRow(
-                    "Linha do tempo",
+                    "Gráfico de eventos do dia",
                     detail:
-                        "Um gráfico de linha com os eventos de hoje por hora, com os botões «resumo» e «detalhes» (página Dia). Só mostra o que a ilha já regista (PRs e Jira).",
+                        "Desligado por omissão. O bloco «Hoje»: os eventos de hoje por hora, com os botões «resumo» e «detalhes» (página Dia). Só mostra o que a ilha já regista (PRs e Jira).",
                     isOn: $showTimeline)
                 ToggleRow(
                     "Resumo do dia automático",

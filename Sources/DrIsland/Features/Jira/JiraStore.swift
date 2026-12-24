@@ -31,6 +31,17 @@ final class JiraStore {
     private(set) var backlogTruncated = false
     private(set) var backlogFailed = false
     private(set) var status: Status = .loading
+    /// The last good reading since launch; with a failing `status`, how old what is on screen is.
+    private(set) var readAt: Date?
+    /// Failed readings keep the last tasks on screen: how old they are.
+    var freshness: SourceFreshness {
+        let failing: Bool
+        switch status {
+        case .unauthorized, .invalidSite, .offline, .rateLimited, .error: failing = true
+        case .disabled, .notConfigured, .loading, .ok: failing = false
+        }
+        return SourceFreshness(name: "Jira", failing: failing, readAt: readAt)
+    }
 
     private let client = JiraClient()
     private var loop: Task<Void, Never>?
@@ -53,6 +64,11 @@ final class JiraStore {
         .flatMap { try? JSONDecoder().decode([JiraFingerprint].self, from: $0) }
     private var baseline: [JiraFingerprint]? = UserDefaults.standard.data(forKey: JiraStore.baselineKey)
         .flatMap { try? JSONDecoder().decode([JiraFingerprint].self, from: $0) }
+    private static let baselineCutKey = "jiraBaselineCutAt"
+    private static let approvalsCutKey = "jiraApprovalsBaselineCutAt"
+    /// When each baseline was read, if that reading was cut at the user's limit (`JiraDiff.changes`).
+    private var baselineCutAt = UserDefaults.standard.object(forKey: JiraStore.baselineCutKey) as? Date
+    private var approvalsCutAt = UserDefaults.standard.object(forKey: JiraStore.approvalsCutKey) as? Date
     private var observer: NSObjectProtocol?
 
     init() {
@@ -84,14 +100,28 @@ final class JiraStore {
                 self.inFlight = true
                 let delay = await self.refresh()
                 self.inFlight = false
-                NotificationCenter.default.post(name: .sourceRefreshed, object: "jira")
+                NotificationCenter.default.post(name: .sourceRefreshed, object: "jira", userInfo: ["usable": self.readingUsable])
                 await ActivityGate.shared.sleep(for: delay)
             }
         }
     }
 
     /// Ignored while a fetch is running: cancelling it midway would leave two fetches racing on the same state.
-    func refreshNow() { guard !inFlight else { return }; start() }
+    func refreshNow() { guard !inFlight else { return }; forceNext = true; start() }
+    /// «Atualizar agora» reads once even while nothing uses Jira.
+    private var forceNext = false
+    private static let idleCheck: TimeInterval = 15
+    /// Not read because nothing uses Jira (`Settings.jiraNeeded`).
+    private var idle = false
+    /// The last reading can be trusted to hold what changed: it worked, or there is nothing to read (Jira off, not set
+    /// up, refused or unused). No network, a rate limit or a server error is not.
+    private var readingUsable: Bool {
+        if idle { return true }
+        switch status {
+        case .ok, .disabled, .notConfigured, .unauthorized, .invalidSite: return true
+        case .loading, .offline, .rateLimited, .error: return false
+        }
+    }
 
     /// Reads the Keychain once and keeps the token in memory, so a locked or prompting Keychain is not hit every cycle.
     /// The read runs off the main thread: a slow or prompting Keychain froze the whole island for seconds.
@@ -123,12 +153,17 @@ final class JiraStore {
         }
         do {
             if Settings.showSprint, sprintField == nil { sprintField = try? await client.sprintFieldID(config) }
+            let started = Date()
             let fresh = try await client.fetchApprovals(
                 config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField, rankField: rankField)
             // Same diff as the user's own tasks; a task already announced there is not announced twice.
             let own = Set(tasks.map(\.key))
-            let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName).filter { !own.contains($0.ref) }
-            approvalsBaseline = JiraDiff.fingerprints(of: fresh, me: myName)
+            let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName, cutAt: approvalsCutAt).filter {
+                !own.contains($0.ref)
+            }
+            approvalsCutAt = fresh.count >= ListLimit.clamped(config.maxResults) ? started : nil
+            approvalsBaseline = JiraDiff.fingerprints(of: fresh, me: myName, keeping: approvalsCutAt == nil ? nil : approvalsBaseline)
+            UserDefaults.standard.set(approvalsCutAt, forKey: Self.approvalsCutKey)
             if let data = try? JSONEncoder().encode(approvalsBaseline) {
                 UserDefaults.standard.set(data, forKey: Self.approvalsBaselineKey)
             }
@@ -191,6 +226,11 @@ final class JiraStore {
             backlog = []
             return 5
         }
+        // Nothing shows or alerts on Jira: keep what was read and check again shortly, without a request, so it
+        // resumes within seconds once a Jira card, the Bento style or the Jira alerts come back.
+        guard Settings.jiraNeeded || forceNext else { idle = true; return Self.idleCheck }
+        idle = false
+        forceNext = false
         let interval = Settings.jiraRefreshSeconds
         let config = Settings.jiraConfig(token: await token())
         guard config.isComplete else {
@@ -213,10 +253,13 @@ final class JiraStore {
                 rankField = ids.rank
                 fieldsRead = true
             }
+            let started = Date()
             let fresh = try await client.fetchTasks(config, pointsField: pointsField, rankField: rankField)
             // Only a successful reading is compared, as with PRs.
-            let changes = JiraDiff.changes(from: baseline, to: fresh, me: myName)
-            baseline = JiraDiff.fingerprints(of: fresh, me: myName)
+            let changes = JiraDiff.changes(from: baseline, to: fresh, me: myName, cutAt: baselineCutAt)
+            baselineCutAt = fresh.count >= ListLimit.clamped(config.maxResults) ? started : nil
+            baseline = JiraDiff.fingerprints(of: fresh, me: myName, keeping: baselineCutAt == nil ? nil : baseline)
+            UserDefaults.standard.set(baselineCutAt, forKey: Self.baselineCutKey)
             if let data = try? JSONEncoder().encode(baseline) { UserDefaults.standard.set(data, forKey: Self.baselineKey) }
             if !changes.isEmpty { onAlert?(changes) }
             tasks = fresh
@@ -225,6 +268,7 @@ final class JiraStore {
             await refreshSprintTasks(config)
             await refreshBacklog(config)
             await refreshSecondReview(config)
+            readAt = Date()
             status = .ok
             failures = 0
             return interval

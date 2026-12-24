@@ -8,6 +8,7 @@ import SwiftUI
 /// its numbers.
 struct BurndownChart: View {
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
     let result: BurndownResult
     /// The sprint's last day, so the chart spans the whole sprint and not only the days so far.
     let end: Date?
@@ -69,7 +70,8 @@ struct BurndownChart: View {
                                 width: 7, height: 7)
                         }
                         .annotation(position: .trailing, spacing: 3) {
-                            Text("~" + Self.format(forecast.rounded())).font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
+                            Text("~" + Self.format(forecast.rounded())).font(.system(size: metrics.type(9))).foregroundStyle(
+                                Color(palette.textTertiary))
                         }
                 }
             }
@@ -78,7 +80,7 @@ struct BurndownChart: View {
                     .foregroundStyle(Color(palette.amber).opacity(0.6))
                     .lineStyle(StrokeStyle(lineWidth: 1))
                     .annotation(position: .top, alignment: .center, spacing: 1) {
-                        Text("hoje").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(palette.amber))
+                        Text("hoje").font(.system(size: metrics.type(9), weight: .semibold)).foregroundStyle(Color(palette.amber))
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(Capsule().fill(Color(palette.amber).opacity(0.18)).background(Capsule().fill(plot)))
                     }
@@ -87,7 +89,7 @@ struct BurndownChart: View {
                 PointMark(x: .value("Dia", last.date), y: .value("Por fazer", last.remaining))
                     .symbol { PulseDot(color: accent, ring: plot) }
                     .annotation(position: .topTrailing, spacing: 2) {
-                        Text("\(Self.format(last.remaining))").font(.system(size: 10.5, weight: .semibold)).foregroundStyle(
+                        Text("\(Self.format(last.remaining))").font(.system(size: metrics.type(10.5), weight: .semibold)).foregroundStyle(
                             Color(palette.text))
                     }
             }
@@ -111,19 +113,20 @@ struct BurndownChart: View {
                     .symbol { dot(accent, ring: plot) }
             }
         }
-        .chartXScale(domain: first...lastDay)
-        .chartYScale(domain: 0...scale.top)
-        .chartPlotStyle { plot in plot.padding(.trailing, 22).padding(.top, 10) }
+        // Room for the «hoje» pill above and the forecast's label on the right. It is part of the scales: padding the plot
+        // itself moved the marks but not the axes, so every value was drawn below its label.
+        .chartXScale(domain: first...lastDay, range: .plotDimension(startPadding: 0, endPadding: metrics.type(22)))
+        .chartYScale(domain: 0...scale.top, range: .plotDimension(startPadding: 0, endPadding: metrics.type(10)))
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
-                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: 9)).foregroundStyle(
+                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: metrics.type(9))).foregroundStyle(
                     Color(palette.textTertiary))
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: scale.ticks) {
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(ChartGlow.grid(palette))
-                AxisValueLabel().font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
+                AxisValueLabel().font(.system(size: metrics.type(9))).foregroundStyle(Color(palette.textTertiary))
             }
         }
         .chartHover($hovered)

@@ -12,12 +12,9 @@ public enum LinkedPullRequests {
         return result
     }
 
-    /// Where a PR stands, as the task row colours it.
-    public enum State: Int, Comparable, Sendable {
-        // The order is the severity: a task with several PRs shows the worst.
+    /// Where a PR stands, in words, for the task row's tip and VoiceOver.
+    public enum State: Sendable {
         case ciFailed, changesRequested, ciRunning, waiting, approved
-
-        public static func < (a: State, b: State) -> Bool { a.rawValue < b.rawValue }
 
         public init(_ pr: PullRequest) {
             if pr.ci == .failing {
@@ -42,8 +39,13 @@ public enum LinkedPullRequests {
             case .approved: "aprovado, falta merge"
             }
         }
-    }
 
-    /// The worst state among a task's PRs (nil without PRs).
-    public static func state(of prs: [PullRequest]) -> State? { prs.map(State.init).min() }
+        /// Only what the review says (nil when the state is the CI's).
+        public var reviewLabel: String? {
+            switch self {
+            case .ciFailed, .ciRunning: nil
+            case .changesRequested, .waiting, .approved: label
+            }
+        }
+    }
 }

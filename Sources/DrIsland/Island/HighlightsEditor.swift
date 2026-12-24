@@ -60,7 +60,7 @@ struct HighlightsEditor: View {
         )
         .opacity(enabled(kpi) ? 1 : 0.45)
         .contentShape(Rectangle())
-        .islandTip(enabled(kpi) ? "Arrasta para mudar a ordem" : "Desligado: não aparece na ilha")
+        .islandTip(enabled(kpi) ? "Arrasta para mudar a ordem" : "Desligado: não aparece na ilha", reads: .hint)
     }
 
     private func insertionLine(_ index: Int) -> some View {

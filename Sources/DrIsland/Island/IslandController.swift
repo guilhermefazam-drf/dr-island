@@ -17,6 +17,8 @@ final class IslandController {
     private var monitors: [Any] = []
     /// When each alert source last finished a reading, for the daily briefing.
     private var lastRefresh: [String: Date] = [:]
+    /// When each briefing source began failing (cleared by a reading that works).
+    private var failingSince: [String: Date] = [:]
     private static let briefingSources = ["github", "jira"]
 
     init(
@@ -37,7 +39,8 @@ final class IslandController {
         sync()
         if let path = ProcessInfo.processInfo.environment["DR_ISLAND_SNAPSHOT"] {
             DispatchQueue.main.asyncAfter(deadline: .now() + IslandOverrides.snapshotDelay) { [weak self] in
-                self?.instances.values.first?.writeSnapshot(to: path)
+                // The sharpest screen, so a render does not come out at 1x when an external monitor is picked.
+                self?.instances.values.max { $0.scale < $1.scale }?.writeSnapshot(to: path)
             }
         }
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) {
@@ -70,13 +73,19 @@ final class IslandController {
                 self?.peekTargets(splash: changes.allSatisfy { $0.kind == .splash }).forEach { $0.peek(changes) }
             }
         }
-        // The daily briefing: what changed since the previous day, once a day, on the first refresh of the day (once
-        // GitHub and Jira have both finished a reading, so what changed overnight is already in the log).
+        // The daily briefing: what changed since the previous day, once a day, once GitHub and Jira have both read
+        // successfully today, so what changed overnight is already in the log. A failed reading (no network right after
+        // a wake) does not count; a source failing for half an hour is given up on (`DayBriefing.readingCounts`).
         NotificationCenter.default.addObserver(forName: .sourceRefreshed, object: nil, queue: .main) { [weak self] note in
             let source = note.object as? String
             MainActor.assumeIsolated {
                 guard let self, let source else { return }
-                self.lastRefresh[source] = Date()
+                let now = Date()
+                let usable = note.userInfo?["usable"] as? Bool ?? true
+                if usable { self.failingSince[source] = nil } else if self.failingSince[source] == nil { self.failingSince[source] = now }
+                if DayBriefing.readingCounts(usable: usable, failingSince: self.failingSince[source], now: now) {
+                    self.lastRefresh[source] = now
+                }
                 self.openBriefingIfDue()
             }
         }
@@ -104,6 +113,11 @@ final class IslandController {
         {
             monitors.append(local)
         }
+        // Clicks on other apps (the panel lets them through wherever the island is not) close the island's popover.
+        let outside = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            MainActor.assumeIsolated { self?.instances.values.forEach { $0.clickedOutside() } }
+        }
+        if let outside { monitors.append(outside) }
         // A horizontal two-finger swipe over an open island turns its page; the event is swallowed so nothing else scrolls.
         let scroll = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
             nonisolated(unsafe) let scrolled = event  // delivered on the main thread; only handed to the main actor for a moment

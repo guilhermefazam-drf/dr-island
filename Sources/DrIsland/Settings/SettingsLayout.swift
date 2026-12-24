@@ -7,7 +7,17 @@ struct LayoutPage: View {
     @AppStorage(SettingsKey.islandLayout) private var json = IslandLayoutConfig.vertical.encoded()
     @AppStorage(SettingsKey.islandDensity) private var density = IslandDensity.regular.rawValue
 
+    @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.camadas.rawValue
+    @AppStorage(SettingsKey.islandTextPercent) private var textPercent = IslandTextScale.standard
+
     private var layout: IslandLayoutConfig { IslandLayoutConfig.decode(json) }
+    /// The island's width as drawn on the main screen: the style and the text size change it too.
+    private var islandWidth: Double {
+        layout.width(
+            density: IslandDensity(stored: density), style: IslandStyle(rawValue: style) ?? .camadas,
+            textScale: IslandTextScale.factor(percent: textPercent),
+            available: Double(IslandLayout.availableWidth(NSScreen.main?.frame.width ?? 1440)))
+    }
     private func save(_ layout: IslandLayoutConfig) { json = layout.encoded() }
 
     var body: some View {
@@ -24,7 +34,7 @@ struct LayoutPage: View {
                     Slider(
                         value: Binding(get: { layout.extraColumnWidth }, set: { save(layout.withExtraColumnWidth($0)) }),
                         in: -60...IslandLayoutConfig.maxExtraColumnWidth, step: 5)
-                    Text("\(Int(layout.width(density: IslandDensity(stored: density)))) pt").monospacedDigit().foregroundStyle(.secondary)
+                    Text("\(Int(islandWidth)) pt").monospacedDigit().foregroundStyle(.secondary)
                         .frame(width: 64, alignment: .trailing)
                 }
                 HStack {
@@ -45,7 +55,7 @@ struct LayoutPage: View {
                     if column.isEmpty {
                         Text("Vazia. Move blocos para aqui com o menu de cada bloco.").font(.caption).foregroundStyle(.secondary)
                     }
-                    ForEach(column, id: \.self) { block in row(block, in: column) }
+                    ForEach(column.filter { $0 != .alerts }, id: \.self) { block in row(block, in: column) }
                 }
             }
             Section {
@@ -56,7 +66,7 @@ struct LayoutPage: View {
                 }
             } footer: {
                 Text(
-                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo, a dock e a faixa de eventos seguem as suas próprias opções."
+                    "O interruptor de cada bloco oculta-o da ilha sem desligar a fonte e sem perder o lugar; o mesmo que o olho no modo «Editar» da ilha. Em Bento, os números no topo e o rodapé seguem as suas próprias opções. Os avisos estão sempre no sino do cabeçalho."
                 )
             }
         }

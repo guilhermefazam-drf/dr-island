@@ -15,7 +15,7 @@ struct ListSectionHeader: View {
             if let icon { Image(systemName: icon) }
             Text(title)
         }
-        .font(color == nil ? .caption : .caption.weight(.semibold)).foregroundStyle(color ?? Color(palette.textSecondary))
+        .font(color == nil ? metrics.caption : metrics.caption.weight(.semibold)).foregroundStyle(color ?? Color(palette.textSecondary))
         .frame(height: CGFloat(metrics.listHeader), alignment: .bottom)
         .padding(.bottom, 2)
     }

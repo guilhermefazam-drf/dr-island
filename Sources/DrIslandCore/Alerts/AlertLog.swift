@@ -41,6 +41,15 @@ public struct AlertEntry: Codable, Equatable, Identifiable, Sendable {
 }
 
 extension PRChange.Kind {
+    /// How long the same alert, with the same text, counts as a repeat in the history. Each comment or push is a new
+    /// event even though it reads the same; a state (conflicts, CI) may only be flickering.
+    var repeatWindow: TimeInterval {
+        switch self {
+        case .newComment, .jiraComment, .codeRabbit, .newCommits: return 60
+        default: return 12 * 3600
+        }
+    }
+
     public var alertSource: AlertEntry.Source {
         switch self {
         case .jiraNew, .jiraStatus, .jiraComment, .jiraApprovers: return .jira
@@ -55,13 +64,18 @@ public enum AlertLog {
 
     /// Adds the alerts of one moment, newest first, and drops what is too old or beyond the cap.
     public static func appending(_ changes: [PRChange], to log: [AlertEntry], now: Date = Date()) -> [AlertEntry] {
-        // The same alert again with nothing else in between (a flickering state, a re-read list) adds no information.
-        let recentWindow = now.addingTimeInterval(-12 * 3600)
         var added: [AlertEntry] = []
         for change in changes {
             let latest = (added + log).first { $0.prID == change.prID }
-            if let latest, latest.kind == change.kind, latest.date >= recentWindow { continue }
-            added.append(AlertEntry(change, date: now))
+            let entry = AlertEntry(change, date: now)
+            // The same alert again with nothing else in between (a flickering state, a re-read list) adds no information.
+            // The text is compared too: another status or another person approving is something new.
+            if let latest, latest.kind == entry.kind, latest.displayMessage == entry.message,
+                latest.date >= now.addingTimeInterval(-change.kind.repeatWindow)
+            {
+                continue
+            }
+            added.append(entry)
         }
         let cutoff = now.addingTimeInterval(-Double(keepDays) * 86_400)
         return Array((added + log).filter { $0.date >= cutoff }.prefix(maxEntries))

@@ -8,7 +8,7 @@ struct IslandPageDots: View {
     @Environment(\.islandPalette) private var palette
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 0) {
             ForEach(IslandPage.allCases, id: \.self) { candidate in
                 Button {
                     select(candidate)
@@ -16,7 +16,7 @@ struct IslandPageDots: View {
                     Circle()
                         .fill(Color(palette.text).opacity(candidate == page ? 0.8 : 0.25))
                         .frame(width: 5, height: 5)
-                        .frame(width: 14, height: 14)
+                        .frame(width: 24, height: 24)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

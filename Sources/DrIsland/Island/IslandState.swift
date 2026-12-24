@@ -6,6 +6,8 @@ import SwiftUI
 @Observable
 final class IslandState {
     var expanded = false
+    /// Counts clicks that landed outside the app's windows; whatever is popped up inside the island closes on one.
+    var outsideClicks = 0
     /// Height of the visible expanded island (the panel itself is always max height); drives the hover hit area.
     var visibleHeight: CGFloat = 0
     var visibleWidth: CGFloat = 400
@@ -13,8 +15,7 @@ final class IslandState {
     /// shorter page does not leave the pointer outside it and close the island.
     var hitHeight: CGFloat = 0
     /// "+N mais" clicked: show the full list for that section until the island closes.
-    var showAllPRs = false
-    var showAllReviews = false
+    var expandedPRGroups: [PRList: Set<PullRequestGroup.Kind>] = [:]
     var showAllJira = false
     var showAllBlocked = false
     /// Sprint lists opened with "+N mais": "t<sprint id>" for the tasks, "b<sprint id>" for the blocked ones, "a<sprint id>" for the approvals.
@@ -35,7 +36,7 @@ final class IslandState {
     var fullscreen = false
     /// The launch splash has not played yet: the border and the dots wait for it. Cleared when the mini island folds back
     /// (or by `IslandInstance` if the splash never shows).
-    var splashPending = Brand.logo != nil
+    var splashPending = IslandOverrides.showsSplash
     /// The page the island has settled on. `pageProgress` (0 = overview, 1 = management) follows the fingers while swiping.
     var page: IslandPage = .overview
     var pageProgress: Double = 0

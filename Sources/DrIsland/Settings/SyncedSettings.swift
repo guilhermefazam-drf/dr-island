@@ -13,7 +13,7 @@ enum SyncedSettings {
         SettingsKey.historyGistID, SettingsKey.historyGistLogin,
         SettingsKey.settingsSyncEnabled, SettingsKey.settingsChangedAt, SettingsKey.settingsSyncedOnce,
         SettingsKey.quietMuted, SettingsKey.briefingActive, SettingsKey.briefingSince,
-        SettingsKey.briefingLastShown, SettingsKey.briefingLastSeen, SettingsKey.focusState, SettingsKey.usageHistory,
+        SettingsKey.briefingLastShown, SettingsKey.briefingLastSeen, SettingsKey.briefingEmptyRetry, SettingsKey.focusState, SettingsKey.usageHistory,
     ]
 
     /// Every preference that is backed up: all the keys with a default in `Settings.registerDefaults()` (every

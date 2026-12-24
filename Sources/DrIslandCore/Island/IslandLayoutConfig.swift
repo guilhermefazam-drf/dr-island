@@ -139,6 +139,12 @@ public struct IslandLayoutConfig: Codable, Equatable, Sendable {
     public func width(density: IslandDensity = .regular, style: IslandStyle = .camadas) -> Double {
         Self.width(columns: columnCount, density: density, style: style) + Double(columnCount) * extraColumnWidth
     }
+    /// The width with bigger text: it grows with it, so the titles keep their room, up to what the screen holds
+    /// (`available`). Never narrower than at the design's text size.
+    public func width(density: IslandDensity, style: IslandStyle, textScale: Double, available: Double) -> Double {
+        let base = width(density: density, style: style)
+        return max(base, min((base * textScale).rounded(), available))
+    }
     public var width: Double { width(density: .regular) }
     public static var maxWidth: Double {
         IslandStyle.allCases.map { width(columns: maxColumns, style: $0) }.max()! + Double(maxColumns) * maxExtraColumnWidth

@@ -59,8 +59,8 @@ public enum LayoutEditing {
         case .hidden: return "oculto"
         case .heldOutside:
             switch block {
-            case .music: return "na dock"
-            case .alerts: return "na faixa de eventos"
+            case .music: return "no rodapé"
+            case .alerts: return "no sino"
             default: return "na faixa de números"
             }
         }

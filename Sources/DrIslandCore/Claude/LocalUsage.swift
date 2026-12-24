@@ -48,7 +48,10 @@ public enum LogLineParser {
     public static func parse(file data: Data, since cutoff: Date) -> [LogEntry] {
         var entries: [LogEntry] = []
         for line in data.split(separator: 0x0A, omittingEmptySubsequences: true) {
-            if let entry = parse(line: Data(line)), entry.timestamp >= cutoff { entries.append(entry) }
+            // Drained per line: the Foundation temporaries of a whole transcript would otherwise pile up.
+            autoreleasepool {
+                if let entry = parse(line: Data(line)), entry.timestamp >= cutoff { entries.append(entry) }
+            }
         }
         return entries
     }
@@ -58,7 +61,8 @@ public enum LogLineParser {
     public static func parseCompleteLines(_ chunk: Data, since cutoff: Date) -> (entries: [LogEntry], consumed: Int) {
         guard let lastNewline = chunk.lastIndex(of: 0x0A) else { return ([], 0) }
         let complete = chunk[chunk.startIndex...lastNewline]
-        return (parse(file: Data(complete), since: cutoff), complete.count)
+        // The slice is passed as it is: copying it would duplicate the whole transcript in memory.
+        return (parse(file: complete, since: cutoff), complete.count)
     }
 
     private static func string(after marker: String, in text: String) -> String? {

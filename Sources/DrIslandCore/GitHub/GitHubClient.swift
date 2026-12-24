@@ -22,7 +22,8 @@ public struct GitHubClient: Sendable {
         public var token: String?
 
         public init(
-            ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = 20, includeMentions: Bool = true,
+            ghPath: String? = nil, includeReviewRequests: Bool = true, scope: String = "", limit: Int = ListLimit.standard,
+            includeMentions: Bool = true,
             token: String? = nil
         ) {
             self.includeMentions = includeMentions
@@ -52,13 +53,16 @@ public struct GitHubClient: Sendable {
 
     static let fragment = """
         fragment F on PullRequest {
-          number title url state isDraft reviewDecision mergeable totalCommentsCount
+          number title url state createdAt updatedAt isDraft reviewDecision mergeable totalCommentsCount
           author { login ... on User { name } }
           comments(last: 30) { nodes { author { login } } }
           reviews(last: 30) { nodes { author { login } body } }
           reviewThreads(last: 30) { nodes { isResolved comments(first: 10) { nodes { author { login } } } } }
           repository { nameWithOwner }
           latestOpinionatedReviews(first: 30) { nodes { state author { login ... on User { name } } } }
+          timelineItems(last: 30, itemTypes: [REVIEW_REQUESTED_EVENT]) {
+            nodes { ... on ReviewRequestedEvent { requestedReviewer { ... on User { login } } } }
+          }
           commits(last: 1) { nodes { commit { oid statusCheckRollup { state } } } }
         }
         """
@@ -75,16 +79,16 @@ public struct GitHubClient: Sendable {
         let scope = scopeQualifiers(options.scope)
         let common = "is:pr is:open archived:false sort:updated-desc" + (scope.isEmpty ? "" : " " + scope)
         var query = "query($a:String!,$n:Int!"
-        var body = "authored: search(query:$a,type:ISSUE,first:$n){nodes{...F}} viewer{login}"
-        var args = ["api", "graphql", "-f", "a=author:@me \(common)", "-F", "n=\(max(1, min(options.limit, 50)))"]
+        var body = "authored: search(query:$a,type:ISSUE,first:$n){issueCount nodes{...F}} viewer{login}"
+        var args = ["api", "graphql", "-f", "a=author:@me \(common)", "-F", "n=\(ListLimit.clamped(options.limit))"]
         if options.includeReviewRequests {
             query += ",$r:String!"
-            body += " review: search(query:$r,type:ISSUE,first:$n){nodes{...F}}"
+            body += " review: search(query:$r,type:ISSUE,first:$n){issueCount nodes{...F}}"
             args += ["-f", "r=review-requested:@me \(common)"]
-            // GitHub drops the user from the requested reviewers once they review, so PRs they already approved or
-            // rejected are fetched separately and stay in the list until they are merged or closed.
+            // GitHub drops the user from the requested reviewers once they review, even with just a comment, so the PRs
+            // they reviewed are fetched separately and stay in the list until they approve.
             query += ",$d:String!"
-            body += " reviewed: search(query:$d,type:ISSUE,first:$n){nodes{...F}}"
+            body += " reviewed: search(query:$d,type:ISSUE,first:$n){issueCount nodes{...F}}"
             args += ["-f", "d=reviewed-by:@me -author:@me \(common)"]
         }
         // Merged PRs only tell "merged" from "closed"; mentions are tracked for alerts. Both are cheap and optional.

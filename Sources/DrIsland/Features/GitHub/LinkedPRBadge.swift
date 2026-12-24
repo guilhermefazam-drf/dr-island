@@ -3,11 +3,21 @@ import DrIslandCore
 import SwiftUI
 
 /// Jira key → the open PRs that name it, for the task rows (set once by `IslandView`, so the lists need not pass it).
-extension EnvironmentValues {
-    @Entry var linkedPullRequests: [String: [PullRequest]] = [:]
+/// (A plain key rather than `@Entry`: that macro needs Xcode's SwiftUI plugin, and the app builds with the Command
+/// Line Tools alone.)
+private struct LinkedPullRequestsKey: EnvironmentKey {
+    static let defaultValue: [String: [PullRequest]] = [:]
 }
 
-/// The PR of a Jira task on its row: the PR icon and number (or how many), coloured by the worst state among them.
+extension EnvironmentValues {
+    var linkedPullRequests: [String: [PullRequest]] {
+        get { self[LinkedPullRequestsKey.self] }
+        set { self[LinkedPullRequestsKey.self] = newValue }
+    }
+}
+
+/// The PR of a Jira task on its row: the PR icon and number (or how many), in the colour of its rabbit in the PR
+/// card (`PullRequestChecks`; the worst among several).
 /// Clicking opens the PR (the first, with several); the tip lists each one with its state.
 struct LinkedPRBadge: View {
     let prs: [PullRequest]
@@ -15,7 +25,7 @@ struct LinkedPRBadge: View {
     @Environment(\.islandMetrics) private var metrics
 
     var body: some View {
-        if let first = prs.first, let state = LinkedPullRequests.state(of: prs) {
+        if let first = prs.first, let checks = PullRequestChecks.worst(of: prs) {
             Button {
                 NSWorkspace.shared.open(first.url)
             } label: {
@@ -24,23 +34,21 @@ struct LinkedPRBadge: View {
                     Text(prs.count == 1 ? "#\(first.number)" : "\(prs.count) PRs").monospacedDigit()
                 }
                 .font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
-                .foregroundStyle(color(state))
+                .foregroundStyle(checks.color(in: palette))
                 .lineLimit(1)
                 .fixedSize()
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .islandTip(prs.map { "#\($0.number) · \(LinkedPullRequests.State($0).label) · \($0.title)" }.joined(separator: "\n"))
+            .islandTip(tip)
         }
     }
 
-    private func color(_ state: LinkedPullRequests.State) -> Color {
-        switch state {
-        case .ciFailed: Color(palette.red)
-        case .changesRequested: Color(palette.amber)
-        case .ciRunning: Color(palette.amber)
-        case .waiting: Color(palette.textSecondary)
-        case .approved: Color(palette.green)
-        }
+    /// Why it has that colour, then where the review stands.
+    private var tip: String {
+        prs.map { pr in
+            let state = [pr.ciText, pr.isDraft ? nil : pr.codeRabbitText, LinkedPullRequests.State(pr).reviewLabel]
+            return "#\(pr.number) · \(pr.title)\n" + state.compactMap { $0 }.joined(separator: " · ")
+        }.joined(separator: "\n")
     }
 }

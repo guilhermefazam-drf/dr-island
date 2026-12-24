@@ -8,6 +8,7 @@ import SwiftUI
 /// Hovering a week shows its numbers.
 struct BugsChart: View {
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
     let weeks: [BugWeek]
     @State private var hovered: Date?
 
@@ -62,7 +63,7 @@ struct BugsChart: View {
         .chartLegend(.hidden)
         .chartXAxis {
             AxisMarks(values: .stride(by: .weekOfYear, count: 2)) {
-                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: 9)).foregroundStyle(
+                AxisValueLabel(format: .dateTime.day().month(.twoDigits)).font(.system(size: metrics.type(9))).foregroundStyle(
                     Color(palette.textTertiary))
             }
         }
@@ -72,7 +73,7 @@ struct BugsChart: View {
                 AxisValueLabel {
                     if let v = value.as(Double.self) { Text((v > 0 ? "+" : "−") + "\(Int(abs(v)))") }
                 }
-                .font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
+                .font(.system(size: metrics.type(9))).foregroundStyle(Color(palette.textTertiary))
             }
         }
         .chartHover($hovered)

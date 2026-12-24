@@ -17,10 +17,12 @@ public struct Usage: Equatable, Sendable {
     /// The rolling 5-hour session window.
     public let session: UsageWindow?
     public let weekly: UsageWindow?
+    public let extras: UsageExtras
 
-    public init(session: UsageWindow?, weekly: UsageWindow?) {
+    public init(session: UsageWindow?, weekly: UsageWindow?, extras: UsageExtras = UsageExtras()) {
         self.session = session
         self.weekly = weekly
+        self.extras = extras
     }
 }
 
@@ -31,7 +33,7 @@ public enum UsageParser {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw ParseError.invalidJSON
         }
-        return Usage(session: window(root["five_hour"]), weekly: window(root["seven_day"]))
+        return Usage(session: window(root["five_hour"]), weekly: window(root["seven_day"]), extras: UsageExtras.parse(root))
     }
 
     private static func window(_ value: Any?) -> UsageWindow? {

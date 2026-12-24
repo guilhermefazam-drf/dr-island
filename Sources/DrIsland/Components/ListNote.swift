@@ -19,14 +19,15 @@ struct ListNote: View {
             } label: {
                 HStack(spacing: 4) {
                     label(copied ? "Copiado" : text, color: Color(palette.accent))
-                    Image(systemName: icon(action)).font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(palette.accent))
+                    Image(systemName: icon(action)).font(.system(size: metrics.type(9), weight: .semibold)).foregroundStyle(
+                        Color(palette.accent))
                 }
                 .frame(height: CGFloat(metrics.rowHeight), alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .pointingHandCursor()
-            .islandTip(action.hint)
+            .islandTip(action.hint, reads: .hint)
         } else {
             label(text, color: Color(palette.textSecondary))
                 .frame(height: CGFloat(metrics.rowHeight), alignment: .leading)
@@ -34,7 +35,7 @@ struct ListNote: View {
     }
 
     private func label(_ text: String, color: Color) -> some View {
-        Text(text).font(small ? .caption2 : .caption).foregroundStyle(color)
+        Text(text).font(small ? metrics.caption2 : metrics.caption).foregroundStyle(color)
     }
 
     private func icon(_ action: NoteAction) -> String {

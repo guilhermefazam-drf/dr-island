@@ -8,9 +8,9 @@ struct FlowBody: View {
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
 
-    private var barHeight: CGFloat { metrics.rowHasMeta ? 24 : 20 }
-    private static let keyHeight: CGFloat = 40
-    private static let sublabelHeight: CGFloat = 16
+    private var barHeight: CGFloat { metrics.room(metrics.rowHasMeta ? 24 : 20) }
+    private var keyHeight: CGFloat { metrics.room(40) }
+    private var sublabelHeight: CGFloat { metrics.room(16) }
 
     var body: some View {
         if result.rows.isEmpty {
@@ -27,7 +27,7 @@ struct FlowBody: View {
                     )
                     .font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
                     .foregroundStyle(Color(palette.textSecondary))
-                    .frame(height: Self.sublabelHeight)
+                    .frame(height: sublabelHeight)
                     ForEach(result.stuck.prefix(rowsThatFit)) { FlowStuckRow(task: $0) }
                 }
             }
@@ -36,8 +36,8 @@ struct FlowBody: View {
 
     /// The card's content area (chart plus the summary row it does not use) minus the bar, the key and the sublabel.
     private var rowsThatFit: Int {
-        let room = IslandLayout.managementChart(metrics) + 8 + IslandLayout.managementSummary
-        let used = barHeight + 8 + (metrics.rowHasMeta ? Self.keyHeight + 8 : 0) + Self.sublabelHeight + 2
+        let room = IslandLayout.managementChart(metrics) + 8 + IslandLayout.managementSummary(metrics)
+        let used = barHeight + 8 + (metrics.rowHasMeta ? keyHeight + 8 : 0) + sublabelHeight + 2
         return max(Int((room - used) / FlowStuckRow.height(metrics)), 0)
     }
 
@@ -61,6 +61,6 @@ struct FlowBody: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(height: Self.keyHeight, alignment: .top)
+        .frame(height: keyHeight, alignment: .top)
     }
 }

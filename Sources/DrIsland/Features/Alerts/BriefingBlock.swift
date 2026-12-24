@@ -17,10 +17,10 @@ struct BriefingBlock: View {
     @Environment(\.islandMetrics) private var metrics
 
     nonisolated static let maxRows = 5
-    nonisolated static let summaryHeight: CGFloat = 16
+    nonisolated static func summaryHeight(_ m: IslandMetrics) -> CGFloat { m.room(16) }
 
     nonisolated static func contentHeight(rows: Int, metrics m: IslandMetrics) -> CGFloat {
-        CGFloat(m.cardHeader) + 4 + summaryHeight + 4 + CGFloat(max(rows, 1)) * EntryRow.height(m)
+        CGFloat(m.cardHeader) + 4 + summaryHeight(m) + 4 + CGFloat(max(rows, 1)) * EntryRow.height(m)
     }
 
     var body: some View {
@@ -29,7 +29,7 @@ struct BriefingBlock: View {
             CardHeader(title: DayBriefing.sinceLabel(since, now: Date()), icon: "sunrise", source: .briefing) {
                 Button(action: dismiss) { Text("ok").fontWeight(.semibold).foregroundStyle(Color(palette.info)) }
                     .buttonStyle(.plain).pointingHandCursor()
-                    .islandTip("Marcar como visto")
+                    .islandTip("Marcar como visto", reads: .hint)
             }
             Text(
                 entries.isEmpty
@@ -37,7 +37,7 @@ struct BriefingBlock: View {
                     : DayBriefing.summary(entries) + (entries.count > Self.maxRows ? " · \(entries.count - Self.maxRows) mais" : "")
             )
             .font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
-            .frame(height: Self.summaryHeight, alignment: .leading)
+            .frame(height: Self.summaryHeight(metrics), alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(shown) { EntryRow(entry: $0, caption: clock($0.date)) }
             }

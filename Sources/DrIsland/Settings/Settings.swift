@@ -30,6 +30,7 @@ enum Settings {
             SettingsKey.githubIncludeReviewRequests: true,
             SettingsKey.githubScope: "",
             SettingsKey.githubRefreshSeconds: 120.0,
+            SettingsKey.githubLimit: ListLimit.standard,
             SettingsKey.claudeLocalFallback: true,
             SettingsKey.claudeManualLimit: 0.0,
             SettingsKey.animSpeed: Settings.defaultAnimSpeed,
@@ -62,7 +63,7 @@ enum Settings {
             SettingsKey.quietEnd: 8 * 60,
             SettingsKey.quietFocus: true,
             SettingsKey.quietMuted: false,
-            SettingsKey.showAlertsBlock: true,
+            
             SettingsKey.alertHistory: "[]",
             SettingsKey.historySyncMode: HistorySyncMode.gist.rawValue,
             SettingsKey.historyClearedAt: 0.0,
@@ -72,17 +73,20 @@ enum Settings {
             SettingsKey.showSprint: true,
             SettingsKey.showManagement: true,
             SettingsKey.jiraSprintBoards: "",
-            SettingsKey.showTimeline: true,
+            SettingsKey.showTimeline: false,
             SettingsKey.showOwner: true,
             SettingsKey.briefingAuto: true,
             SettingsKey.briefingActive: false,
             SettingsKey.briefingSince: 0.0,
             SettingsKey.briefingLastShown: 0.0,
+            SettingsKey.briefingEmptyRetry: 0.0,
             SettingsKey.briefingLastSeen: 0.0,
             SettingsKey.claudeGauge: "bar",
             SettingsKey.islandLayout: IslandLayoutConfig.vertical.encoded(),
-            SettingsKey.islandTheme: IslandTheme.grafite.rawValue,
+            SettingsKey.islandTheme: IslandTheme.classico.rawValue,
+            SettingsKey.islandGlass: false,
             SettingsKey.islandDensity: IslandDensity.regular.rawValue,
+            SettingsKey.islandTextPercent: IslandTextScale.standard,
             SettingsKey.islandStyle: IslandStyle.camadas.rawValue,
             SettingsKey.densityHotKey: HotKeyOption.off.rawValue,
             SettingsKey.showFocus: false,
@@ -106,7 +110,7 @@ enum Settings {
             SettingsKey.jiraJQL: JiraConfig.defaultJQL,
             SettingsKey.jiraApproverEnabled: true,
             SettingsKey.jiraApproverJQL: JiraConfig.defaultApproverJQL,
-            SettingsKey.jiraMaxTasks: 20,
+            SettingsKey.jiraMaxTasks: ListLimit.standard,
             SettingsKey.jiraRefreshSeconds: 180.0,
             SettingsKey.jiraRowTemplate: JiraRowTemplate.complete.rawValue,
             SettingsKey.jiraRowCustom: JiraRowTemplate.complete.options?.encoded ?? "",
@@ -150,6 +154,7 @@ enum Settings {
             ghPath: d.string(forKey: SettingsKey.githubGhPath),
             includeReviewRequests: d.bool(forKey: SettingsKey.githubIncludeReviewRequests),
             scope: d.string(forKey: SettingsKey.githubScope) ?? "",
+            limit: d.integer(forKey: SettingsKey.githubLimit),
             includeMentions: d.bool(forKey: SettingsKey.alertComments))
     }
     static var claudeLocalFallback: Bool { UserDefaults.standard.bool(forKey: SettingsKey.claudeLocalFallback) }
@@ -184,6 +189,16 @@ enum Settings {
         JiraRowTemplate(stored: template).resolved(custom: JiraRowOptions(encoded: custom))
     }
     static var jiraBacklogEnabled: Bool { UserDefaults.standard.bool(forKey: SettingsKey.jiraBacklogEnabled) }
+    /// Whether anything in the island uses the Jira readings (`JiraDemand`); while nothing does, Jira is not read.
+    static var jiraNeeded: Bool {
+        let d = UserDefaults.standard
+        var hidden = IslandLayoutConfig.decode(d.string(forKey: SettingsKey.islandLayout)).hidden
+        if !showSprint { hidden.insert(.sprint) }
+        if !jiraBacklogEnabled { hidden.insert(.backlog) }
+        return JiraDemand.isNeeded(
+            alerts: d.bool(forKey: SettingsKey.alertJira), style: IslandStyle(stored: d.string(forKey: SettingsKey.islandStyle)),
+            hidden: hidden)
+    }
     /// The backlog JQL: the one typed, else the default for the project set (or `guessedProject`); nil without a project.
     static func jiraBacklogJQL(guessedProject: String?, sprintField: String? = nil) -> String? {
         let d = UserDefaults.standard

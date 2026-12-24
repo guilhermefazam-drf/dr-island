@@ -13,6 +13,13 @@ final class UsageStore {
     private(set) var sessionResetsAt: Date?
     private(set) var weeklyFraction: Double?
     private(set) var weeklyResetsAt: Date?
+    /// Credits, promotions and the week by product from the last reading.
+    private(set) var extras = UsageExtras()
+    /// When the week last restarted before its date (an early reset by Anthropic); kept across launches.
+    private(set) var weeklyEarlyResetAt: Date? = UserDefaults.standard.object(forKey: UsageStore.earlyResetKey) as? Date
+    /// The week was reset early today: the Claude block marks it.
+    var weeklyResetToday: Bool { weeklyEarlyResetAt.map { Calendar.current.isDateInToday($0) } ?? false }
+    private static let earlyResetKey = "usageWeeklyEarlyResetAt"
     private(set) var status: Status = .loading
     /// True once we have any real reading (fresh or cached), so a failing refresh can keep showing it dimmed.
     private(set) var hasValue = false
@@ -50,6 +57,15 @@ final class UsageStore {
     private var loop: Task<Void, Never>?
     private var failures = 0
     private var fetchedAt: Date?
+    /// How old the shown numbers are when the readings fail; an estimate is current and says it is one on the card.
+    var freshness: SourceFreshness {
+        let failing: Bool
+        switch status {
+        case .noCredentials, .unauthorized, .offline, .rateLimited: failing = !isEstimate
+        case .loading, .ok: failing = false
+        }
+        return SourceFreshness(name: "Claude", failing: failing, readAt: fetchedAt)
+    }
     private var lastAttempt: Date?
     /// After a 429, even a manual refresh must wait: the endpoint stays limited for a while.
     private var blockedUntil: Date? { didSet { retryAt = blockedUntil } }
@@ -227,8 +243,13 @@ final class UsageStore {
         // No active session window means nothing has been spent yet.
         sessionFraction = usage.session?.fraction ?? 0
         sessionResetsAt = usage.session?.resetsAt
+        if WeeklyReset.isEarly(previous: weeklyResetsAt, new: usage.weekly?.resetsAt) {
+            weeklyEarlyResetAt = Date()
+            UserDefaults.standard.set(weeklyEarlyResetAt, forKey: Self.earlyResetKey)
+        }
         weeklyFraction = usage.weekly?.fraction
         weeklyResetsAt = usage.weekly?.resetsAt
+        extras = usage.extras
         hasValue = true
     }
 

@@ -13,10 +13,11 @@ struct ChartTooltip: View {
     let title: String
     let lines: [Line]
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 10, weight: .semibold)).foregroundStyle(Color(palette.text))
+            Text(title).font(.system(size: metrics.type(10), weight: .semibold)).foregroundStyle(Color(palette.text))
             ForEach(lines) { line in
                 HStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 1.5).fill(line.color).frame(width: 7, height: 7)
@@ -24,7 +25,7 @@ struct ChartTooltip: View {
                     Spacer(minLength: 8)
                     Text(line.value).foregroundStyle(Color(palette.text)).monospacedDigit()
                 }
-                .font(.system(size: 10))
+                .font(.system(size: metrics.type(10)))
             }
         }
         .padding(.horizontal, 8)

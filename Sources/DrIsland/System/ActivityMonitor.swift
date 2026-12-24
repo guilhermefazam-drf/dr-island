@@ -18,7 +18,10 @@ final class ActivityMonitor {
         watch(workspace, NSWorkspace.screensDidSleepNotification.rawValue) { gate.setScreensAsleep(true) }
         watch(workspace, NSWorkspace.screensDidWakeNotification.rawValue) { gate.setScreensAsleep(false) }
         watch(workspace, NSWorkspace.willSleepNotification.rawValue) { gate.setScreensAsleep(true) }
-        watch(workspace, NSWorkspace.didWakeNotification.rawValue) { gate.setScreensAsleep(false) }
+        watch(workspace, NSWorkspace.didWakeNotification.rawValue) {
+            gate.setScreensAsleep(false)
+            ErrorLog.noteWake()
+        }
         watch(distributed, "com.apple.screenIsLocked") { gate.setLocked(true) }
         watch(distributed, "com.apple.screenIsUnlocked") { gate.setLocked(false) }
     }

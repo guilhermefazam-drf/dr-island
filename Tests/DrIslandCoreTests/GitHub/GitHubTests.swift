@@ -36,30 +36,25 @@ import Testing
         #expect(snap.reviewRequested[0].ci == .pending && snap.reviewRequested[0].review == .reviewRequired)
     }
 
-    @Test func keepsMyVerdictOnPullRequestsIAlreadyReviewed() throws {
-        func node(_ n: Int, _ state: String) -> String {
-            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"Me"}},{"state":"CHANGES_REQUESTED","author":{"login":"other"}}]}}"#
+    @Test func keepsPullRequestsIWasAskedToReviewUntilIApprove() throws {
+        func node(_ n: Int, _ state: String, asked: String? = nil) -> String {
+            let events = asked.map { #","timelineItems":{"nodes":[{"requestedReviewer":{"login":"\#($0)"}}]}"# } ?? ""
+            return
+                #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"REVIEW_REQUIRED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"Me"}}]}\#(events)}"#
         }
+        // 1 requested; 2 asked, only commented; 3 approved; 4 changes requested; 5 asked, review dismissed;
+        // 6 commented without being asked; 7 approved and asked again (pending).
+        let reviewed = [
+            node(2, "COMMENTED", asked: "me"), node(3, "APPROVED", asked: "me"), node(4, "CHANGES_REQUESTED"),
+            node(5, "DISMISSED", asked: "Me"), node(6, "COMMENTED", asked: "other"), node(7, "APPROVED", asked: "me"),
+        ].joined(separator: ",")
         let json =
-            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(1, "COMMENTED")),\#(node(2, "APPROVED")),\#(node(3, "CHANGES_REQUESTED"))]}}}"#
+            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED")),\#(node(7, "APPROVED"))]},"reviewed":{"nodes":[\#(reviewed)]}}}"#
         let snap = try GitHubParser.parse(Data(json.utf8))
-        #expect(snap.reviewRequested.map(\.number) == [1, 2, 3])
-        #expect(snap.reviewRequested.map(\.review) == [.reviewRequired, .approved, .changesRequested])
-        // My approval is not the PR's: nobody else has approved, so the PR itself is still waiting.
-        #expect(snap.reviewRequested[1].teamReview == .reviewRequired)
-    }
-
-    @Test func reviewedWithoutVerdictOrRequestIsNotListed() throws {
-        func node(_ n: Int, _ state: String) -> String {
-            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","reviewDecision":"CHANGES_REQUESTED","repository":{"nameWithOwner":"a/b"},"latestOpinionatedReviews":{"nodes":[{"state":"\#(state)","author":{"login":"me"}}]}}"#
-        }
-        // 1 is requested; 2 only commented; 3 approved; 4 was approved by someone else only.
-        let json =
-            #"{"data":{"viewer":{"login":"me"},"review":{"nodes":[\#(node(1, "COMMENTED"))]},"reviewed":{"nodes":[\#(node(2, "COMMENTED")),\#(node(3, "APPROVED")),\#(node(4, "DISMISSED"))]}}}"#
-        let snap = try GitHubParser.parse(Data(json.utf8))
-        #expect(snap.reviewRequested.map(\.number) == [1, 3])
-        #expect(snap.reviewRequested.map(\.reviewPending) == [true, false])
-        #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/2", "https://github.com/a/b/pull/4"])
+        #expect(snap.reviewRequested.map(\.number) == [1, 7, 2, 4, 5])
+        #expect(snap.reviewRequested.map(\.reviewPending) == [true, true, false, false, false])
+        // Still open, only no longer listed: leaving the list must not read as "closed".
+        #expect(snap.unlistedOpenIDs == ["https://github.com/a/b/pull/3", "https://github.com/a/b/pull/6"])
     }
 
     @Test func readsTheLatestCommit() throws {
@@ -174,6 +169,28 @@ import Testing
         #expect(snap.reviewRequested.map(\.number) == [5])
     }
 
+    @Test func aMergedPRStillInTheOpenSearchCountsAsMerged() throws {
+        func node(_ number: Int, _ state: String) -> String {
+            #"{"number":\#(number),"title":"t","url":"https://github.com/a/b/pull/\#(number)","state":"\#(state)","repository":{"nameWithOwner":"a/b"}}"#
+        }
+        let json = #"{"data":{"authored":{"nodes":[\#(node(1, "MERGED")),\#(node(2, "CLOSED"))]},"merged":{"nodes":[]}}}"#
+        let snapshot = try GitHubParser.parse(Data(json.utf8))
+        #expect(snapshot.authored.isEmpty)
+        #expect(snapshot.mergedIDs == ["https://github.com/a/b/pull/1"])
+    }
+
+    @Test func readsWhenItWasOpened() throws {
+        let node =
+            #"{"number":1,"title":"t","url":"https://github.com/a/b/pull/1","state":"OPEN","createdAt":"2026-12-01T10:00:00Z","repository":{"nameWithOwner":"a/b"}}"#
+        let snapshot = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[\#(node)]}}}"#.utf8))
+        #expect(snapshot.authored.first?.createdAt == ISO8601DateFormatter().date(from: "2026-12-01T10:00:00Z"))
+        #expect(GitHubClient.fragment.contains("createdAt"))
+        // Settling the conflicts copies each PR: the date must survive it.
+        #expect(snapshot.resolvingUnknownConflicts(using: []).authored.first?.createdAt != nil)
+        let was = PullRequestDiff.fingerprints(of: snapshot)
+        #expect(snapshot.resolvingUnknownConflicts(using: was).authored.first?.createdAt != nil)
+    }
+
     @Test func missingReviewAliasIsEmpty() throws {
         let snap = try GitHubParser.parse(Data(#"{"data":{"authored":{"nodes":[]}}}"#.utf8))
         #expect(snap.authored.isEmpty && snap.reviewRequested.isEmpty && snap.attention == .none)
@@ -203,6 +220,21 @@ import Testing
     @Test func limitIsClamped() {
         #expect(GitHubClient.arguments(for: .init(limit: 500)).contains("n=50"))
         #expect(GitHubClient.arguments(for: .init(limit: 0)).contains("n=1"))
+    }
+
+    /// Only a search GitHub cut short has a cutoff: the oldest update it returned.
+    @Test func aSearchCutAtTheLimitKnowsItsOldestUpdate() throws {
+        func node(_ n: Int, _ updated: String) -> String {
+            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","updatedAt":"\#(updated)","repository":{"nameWithOwner":"a/b"}}"#
+        }
+        let two = node(1, "2026-12-24T10:00:00Z") + "," + node(2, "2026-12-23T10:00:00Z")
+        let json =
+            #"{"data":{"authored":{"issueCount":5,"nodes":[\#(two)]},"review":{"issueCount":2,"nodes":[\#(two)]}}}"#
+        let snap = try GitHubParser.parse(Data(json.utf8))
+        #expect(snap.cutoffs == [.authored: ISO8601DateFormatter().date(from: "2026-12-23T10:00:00Z")!])
+        #expect(snap.authored.first?.updatedAt == ISO8601DateFormatter().date(from: "2026-12-24T10:00:00Z")!)
+        let query = GitHubClient.arguments(for: .init()).last ?? ""
+        #expect(query.contains("issueCount") && query.contains("updatedAt"))
     }
 
     @Test func errorClassification() {

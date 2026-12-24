@@ -41,6 +41,16 @@ import Testing
         #expect(StoryPointsLabel.text(points) == text)
     }
 
+    @Test(arguments: [(3.0, "3"), (1.0, "1"), (0.5, "0,5"), (13.0, "13"), (0.0, "0")])
+    func theBadgeHasTheNumberAlone(points: Double, text: String) {
+        #expect(StoryPointsLabel.number(points) == text)
+        #expect(StoryPointsLabel.badge(points) == text)
+    }
+
+    @Test func aTaskWithNoEstimateIsNotAZero() {
+        #expect(StoryPointsLabel.badge(nil) == "n/a")
+    }
+
     @Test func parsesStoryPoints() throws {
         let json =
             #"{"issues":[{"key":"A-1","fields":{"summary":"x","customfield_10016":5}},{"key":"A-2","fields":{"summary":"y","customfield_10016":0.5}},{"key":"A-3","fields":{"summary":"z","customfield_10016":null}}]}"#

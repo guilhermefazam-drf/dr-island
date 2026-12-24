@@ -15,6 +15,7 @@ struct IslandView: View {
     var openSettings: () -> Void
     /// Height of the screen this island is on: the columns never grow past half of it, they scroll instead.
     var screenHeight: CGFloat = 900
+    var screenWidth: CGFloat = 1440
 
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
@@ -54,13 +55,13 @@ struct IslandView: View {
     /// The pulse follows the mini island when that alert is on, otherwise the notch ring.
     @State private var alertOnMini = false
     @AppStorage(SettingsKey.showCost) private var showCostLine = false
+    @AppStorage(SettingsKey.githubLimit) private var prLimit = ListLimit.standard
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     private var showCost: Bool { showCostLine && costEnabled }
     @AppStorage(SettingsKey.showFocus) private var showFocus = false
     @AppStorage(SettingsKey.claudeGauge) private var claudeGauge = "bar"
     @AppStorage(SettingsKey.alertHistory) private var historyJSON = "[]"
-    @AppStorage(SettingsKey.showAlertsBlock) private var showAlertsBlock = true
-    @AppStorage(SettingsKey.showTimeline) private var showTimeline = true
+    @AppStorage(SettingsKey.showTimeline) private var showTimeline = false
     @AppStorage(SettingsKey.briefingActive) private var briefingActive = false
     @AppStorage(SettingsKey.briefingSince) private var briefingSince = 0.0
     private var gaugeIsRing: Bool { claudeGauge == "ring" }
@@ -92,7 +93,10 @@ struct IslandView: View {
     @AppStorage(SettingsKey.borderThickness) private var thickness = 3.0
     @AppStorage(SettingsKey.amberThreshold) private var amber = 60.0
     @AppStorage(SettingsKey.redThreshold) private var red = 85.0
+    @AppStorage(SettingsKey.workStart) private var workStart = WeeklyPace.defaultWorkStartMinute
     @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
+    @AppStorage(SettingsKey.jiraSite) private var jiraSite = ""
+    @AppStorage(SettingsKey.jiraMaxTasks) private var jiraLimit = ListLimit.standard
     @AppStorage(SettingsKey.jiraRowTemplate) private var jiraRowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var jiraRowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
     @AppStorage(SettingsKey.jiraSort) private var jiraSortRaw = JiraTaskSort.priority.rawValue
@@ -111,6 +115,9 @@ struct IslandView: View {
     /// No network path, or the usage endpoint can't be reached: every number shown is stale.
     private var isOffline: Bool { !network.isOnline || store.status == .offline }
 
+    /// The sources whose cards keep showing their last good reading when a new one fails.
+    private var freshness: [SourceFreshness] { [store.freshness, prStore.freshness, jiraStore.freshness] }
+
     private let notchCornerRadius: CGFloat = 10
 
     var body: some View {
@@ -119,6 +126,7 @@ struct IslandView: View {
             island
             ring
             miniIsland
+                .environment(\.islandMetrics, designMetrics)  // it keeps its size: it must not cover the menu bar
             ConfettiBurst(tick: confettiTick)
                 .offset(y: metrics.height + 8)
                 .allowsHitTesting(false)
@@ -135,7 +143,10 @@ struct IslandView: View {
         .environment(tips)
         .environment(\.islandPalette, islandPalette)
         .environment(\.islandMetrics, islandMetrics)
+        // What sets no size of its own (the rows' icons) follows the text too; 13 pt is the Mac's default.
+        .font(.system(size: islandMetrics.type(13)))
         .environment(\.linkedPullRequests, LinkedPullRequests.index(prStore.snapshot.authored + prStore.snapshot.reviewRequested))
+        .environment(\.linkedTasks, linkedTasks)
         .animation(.easeOut(duration: 0.2), value: state.expanded)
         .animation(.easeInOut(duration: 0.2), value: syncing)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: prStore.unseen.isEmpty)
@@ -195,6 +206,8 @@ struct IslandView: View {
         .onChange(of: state.page) { _, page in if page == .management { managementStore.refreshIfNeeded() } }
         .onChange(of: showManagement) { _, shown in if !shown { state.go(to: .overview) } }
         .onChange(of: prStore.alertTick) { _, _ in playAlertPulse() }
+        .onChange(of: alertsOpen) { _, open in if !open { markAlertsRead() } }
+        .onChange(of: state.outsideClicks) { _, _ in alertsOpen = false }
         .onChange(of: store.updateTick) { _, _ in if updateAnimation { playUpdateAnimation() } }
         .onChange(of: store.newSessionTick) { _, _ in
             newSessionOnMini = alertBanner && newSessionNotice
@@ -204,7 +217,10 @@ struct IslandView: View {
         .onChange(of: max(overviewHeight, showManagement ? managementHeight : 0), initial: true) { _, height in state.hitHeight = height }
         .onChange(of: layoutWidth, initial: true) { _, width in state.visibleWidth = width }
         .onChange(of: state.expanded) { _, expanded in
-            if !expanded { tips.tip = nil }
+            if !expanded {
+                tips.tip = nil
+                alertsOpen = false
+            }
             let motion = motion(opening: expanded)
             withAnimation(motion.width) { widthProgress = expanded ? 1 : 0 }
             withAnimation(motion.height) { heightProgress = expanded ? 1 : 0 }
@@ -222,25 +238,34 @@ struct IslandView: View {
             } else {
                 withAnimation(.easeIn(duration: 0.12 / speed)) { showContent = false }
                 // Closing after being opened means the user has seen what changed.
-                if !state.isPreview { prStore.markSeen() }
+                markAlertsRead()
             }
         }
     }
 
     // MARK: Pull requests
 
-    private func prRows(for list: PRList) -> [PRRow] {
-        if list == .review && !includeReviews { return [] }
+    /// A list of the Git card, up to the user's limit, in its groups.
+    private func prContent(for list: PRList) -> PRListContent {
+        if list == .review && !includeReviews { return PRListContent() }
         let all = list == .authored ? prStore.snapshot.authored : prStore.snapshot.reviewRequested
-        let items = PullRequestOrder.mergeLast(all)
-        if !items.isEmpty {
-            let expanded = list == .authored ? state.showAllPRs : state.showAllReviews
-            let limit = expanded ? IslandLayout.expandedRowLimit : IslandLayout.maxPullRequestRows
-            var rows = items.prefix(limit).map(PRRow.pr)
-            if items.count > limit { rows.append(expanded ? .overflow(items.count - limit) : .more(items.count - limit)) }
-            if expanded && items.count > IslandLayout.maxPullRequestRows { rows.append(.less) }
-            return rows
+        guard !all.isEmpty else { return PRListContent(notes: emptyPRRows(for: list)) }
+        let limit = ListLimit.clamped(prLimit)
+        let groups = PullRequestGroup.groups(of: Array(all.prefix(limit))).map { group in
+            PRListContent.Group(kind: group.kind, title: group.title, rows: prRows(group, in: list))
         }
+        return PRListContent(notes: staleGitRows, groups: groups, unlisted: max(all.count - limit, 0))
+    }
+
+    private func prRows(_ group: PullRequestGroup, in list: PRList) -> [PRRow] {
+        let collapsed = IslandLayout.maxPullRequestRows
+        guard group.prs.count > collapsed else { return group.prs.map(PRRow.pr) }
+        if state.expandedPRGroups[list, default: []].contains(group.kind) { return group.prs.map(PRRow.pr) + [.less] }
+        return group.prs.prefix(collapsed).map(PRRow.pr) + [.more(group.prs.count - collapsed)]
+    }
+
+    /// What an empty list says instead.
+    private func emptyPRRows(for list: PRList) -> [PRRow] {
         // Setup problems are reported once, in the first block.
         switch prStore.status {
         case .disabled: return []
@@ -252,20 +277,45 @@ struct IslandView: View {
         }
     }
 
+    /// Above PRs kept from an earlier reading: how old they are, and how to fix it when the user can.
+    private var staleGitRows: [PRRow] {
+        let now = Date()
+        guard prStore.freshness.isStale(now: now), let readAt = prStore.readAt else { return [] }
+        let age = SourceFreshness.age(since: readAt, now: now)
+        switch prStore.status {
+        case .notAuthenticated: return [.message("Lido \(age) · corre «gh auth login»", .copy("gh auth login"))]
+        case .notInstalled: return [.message("Lido \(age) · gh não encontrado", .copy("brew install gh"))]
+        default: return [.message("Lido \(age) · o GitHub não respondeu", .settings(.log))]
+        }
+    }
+
+    /// Above tasks kept from an earlier reading, as `staleGitRows`.
+    private var staleJiraRows: [JiraRow] {
+        let now = Date()
+        guard jiraStore.freshness.isStale(now: now), let readAt = jiraStore.readAt else { return [] }
+        let age = SourceFreshness.age(since: readAt, now: now)
+        switch jiraStore.status {
+        case .unauthorized: return [.message("Lido \(age) · credenciais inválidas", .settings(.jira))]
+        case .invalidSite: return [.message("Lido \(age) · URL do Jira inválido", .settings(.jira))]
+        case .rateLimited: return [.message("Lido \(age) · limite de pedidos do Jira")]
+        default: return [.message("Lido \(age) · o Jira não respondeu", .settings(.log))]
+        }
+    }
+
     /// The unseen changes that tag their PR or task row (none with row alerts off).
     private var rowChanges: [PRChange] { alertRow ? prStore.unseen : [] }
 
-    private func setShowAll(_ list: PRList, _ value: Bool) {
-        switch list {
-        case .authored: state.showAllPRs = value
-        case .review: state.showAllReviews = value
+    private func setShowAll(_ list: PRList, _ group: PullRequestGroup.Kind, _ value: Bool) {
+        if value {
+            state.expandedPRGroups[list, default: []].insert(group)
+        } else {
+            state.expandedPRGroups[list]?.remove(group)
         }
     }
 
     /// Approvals of tasks in a shown sprint go in the sprint card; the others stay in the Jira card.
     private var sprintApprovals: [JiraTask] {
-        guard showSprint else { return [] }
-        let shown = Set(jiraStore.sprints.compactMap(\.id))
+        let shown = shownSprintIDs
         return pendingApprovals.filter { !shown.isDisjoint(with: $0.sprintIDs) }
     }
 
@@ -277,8 +327,16 @@ struct IslandView: View {
         Settings.jiraApproverEnabled ? jiraStore.approvals.filter(\.isBlocked) : []
     }
 
-    /// Sprints the sprint card shows; their approvals (blocked or not) go there rather than in the Jira card.
-    private var shownSprintIDs: Set<Int> { showSprint ? Set(jiraStore.sprints.compactMap(\.id)) : [] }
+    /// Sprints the sprint card shows (none with the card off or hidden in «Editar»); their tasks and approvals (blocked
+    /// or not) go there rather than in the Jira card.
+    private var shownSprintIDs: Set<Int> {
+        showSprint && !layout.isHidden(.sprint) ? Set(jiraStore.sprints.compactMap(\.id)) : []
+    }
+
+    /// The user's tasks the Jira card lists: the ones the sprint card does not.
+    private var jiraCardTasks: [JiraTask] {
+        SprintCardTasks(sprintTasks: jiraStore.sprintTasks, shownSprints: shownSprintIDs).outside(jiraStore.tasks)
+    }
 
     /// `extra` after `tasks`, without the ones already there.
     private func merged(_ tasks: [JiraTask], _ extra: [JiraTask]) -> [JiraTask] {
@@ -291,18 +349,22 @@ struct IslandView: View {
         let tasks = pendingApprovals.filter { !sprintApprovals.contains($0) }
         if !tasks.isEmpty { return jiraTaskRows(ordered(tasks), expanded: state.showAllApprovals) }
         if !pendingApprovals.isEmpty { return [] }
+        if jiraStore.status == .ok && jiraStore.approvalsFailed { return [.message("Jira: JQL das aprovações inválido")] }
+        // Every task is in the sprint card: with nothing else to say, the Jira card goes away.
+        if !jiraStore.tasks.isEmpty { return [] }
         switch jiraStore.status {
-        case .ok: return [.message(jiraStore.approvalsFailed ? "Jira: JQL das aprovações inválido" : "Sem aprovações pendentes")]
+        case .ok: return [.message("Sem aprovações pendentes")]
         default: return jiraRows(for: [], expanded: false)
         }
     }
 
-    private func jiraTaskRows(_ tasks: [JiraTask], expanded: Bool) -> [JiraRow] {
-        let limit = expanded ? IslandLayout.expandedRowLimit : IslandLayout.maxJiraRows
-        var rows = tasks.prefix(limit).map(JiraRow.task)
-        if tasks.count > limit { rows.append(expanded ? .overflow(tasks.count - limit) : .more(tasks.count - limit)) }
-        if expanded && tasks.count > IslandLayout.maxJiraRows { rows.append(.less) }
-        return rows
+    /// A list's first rows, or up to `limit` (the user's, unless given) once expanded.
+    private func jiraTaskRows(_ tasks: [JiraTask], expanded: Bool, limit: Int? = nil) -> [JiraRow] {
+        let shown = tasks.prefix(limit ?? ListLimit.clamped(jiraLimit)).map(JiraRow.task)
+        let collapsed = IslandLayout.maxJiraRows
+        if shown.count > collapsed && !expanded { return shown.prefix(collapsed) + [.more(tasks.count - collapsed)] }
+        return shown + (tasks.count > shown.count ? [.overflow(tasks.count - shown.count)] : [])
+            + (shown.count > collapsed ? [.less] : [])
     }
 
     /// What the sprint card lists for one active sprint (a director may have several, one per stream).
@@ -357,7 +419,7 @@ struct IslandView: View {
         jiraStore.backlog.map { group in
             BacklogBlock.Group(
                 id: group.id, title: "\(group.title) · \(group.tasks.count)",
-                rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id)))
+                rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id), limit: IslandLayout.expandedRowLimit))
         }
     }
 
@@ -379,16 +441,17 @@ struct IslandView: View {
 
     /// The user's blocked tasks, listed apart in red at the top of the Jira card.
     private var jiraBlockedTasks: [JiraTask] {
-        merged(jiraStore.tasks.filter(\.isBlocked), blockedApprovals.filter { shownSprintIDs.isDisjoint(with: $0.sprintIDs) })
+        merged(jiraCardTasks.filter(\.isBlocked), blockedApprovals.filter { shownSprintIDs.isDisjoint(with: $0.sprintIDs) })
     }
 
     private var jiraBlockedRows: [JiraRow] { jiraTaskRows(ordered(jiraBlockedTasks), expanded: state.showAllBlocked) }
 
-    /// The tasks that are not blocked (or why there are none); nothing when every task is blocked.
+    /// The tasks that are not blocked (or why there are none); nothing when every task is blocked or in the sprint card.
     private var jiraRows: [JiraRow] {
-        let open = jiraStore.tasks.filter { !$0.isBlocked }
-        if open.isEmpty && !jiraBlockedTasks.isEmpty { return [] }
-        return jiraRows(for: open, expanded: state.showAllJira)
+        let open = jiraCardTasks.filter { !$0.isBlocked }
+        if open.isEmpty && !(jiraBlockedTasks.isEmpty && jiraStore.tasks.isEmpty) { return staleJiraRows }
+        // With no task to show, the row already says what is wrong.
+        return (open.isEmpty ? [] : staleJiraRows) + jiraRows(for: open, expanded: state.showAllJira)
     }
 
     /// Everything the Jira card's «Tasks» list shows, blocked ones included.
@@ -419,13 +482,13 @@ struct IslandView: View {
     /// Tabs on the Git card only when there are reviews to show and both lists have something.
     private var gitTabs: [TwoListTab] {
         TabChoice.tabs(
-            firstCount: prRows(for: .authored).count, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
+            firstCount: prContent(for: .authored).rowCount, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
             secondEnabled: includeReviews)
     }
 
     /// The list the Git card shows: the chosen tab, or the only list with something.
     private var gitList: PRList {
-        if gitTabs.isEmpty { return prRows(for: .authored).isEmpty ? .review : .authored }
+        if gitTabs.isEmpty { return prContent(for: .authored).isEmpty ? .review : .authored }
         return state.gitTab == .first ? .authored : .review
     }
 
@@ -472,9 +535,9 @@ struct IslandView: View {
         }
         if !jiraTabs.isEmpty {
             state.jiraTab = TabChoice.onOpen(
-                current: state.jiraTab, firstUnseen: jiraChanges(jiraStore.tasks).count,
+                current: state.jiraTab, firstUnseen: jiraChanges(jiraCardTasks).count,
                 secondUnseen: jiraChanges(outOfSprintApprovals).count,
-                firstItems: jiraStore.tasks.count, secondItems: approvalCount)
+                firstItems: jiraCardTasks.count, secondItems: approvalCount)
         }
     }
 
@@ -486,8 +549,11 @@ struct IslandView: View {
     private var kpiModels: [KPITile.Model] { kpiModels(now: Date()) }
 
     /// Every number stays in place: one with nothing to show (source off, not read yet, nothing there) shows its empty
-    /// state instead of leaving a gap that moves the others.
-    private var kpiAvailable: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases) }
+    /// state instead of leaving a gap that moves the others. Avisos is left out while the alerts block is off (the
+    /// default) and in the calm look, where the alerts live under the header bell.
+    private var kpiAvailable: Set<BentoLayout.KPI> {
+        Set(BentoLayout.KPI.allCases).subtracting([.alerts])
+    }
 
     /// A number with nothing to show: a dash, why, an empty bar, and (for a source that is off) a click to its settings.
     private func emptyKPI(
@@ -515,9 +581,12 @@ struct IslandView: View {
         BentoLayout.kpis(columns: layout.columnCount, available: kpiAvailable, order: layout.kpiOrder).map { kpiModel($0, now: now) }
     }
 
+    /// Every number there is; the alerts have none, they live under the header bell.
+    private var kpiChoices: Set<BentoLayout.KPI> { Set(BentoLayout.KPI.allCases).subtracting([.alerts]) }
+
     /// The numbers the «Editar» mode lets the user order: every one shown at this column count, even if its source is off.
     private var editableKPIs: [BentoLayout.KPI] {
-        isBento ? BentoLayout.kpis(columns: layout.columnCount, available: Set(BentoLayout.KPI.allCases), order: layout.kpiOrder) : []
+        isBento ? BentoLayout.kpis(columns: layout.columnCount, available: kpiChoices, order: layout.kpiOrder) : []
     }
 
     private func kpiModel(_ kpi: BentoLayout.KPI, now: Date) -> KPITile.Model {
@@ -533,11 +602,13 @@ struct IslandView: View {
             let colour = Brand.color(forFraction: fraction, amber: amber, red: red, palette: p)
             let reset =
                 store.sessionResetsAt.map { "reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) } ?? "Sessão · 5 h"
-            // The week sits beside the session, in its own threshold colour, when the reading has it.
+            // The week sits beside the session when the reading has it, coloured as in the Claude card: against what a
+            // steady pace would have used by now, not the plain percentage.
             let week = store.weeklyFraction.map { weekly in
-                KPITile.Aside(
+                let pace = WeeklyPace.fraction(weekly: weekly, resetsAt: store.weeklyResetsAt, now: now, workStartMinute: workStart)
+                return KPITile.Aside(
                     label: "Semana", value: "\(Int((weekly * 100).rounded()))%",
-                    color: Brand.color(forFraction: weekly, amber: amber, red: red, palette: p))
+                    color: Brand.color(forFraction: pace, amber: amber, red: red, palette: p))
             }
             let weekTip = store.weeklyResetsAt.map { "Semana reinicia em " + SprintInfo.remainingLabel($0.timeIntervalSince(now)) }
             let tip = [statusMessage, showWeekly ? weekTip : nil].compactMap { $0 }.joined(separator: " · ")
@@ -566,7 +637,10 @@ struct IslandView: View {
                 id: kpi.rawValue, title: "Pull requests", icon: "arrow.triangle.pull", source: .pullRequests,
                 value: "\(mine + review)", unit: "abertos",
                 detail: mine + review == 0 ? "nenhum aberto" : "\(mine) teus · \(review) a rever",
-                gauge: .stack([(Double(mine), Color(p.green)), (Double(review), Color(p.purple))]))
+                gauge: .stack([
+                    (Double(mine), Color(p.quietChrome ? p.textSecondary : p.green)),
+                    (Double(review), Color(p.quietChrome ? p.accent : p.purple)),
+                ]))
         case .sprint:
             guard showSprint else {
                 return emptyKPI(kpi, title: "Sprint", icon: "flag", source: .sprint, detail: "sprint desligada", settings: .jira)
@@ -630,15 +704,8 @@ struct IslandView: View {
                 id: kpi.rawValue, title: "Jira", icon: "checklist", source: .jira,
                 value: "\(tasks)", unit: "tasks",
                 detail: tasks == 0 && approvalCount == 0 ? "nada por fazer" : "\(approvalCount) aprovações")
-        case .alerts:
-            guard showAlertsBlock else {
-                return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "avisos desligados", settings: .content)
-            }
-            let today = todayCounts.reduce(0, +)
-            let latest = recentAlerts.first.map { "último: " + AlertsBlock.relative($0.date, now: now) } ?? "sem avisos"
-            return .init(
-                id: kpi.rawValue, title: "Avisos", icon: "bell", source: .alerts,
-                value: "\(today)", unit: "hoje", detail: latest, tip: "Ver o histórico", action: openHistory)
+        case .alerts:  // never offered (see `kpiAvailable`); the switch has to cover it
+            return emptyKPI(kpi, title: "Avisos", icon: "bell", source: .alerts, detail: "no sino", settings: .alerts)
         }
     }
 
@@ -652,27 +719,19 @@ struct IslandView: View {
         return rows * kpiTileHeight + (rows - 1) * CGFloat(islandMetrics.cardGap) + CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// The events strip (Bento, under three columns; with three the alerts are a column card).
-    private var showsEventStrip: Bool {
-        isBento && layout.columnCount < 3 && showAlertsBlock && !recentAlerts.isEmpty && !briefingActive
-    }
-    private var eventSlots: Int { layout.columnCount <= 1 ? 2 : 4 }
-    private var stripExtra: CGFloat {
-        showsEventStrip
-            ? CGFloat(islandMetrics.sectionSpacing) + CGFloat(islandMetrics.card(Double(BentoEventStrip.contentHeight(islandMetrics)))) : 0
-    }
-
     @ViewBuilder private var kpiGrid: some View {
         let running = focusStore.timer.isRunning
         TimelineView(.animation(minimumInterval: running ? 1 : 30, paused: !showContent)) { context in
             let models = kpiModels(now: context.date)
             let per = BentoLayout.perRow(columns: layout.columnCount)
+            let rows = BentoLayout.kpiRows(count: models.count, columns: layout.columnCount)
             VStack(spacing: CGFloat(islandMetrics.cardGap)) {
-                ForEach(0..<BentoLayout.kpiRows(count: models.count, columns: layout.columnCount), id: \.self) { row in
+                ForEach(0..<rows, id: \.self) { row in
                     HStack(spacing: CGFloat(islandMetrics.cardGap)) {
                         ForEach(models[(row * per)..<min((row + 1) * per, models.count)]) { KPITile(model: $0) }
-                        // A short last row keeps the tiles one width.
-                        let missing = per - (min((row + 1) * per, models.count) - row * per)
+                        // A short last row under a full one keeps the tiles one width; a single row (e.g. five numbers
+                        // with Avisos off) stretches to fill the width instead of leaving a gap.
+                        let missing = rows > 1 ? per - (min((row + 1) * per, models.count) - row * per) : 0
                         ForEach(0..<max(missing, 0), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                     }
                     .frame(height: kpiTileHeight)
@@ -694,11 +753,17 @@ struct IslandView: View {
         let saved = cache.layout.value(for: layoutJSON) { IslandLayoutConfig.decode($0) }
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
-    private var layoutWidth: CGFloat { CGFloat(layout.width(density: islandDensity, style: islandStyle)) }
+    private var layoutWidth: CGFloat {
+        CGFloat(
+            layout.width(
+                density: islandDensity, style: islandStyle, textScale: islandMetrics.textScale,
+                available: Double(IslandLayout.availableWidth(screenWidth))))
+    }
 
     // MARK: Theme and density
 
-    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.grafite.rawValue
+    @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.classico.rawValue
+    @AppStorage(SettingsKey.islandGlass) private var glassOn = false
     @AppStorage(SettingsKey.islandDensity) private var densityName = IslandDensity.regular.rawValue
     private var islandTheme: IslandTheme { IslandOverrides.theme ?? IslandTheme(stored: themeName) }
     private var islandDensity: IslandDensity { IslandOverrides.density ?? IslandDensity(stored: densityName) }
@@ -712,23 +777,27 @@ struct IslandView: View {
     /// background, so those keep Grafite's (with the same accessibility adjustments).
     private var notchPalette: IslandPalette {
         islandPalette.isLight
-            ? IslandTheme.grafite.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
+            ? IslandTheme.classico.palette.adjusted(increaseContrast: contrast == .increased, reduceTransparency: reduceTransparency)
             : islandPalette
     }
     /// Ink for the header strip (logo, greeting, buttons): it sits on the collar, which stays black on light themes.
     private var headerInk: Color { islandPalette.isLight ? Color.white : Color(islandPalette.text) }
-    private var islandMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity) }
+    @AppStorage(SettingsKey.islandTextPercent) private var textPercent = IslandTextScale.standard
+    private var designMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity, theme: islandTheme) }
+    /// The theme's and density's sizes at the user's text size.
+    private var islandMetrics: IslandMetrics {
+        designMetrics.scaled(by: IslandTextScale.factor(percent: IslandOverrides.textPercent ?? textPercent))
+    }
     /// The gap between two columns (no divider: the cards already separate them).
-    private var columnGap: CGFloat { CGFloat(islandMetrics.cardGap) * 2 }
-    private static let sidePadding: CGFloat = 24
+    private var columnGap: CGFloat { CGFloat(islandMetrics.columnGap) }
+    private var sidePadding: CGFloat { CGFloat(islandMetrics.sideMargin) }
 
     private var columnWidth: CGFloat {
         let n = CGFloat(layout.columnCount)
-        return (layoutWidth - 2 * Self.sidePadding - (n - 1) * columnGap) / n
+        return (layoutWidth - 2 * sidePadding - (n - 1) * columnGap) / n
     }
 
-    /// The newest alerts (only the few shown are decoded from the stored history).
-    private var recentAlerts: [AlertEntry] { Array(alertHistory.prefix(AlertsBlock.maxRows)) }
+    /// The stored history, decoded once per change.
     private var alertHistory: [AlertEntry] { cache.alerts.value(for: historyJSON) { AlertLog.decode($0) } }
 
     /// Today's events per hour, and what changed since the briefing's start, newest first.
@@ -753,14 +822,14 @@ struct IslandView: View {
     private func isVisible(_ block: IslandBlock) -> Bool {
         switch block {
         case .claude: return true
-        case .pullRequests: return !prRows(for: .authored).isEmpty || !prRows(for: .review).isEmpty
+        case .pullRequests: return !prContent(for: .authored).isEmpty || !prContent(for: .review).isEmpty
         case .sprint: return showSprint && jiraStore.status != .disabled
         case .jira: return jiraTaskRowCount > 0 || !approvalRows.isEmpty
         case .backlog: return showBacklog && jiraStore.status != .disabled
         case .focus: return showFocus
         case .history: return showHistory
         case .music: return true  // shown disabled when nothing is playing
-        case .alerts: return showAlertsBlock && !recentAlerts.isEmpty && !briefingActive  // the briefing lists the same entries
+        case .alerts: return false  // under the header bell, in both themes
         case .briefing: return briefingActive
         case .timeline: return showTimeline
         }
@@ -775,15 +844,15 @@ struct IslandView: View {
         case .focus: return showFocus
         case .history: return showHistory
         case .timeline: return showTimeline
-        case .alerts: return showAlertsBlock
-        case .claude, .pullRequests, .music, .briefing: return true
+        case .claude, .pullRequests, .music, .briefing, .alerts: return true
         }
     }
 
     private func tileState(_ block: IslandBlock) -> LayoutEditing.TileState {
         LayoutEditing.tileState(
             enabled: isEnabled(block), shown: isVisible(block),
-            heldOutside: isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount), hidden: layout.isHidden(block))
+            heldOutside: block == .alerts || (isBento && BentoLayout.isHeldOutside(block, columns: layout.columnCount)),
+            hidden: layout.isHidden(block))
     }
 
     private func height(of block: IslandBlock) -> CGFloat {
@@ -793,7 +862,7 @@ struct IslandView: View {
         case .claude:
             return ClaudeBlock.height(store, ring: gaugeIsRing, showForecast: showForecast, showCost: showCost, metrics: m)
         case .pullRequests:
-            return CGFloat(m.listCard(rows: prRows(for: gitList).count))
+            return CGFloat(prContent(for: gitList).height(m))
         case .sprint:
             let sections = sprintSections
             let counts =
@@ -811,7 +880,7 @@ struct IslandView: View {
         case .focus: return card(FocusBlock.contentHeight(m))
         case .history: return card(UsageHistoryChart.contentHeight(m))
         case .music: return card(MusicBlock.contentHeight(musicStore.nowPlaying, m))
-        case .alerts: return card(AlertsBlock.contentHeight(rows: min(recentAlerts.count, AlertsBlock.maxRows), metrics: m))
+        case .alerts: return 0
         case .briefing: return card(BriefingBlock.contentHeight(rows: min(briefingEntries.count, BriefingBlock.maxRows), metrics: m))
         case .timeline: return card(TimelineBlock.contentHeight(m))
         }
@@ -829,16 +898,38 @@ struct IslandView: View {
         return total + CGFloat(max(column.count - 1, 0)) * CGFloat(islandMetrics.sectionSpacing)
     }
 
-    /// Half of the screen at most; a taller column scrolls inside the island.
-    private var maxColumnHeight: CGFloat { screenHeight * 0.5 }
+    /// What the island's share of the screen leaves to the columns; a taller column scrolls inside it.
+    private var maxColumnHeight: CGFloat {
+        let chrome = metrics.height + 6 + kpiExtra + dockExtra + 10
+        return CGFloat(ColumnHeight.maximum(screen: Double(screenHeight), chrome: Double(chrome)))
+    }
 
-    /// The bottom row under the columns: the shortcuts dock, centred, with the Doutor Finanças logo in the
-    /// bottom-right corner. It is always last, so it adds to the height on its own.
+    /// The bottom row under the columns: small shortcuts (and Bento's «a tocar») on the left, the Doutor Finanças
+    /// logo on the right, in both themes. It is always last, so it adds to the height on its own.
     private var bottomRowHeight: CGFloat {
-        if !shortcuts.isEmpty || dockMusic != nil { return ShortcutsDock.height(islandMetrics) }
+        if hasDockContent { return Self.footerShortcutsHeight }
         return Brand.logo == nil ? 0 : Self.logoHeight
     }
     private static let logoHeight: CGFloat = 14
+    private static let columnTop = "column-top"
+    /// Air around each column's scroll view so its clip edge falls outside the cards' borders.
+    private static let clipBleed: CGFloat = 4
+    /// The alerts list, open under the header bell.
+    @State private var alertsOpen = false
+    /// When the alerts were last read (the list closed, or the island). Shared by every screen's island.
+    @AppStorage(SettingsKey.alertsReadAt) private var alertsReadAt = 0.0
+    /// Today's alerts that arrived since then; older days do not pile up on the bell.
+    private var unreadSince: Date { max(Date(timeIntervalSince1970: alertsReadAt), Calendar.current.startOfDay(for: Date())) }
+    private var unreadCount: Int { alertHistory.prefix { $0.date > unreadSince }.count }
+
+    private func markAlertsRead() {
+        guard !state.isPreview else { return }
+        alertsReadAt = Date().timeIntervalSince1970
+        prStore.markSeen()
+    }
+    private var hasDockContent: Bool { !shortcuts.isEmpty || dockMusic != nil }
+    /// Height of the footer row with the shortcuts.
+    private static let footerShortcutsHeight: CGFloat = 18
     private var dockExtra: CGFloat { bottomRowHeight == 0 ? 0 : bottomRowHeight + CGFloat(islandMetrics.sectionSpacing) }
 
     /// The tallest column (capped) plus the dock sets the island's height.
@@ -850,7 +941,7 @@ struct IslandView: View {
         if state.editingLayout {
             return top + LayoutEditor.height(layout: layout, metrics: islandMetrics, highlights: !editableKPIs.isEmpty) + bottom
         }
-        return top + kpiExtra + columnsHeight + stripExtra + dockExtra + bottom
+        return top + kpiExtra + columnsHeight + dockExtra + bottom
     }
 
     /// Cards side by side from two columns on; capped like the overview's columns, and they scroll beyond it.
@@ -869,7 +960,7 @@ struct IslandView: View {
     @ViewBuilder private var attentionDot: some View {
         if !state.expanded, !state.fullscreen, !state.splashPending, prStore.attention != .none {
             Circle()
-                .fill(prStore.attention == .critical ? Color(notchPalette.red) : Color(notchPalette.amber))
+                .fill(Color(notchPalette.toneColor(prStore.attention == .critical ? .critical : .warning)))
                 .frame(width: 7, height: 7)
                 .offset(x: metrics.width / 2 + CGFloat(thickness) + 9, y: metrics.height / 2 - 3.5)
                 .transition(.opacity)
@@ -987,6 +1078,8 @@ struct IslandView: View {
             RowTag(change.label, change.tone.color(in: notchPalette))
         }
         .frame(height: IslandLayout.peekRowHeight)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(change.spoken)
     }
 
     /// Blue dot that stays until the island is opened and closed; sits next to the attention dot.
@@ -1010,7 +1103,7 @@ struct IslandView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(width: IslandLayout.peekWidth)
+            .frame(width: min(islandMetrics.type(IslandLayout.noticeWidth), layoutWidth - 2 * sidePadding))
             .background {
                 // Opaque: the theme's raised surface is translucent and the cards under it would show through.
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1025,20 +1118,27 @@ struct IslandView: View {
             .padding(.top, metrics.height + 4)
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .animation(.spring(response: 0.35, dampingFraction: 0.8), value: state.openNotice)
-            .islandTip("Novo aviso · clica para fechar")
+            .islandTip("Clica para fechar", reads: .nothing)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Novo aviso. " + state.openNotice.map(\.spoken).joined(separator: ". "))
+            .accessibilityHint("Clica para fechar")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { state.openNotice = [] }
         }
     }
 
     private func noticeRow(_ change: PRChange) -> some View {
         HStack(spacing: 6) {
             Circle().fill(change.tone.color(in: islandPalette)).frame(width: 7, height: 7).frame(width: 14)
-            Text(change.kind.origin).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(islandPalette.textTertiary))
-            Text(change.ref).font(.caption2.monospacedDigit()).foregroundStyle(Color(islandPalette.textSecondary))
-            Text(change.title).font(.caption).foregroundStyle(Color(islandPalette.text).opacity(0.9)).lineLimit(1).truncationMode(.tail)
+            Text(change.kind.origin).font(.system(size: islandMetrics.type(9), weight: .bold)).foregroundStyle(
+                Color(islandPalette.textTertiary))
+            Text(change.ref).font(islandMetrics.caption2.monospacedDigit()).foregroundStyle(Color(islandPalette.textSecondary))
+            Text(change.title).font(islandMetrics.caption).foregroundStyle(Color(islandPalette.text).opacity(0.9)).lineLimit(1)
+                .truncationMode(.tail)
             Spacer(minLength: 4)
             RowTag(change.label, change.tone.color(in: islandPalette))
         }
-        .frame(height: IslandLayout.peekRowHeight)
+        .frame(height: islandMetrics.room(IslandLayout.peekRowHeight))
     }
 
     /// Full ring flashing in the change's colour, drawn even when the normal border is turned off.
@@ -1332,15 +1432,25 @@ struct IslandView: View {
             .animation(resizeAnimation, value: layoutWidth)
             .background(alignment: .top) {
                 IslandBackground(
-                    theme: islandTheme, palette: islandPalette, collarHeight: metrics.height + 6,
-                    reduceTransparency: reduceTransparency
+                    palette: islandPalette, collarHeight: metrics.height + 6,
+                    reduceTransparency: reduceTransparency, glass: glassOn
                 )
                 .clipShape(shape)
             }
             .overlay(alignment: .topLeading) { watermark.opacity(showContent ? 1 : 0) }  // fixed: it stays on both pages
             .overlay(alignment: .topTrailing) {
-                HStack(alignment: .top, spacing: 2) {
+                // Three groups, left to right: the connection's state, the alerts, and the island's actions.
+                HStack(alignment: .top, spacing: narrowHeader ? 3 : 6) {
                     liveBadge
+                    AlertsBell(
+                        unreadCount: unreadCount, isOpen: alertsOpen, height: metrics.height, ink: headerInk,
+                        accent: Color(islandPalette.accent),
+                        // Changes when the island opens with something new and when an alert arrives while it is open.
+                        ring: showContent && unreadCount > 0 && !reduceMotion ? prStore.alertTick + 1 : 0
+                    ) { alertsOpen.toggle() }
+                    .opacity(showContent ? 1 : 0)
+                    .allowsHitTesting(showContent)
+                    headerDivider
                     if !state.editingLayout { managementButton }
                     if state.page == .overview { editButton }
                     refreshButton
@@ -1367,6 +1477,25 @@ struct IslandView: View {
                 .allowsHitTesting(showContent)
                 .environment(\.islandContentHidden, !showContent)
             }
+            // Under the list: a click anywhere else on the island (the bell included) only closes it.
+            .overlay {
+                if alertsOpen, showContent {
+                    Color.clear.contentShape(Rectangle()).onTapGesture { alertsOpen = false }
+                }
+            }
+            // Above the columns, so the cards never show through the list.
+            .overlay(alignment: .topTrailing) {
+                if alertsOpen, showContent {
+                    AlertsPopover(entries: Array(alertHistory.prefix(8)), unreadSince: unreadSince) {
+                        alertsOpen = false
+                        openHistory()
+                    }
+                    .padding(.top, metrics.height + 2)
+                    .padding(.trailing, 14)
+                    .transition(.opacity.combined(with: .scale(scale: 0.97, anchor: .topTrailing)))
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: alertsOpen)
             .clipShape(shape)
             // After the clip: the shoulders sit just outside the island's frame, joining its top to the screen edge.
             .background(alignment: .top) {
@@ -1380,18 +1509,36 @@ struct IslandView: View {
             .rotation3DEffect(.degrees(hinge), axis: (x: 1, y: 0, z: 0), anchor: .top, perspective: 0.5)
     }
 
-    /// «ao vivo» with a green dot while the readings are current; «sem ligação» in red when they are stale.
+    /// Under this width the header's right side has no room for words beside the notch: the live badge is just its dot.
+    private var narrowHeader: Bool { layoutWidth < 700 }
+
+    private var headerDivider: some View {
+        Rectangle().fill(headerInk.opacity(0.18))
+            .frame(width: 1, height: 12)
+            .padding(.horizontal, narrowHeader ? 2 : 4)
+            .frame(height: metrics.height)
+            .opacity(showContent ? 1 : 0)
+    }
+
+    /// «ao vivo» with a green dot while the readings are current; in amber, which source is old («GitHub há 40 min»);
+    /// «sem ligação» in red.
     @ViewBuilder private var liveBadge: some View {
-        let colour = isOffline ? Color(notchPalette.red) : Color(notchPalette.green)
+        let now = Date()
+        let old = SourceFreshness.badge(freshness, now: now)
+        let colour = Color(isOffline ? notchPalette.red : old != nil ? notchPalette.amber : notchPalette.green)
         HStack(spacing: 5) {
             Circle().fill(colour).frame(width: 6, height: 6)
                 .background(Circle().fill(colour.opacity(0.25)).padding(-3))
-            Text(isOffline ? "sem ligação" : "ao vivo").font(.system(size: 11))
+            if !narrowHeader { Text(isOffline ? "sem ligação" : old ?? "ao vivo").font(.system(size: islandMetrics.type(11))).lineLimit(1) }
         }
         .foregroundStyle(headerInk.opacity(0.65))
-        .padding(.trailing, 6)
+        .padding(.horizontal, narrowHeader ? 3 : 6)
         .frame(height: metrics.height)
-        .islandTip(isOffline ? "Sem ligação: os números podem estar desatualizados" : "Os dados atualizam-se sozinhos")
+        .islandTip(
+            isOffline
+                ? "Sem ligação: os números podem estar desatualizados"
+                : SourceFreshness.tip(freshness, now: now) ?? "Os dados atualizam-se sozinhos"
+        )
         .scaleEffect(showContent || reduceMotion ? 1 : 0.5)
         .opacity(showContent ? 1 : 0)
         .allowsHitTesting(showContent)
@@ -1491,6 +1638,27 @@ struct IslandView: View {
         }
     }
 
+    /// The most seals a row of a PR list shows (`ApprovalSeals`).
+    private func sealCount(in list: PRList) -> Int {
+        let prs = list == .authored ? prStore.snapshot.authored : prStore.snapshot.reviewRequested
+        return prs.filter { !$0.isDraft }.map(\.requiredHumanApprovals).max() ?? ApprovalRule.defaultHumans
+    }
+
+    /// The widest story points badge of a card's rows; nil when the settings hide them.
+    private func badgeWidth(for block: IslandBlock) -> CGFloat? {
+        guard block == .sprint || block == .jira, jiraRowOptions.shows(.points) else { return nil }
+        let points = Set((jiraStore.tasks + jiraStore.approvals + jiraStore.sprintTasks).map(\.storyPoints))
+        return points.map { RowBadge.width(StoryPointsLabel.badge($0), metrics: islandMetrics) }.max()
+    }
+
+    /// Finds the PRs' tasks among everything read from Jira (nothing with Jira off).
+    private var linkedTasks: LinkedTasks {
+        guard Settings.jiraEnabled else { return LinkedTasks() }
+        return LinkedTasks(
+            tasks: jiraStore.tasks + jiraStore.sprintTasks + jiraStore.approvals + jiraStore.backlog.flatMap(\.tasks),
+            site: JiraClient.normalizedSite(jiraSite))
+    }
+
     @ViewBuilder private func blockView(_ block: IslandBlock) -> some View {
         switch block {
         case .claude: ClaudeBlock(store: store, costStore: costStore, showCost: showCost)
@@ -1514,7 +1682,8 @@ struct IslandView: View {
                             selection: Binding(get: { state.gitTab.rawValue }, set: { state.gitTab = TwoListTab(rawValue: $0) ?? .first }))
                     }
                 }
-                PullRequestSection(list: list, rows: prRows(for: list), changes: rowChanges, showsHeader: false) { setShowAll(list, $0) }
+                PullRequestSection(content: prContent(for: list), changes: rowChanges) { setShowAll(list, $0, $1) }
+                    .environment(\.listSealCount, sealCount(in: list))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .blockCard()
@@ -1571,14 +1740,14 @@ struct IslandView: View {
             VStack(alignment: .leading, spacing: 0) {
                 CardHeader(
                     title: "Jira", icon: "checklist", source: .jira,
-                    count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraStore.tasks.count).nonZero : nil
+                    count: jiraTabs.isEmpty ? (showsApprovals ? approvalCount : jiraCardTasks.count).nonZero : nil
                 ) {
                     if !jiraTabs.isEmpty {
                         SegmentedTabs(
                             tabs: [
                                 .init(
-                                    id: TwoListTab.first.rawValue, title: "Tasks", count: jiraStore.tasks.count,
-                                    badge: badge(jiraChanges(jiraStore.tasks))),
+                                    id: TwoListTab.first.rawValue, title: "Tasks", count: jiraCardTasks.count,
+                                    badge: badge(jiraChanges(jiraCardTasks))),
                                 .init(
                                     id: TwoListTab.second.rawValue, title: "Aprovações", count: approvalCount,
                                     badge: badge(jiraChanges(outOfSprintApprovals))),
@@ -1600,7 +1769,7 @@ struct IslandView: View {
                     ) { state.showAllBlocked = $0 }
                     if blocked > 0 && !jiraRows.isEmpty { ListRule() }
                     JiraSection(
-                        title: "Restantes · \(jiraStore.tasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
+                        title: "Restantes · \(jiraCardTasks.filter { !$0.isBlocked }.count)", rows: jiraRows, changes: rowChanges,
                         myName: jiraStore.myName, showsHeader: blocked > 0, rowOptions: jiraRowOptions
                     ) { state.showAllJira = $0 }
                 }
@@ -1614,7 +1783,7 @@ struct IslandView: View {
         case .focus: FocusBlock(store: focusStore)
         case .history: if showHistory { UsageHistoryChart(history: store.history, amber: amber, red: red) }
         case .music: MusicBlock(store: musicStore)
-        case .alerts: AlertsBlock(entries: recentAlerts, openAll: openHistory)
+        case .alerts: EmptyView()
         case .briefing:
             BriefingBlock(entries: briefingEntries, since: Date(timeIntervalSince1970: briefingSince), dismiss: { Briefing.dismiss() })
         case .timeline: TimelineBlock(counts: todayCounts, showBriefing: { Briefing.activate() }, openDetails: { openSettingsPage(.day) })
@@ -1633,7 +1802,7 @@ struct IslandView: View {
                 overviewContent
             }
         }
-        .padding(.horizontal, Self.sidePadding)
+        .padding(.horizontal, sidePadding)
         .padding(.top, metrics.height + 6)
         .padding(.bottom, 10)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -1646,30 +1815,46 @@ struct IslandView: View {
         if kpiRows > 0 { kpiGrid }
         HStack(alignment: .top, spacing: columnGap) {
             ForEach(Array(visibleColumns.enumerated()), id: \.offset) { index, column in
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
-                        ForEach(column, id: \.self) { block in
-                            blockView(block)
-                                .environment(\.listKeyCharacters, keyCharacters(for: block))
+                ScrollViewReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        VStack(alignment: .leading, spacing: CGFloat(islandMetrics.sectionSpacing)) {
+                            ForEach(column, id: \.self) { block in
+                                blockView(block)
+                                    .environment(\.listKeyCharacters, keyCharacters(for: block))
+                                    .environment(\.listBadgeWidth, badgeWidth(for: block))
+                            }
                         }
+                        .frame(width: columnWidth, alignment: .topLeading)
+                        // Room to scroll the last card above the fade (only when the column overflows).
+                        .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                        .padding(.vertical, Self.clipBleed)
+                        // Outside the bleed: scrolled to the cards themselves, their top border was clipped.
+                        .id(Self.columnTop)
                     }
-                    .frame(width: columnWidth, alignment: .topLeading)
-                    // Room to scroll the last card above the fade (only when the column overflows).
-                    .padding(.bottom, naturalHeight(of: column) > maxColumnHeight ? ColumnFade.height : 0)
+                    .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
+                    // Every opening starts each column at its top (scroll 0), not where it was left last time.
+                    .onChange(of: state.expanded, initial: true) { _, expanded in
+                        if expanded { proxy.scrollTo(Self.columnTop, anchor: .top) }
+                    }
+                    // The scroll view clips at its frame: a few points of air above and below keep the cards' hairline
+                    // borders (and the blur they come in with while the island opens) from being shaved off at the edge.
+                    .frame(
+                        width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight) + 2 * Self.clipBleed,
+                        alignment: .top
+                    )
+                    .padding(.vertical, -Self.clipBleed)
+                    .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
+                    .environment(\.islandColumnWidth, columnWidth)
                 }
-                .defaultScrollAnchor(.top)  // a column that grows while open keeps its top in view
-                .frame(width: columnWidth, height: min(naturalHeight(of: column), maxColumnHeight), alignment: .top)
-                .columnFade(active: naturalHeight(of: column) > maxColumnHeight)
-                .environment(\.islandColumnWidth, columnWidth)
             }
         }
         .frame(height: columnsHeight, alignment: .top)
-        if showsEventStrip {
-            BentoEventStrip(entries: recentAlerts, slots: eventSlots, openAll: openHistory)
-        }
         if bottomRowHeight > 0 {
             ZStack {
-                if !shortcuts.isEmpty || dockMusic != nil { ShortcutsDock(shortcuts: shortcuts, music: dockMusic) }
+                if hasDockContent {
+                    FooterShortcuts(shortcuts: shortcuts, music: dockMusic, height: Self.footerShortcutsHeight)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 brandLogo.frame(maxWidth: .infinity, alignment: .trailing)
             }
             .frame(height: bottomRowHeight)
@@ -1679,7 +1864,7 @@ struct IslandView: View {
     /// The second page: the manager's burndown, in the same side padding as the overview.
     private var managementPage: some View {
         ManagementPage(store: managementStore, columns: managementColumns, gridHeight: managementGridHeight)
-            .padding(.horizontal, Self.sidePadding)
+            .padding(.horizontal, sidePadding)
             .padding(.top, metrics.height + 6)
             .padding(.bottom, 10)
             .frame(maxHeight: .infinity, alignment: .top)
@@ -1720,7 +1905,7 @@ struct IslandView: View {
             }
         }
         .frame(height: metrics.height)
-        .padding(.leading, Self.sidePadding)
+        .padding(.leading, sidePadding)
         .allowsHitTesting(false)
     }
 
@@ -1751,7 +1936,7 @@ struct IslandView: View {
         if let date {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))")
-                    .font(.caption2).foregroundStyle(Color(islandPalette.textSecondary))
+                    .font(islandMetrics.caption2).foregroundStyle(Color(islandPalette.textSecondary))
             }
         }
     }
