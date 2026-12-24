@@ -2,8 +2,8 @@ import AppKit
 import DrIslandCore
 import SwiftUI
 
-/// One PR: CI, review state, #number, title, then why it needs attention and who owns it.
-/// Clicking opens it; the context menu copies the link or silences it.
+/// One PR, all in one line: #number, CI and CodeRabbit, approvals, title, why it needs attention, its Jira task and its
+/// owner. Clicking opens it (on the task, the task); the context menu copies the link or silences it.
 struct PullRequestRow: View {
     let pr: PullRequest
     /// The unseen change on this PR, shown as a tag and a tinted row (nil with row alerts off).
@@ -11,63 +11,58 @@ struct PullRequestRow: View {
     @AppStorage(SettingsKey.prMutes) private var mutesJSON = "[]"
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
+    @Environment(\.linkedTasks) private var linkedTasks
+    @Environment(\.listSealCount) private var sealCount
 
     var body: some View {
         Button {
             NSWorkspace.shared.open(pr.url)
         } label: {
-            if metrics.rowHasMeta { twoLines } else { oneLine }
+            row
         }
         .buttonStyle(.plain)
         .islandTip(rowTip, reads: .nothing)
-        .accessibilityLabel(pr.spoken(change: change))
+        .accessibilityLabel(pr.spoken(change: change, task: task))
         .opacity(PRMutes.isMuted(prID: pr.id, in: PRMutes.decode(mutesJSON)) ? 0.45 : 1)
         .contextMenu { menu }
     }
 
-    /// Compacto: everything in one line.
-    private var oneLine: some View {
-        ListRow(key: "#\(pr.number)", title: pr.title, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
-            checksIcon.frame(width: 19)
-            ReviewIcon(pr: pr).frame(width: 18)
-            // Beside the review state, one width on every row so the keys stay in line; empty on drafts.
-            Group {
-                if let tally = pr.approvalTally, !pr.isDraft {
-                    ApprovalBadge(tally: tally, required: pr.requiredHumanApprovals, approvers: pr.approvers ?? [])
-                } else {
-                    Color.clear
-                }
-            }
-            .frame(width: ApprovalBadge.width, alignment: .leading)
+    private var row: some View {
+        ListRow(
+            key: "#\(pr.number)", title: task.map { LinkedTasks.title(pr.title, without: $0.key) } ?? pr.title, tint: tint,
+            mark: palette.mark(for: emphasis).map(Color.init)
+        ) {
+            EmptyView()
+        } afterKey: {
+            checksIcon.frame(width: metrics.type(19))
+            // One width on every row so the titles stay in line; empty on drafts.
+            approvalSeals.frame(width: metrics.type(ApprovalSeals.width(sealCount)), alignment: .leading)
         } trailing: {
-            // At the right end, so a conflict does not push this row's key and title out of line with the others.
+            changesRequestedIcon
             conflictsIcon
             if let state = rowState { Pill(state.text, state.color) }
             if pr.isDraft { Pill("draft", Color(palette.neutral)) }
+            if let task { LinkedTaskBadge(link: task) }
             Avatar(name: pr.author, isMine: pr.isMine)
         }
     }
 
-    /// Normal: the title has the row's width; the number, the review and the state go under it.
-    private var twoLines: some View {
-        TwoLineRow(title: pr.title, tint: tint, mark: palette.mark(for: emphasis).map(Color.init)) {
-            checksIcon.frame(width: 19)
-        } details: {
-            RowKey("#\(pr.number)", tinted: tint != nil)
-            ReviewIcon(pr: pr)
-            if let tally = pr.approvalTally, !pr.isDraft {
-                ApprovalBadge(tally: tally, required: pr.requiredHumanApprovals, approvers: pr.approvers ?? [])
-            }
-            conflictsIcon
-            if let state = rowState { RowState(state.text, state.color) }
-            if pr.isDraft { RowState("draft", Color(palette.neutral)) }
-        } trailing: {
-            Avatar(name: pr.author, isMine: pr.isMine)
+    /// The Jira task its title names; the row shows the key apart, so the title goes without it.
+    private var task: LinkedTask? { linkedTasks.link(for: pr.title) }
+
+    @ViewBuilder private var approvalSeals: some View {
+        if let tally = pr.approvalTally, !pr.isDraft { ApprovalSeals(pr: pr, tally: tally) } else { Color.clear.frame(height: 1) }
+    }
+
+    /// Left out when the row's label already says it, as `conflictsIcon` is: the title gets the room.
+    @ViewBuilder private var changesRequestedIcon: some View {
+        if pr.review == .changesRequested, !["alterações", "alterações pedidas", "rejeitado"].contains(rowState?.text) {
+            Image(systemName: "exclamationmark.bubble.fill").foregroundStyle(Color(palette.amber)).islandTip("Alterações pedidas")
         }
     }
 
     @ViewBuilder private var conflictsIcon: some View {
-        if pr.hasConflicts {
+        if pr.hasConflicts, rowState?.text != "conflitos" {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(Color(palette.quietChrome ? palette.accent : palette.amber))
                 .islandTip("Conflitos com a branch base")
@@ -144,13 +139,12 @@ struct PullRequestRow: View {
         if pr.role == .reviewRequested {
             // The verdict the user gave stays on the row until the PR is merged or closed.
             if pr.review == .changesRequested { return ("rejeitado", .critical) }
-            if pr.review == .approved { return pr.teamReview == .approved ? ("falta merge", .success) : ("aprovaste", .info) }
+            // Approved by everyone it needs: its group («Falta merge») already says so.
+            if pr.review == .approved { return pr.teamReview == .approved ? nil : ("aprovaste", .info) }
         }
         if pr.ci == .failing { return ("CI falhou", .critical) }
         if pr.hasConflicts { return ("conflitos", .warning) }
         if pr.review == .changesRequested { return ("alterações pedidas", .warning) }
-        // Approved under the team's bar and nothing in the way: only the merge is left.
-        if pr.teamReview == .approved, !pr.isDraft { return ("falta merge", .success) }
         return nil
     }
 
@@ -159,18 +153,7 @@ struct PullRequestRow: View {
     private var checksIcon: some View {
         let approved = pr.approvalTally?.codeRabbit == true
         return Image(systemName: approved || pr.codeRabbitFlagged ? "hare.fill" : "hare")
-            .foregroundStyle(pr.codeRabbitFlagged ? Color(palette.red) : Self.ciColor(pr.ci, palette))
+            .foregroundStyle(PullRequestChecks(pr).color(in: palette))
             .islandTip(pr.ciText + " · " + pr.codeRabbitText)
-    }
-
-    /// In the calm look only a failing CI has a colour; passing and running are grey.
-    private static func ciColor(_ ci: CIState, _ palette: IslandPalette) -> Color {
-        if palette.quietChrome, ci != .failing { return Color(palette.textTertiary) }
-        switch ci {
-        case .passing: return Color(palette.green)
-        case .failing: return Color(palette.red)
-        case .pending: return Color(palette.amber)
-        case .none: return Color(palette.neutral)
-        }
     }
 }

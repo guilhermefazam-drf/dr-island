@@ -50,9 +50,10 @@ extension PullRequest {
     }
 
     /// The whole row for VoiceOver: the unseen change first, then which PR it is, then its state.
-    public func spoken(change: PRChange?) -> String {
+    public func spoken(change: PRChange?, task: LinkedTask? = nil) -> String {
         var parts: [String?] = [change?.label, "PR \(number)", title, repositoryName]
         if !isMine, let author { parts.append("de \(author)") }
+        parts.append(task?.spoken)
         if isDraft { parts.append("rascunho") }
         parts.append(ciText)
         if !isDraft { parts.append(codeRabbitText) }

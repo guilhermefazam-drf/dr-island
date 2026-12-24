@@ -20,6 +20,7 @@ enum SettingsKey {
     static let githubIncludeReviewRequests = "githubIncludeReviewRequests"
     static let githubScope = "githubScope"
     static let githubRefreshSeconds = "githubRefreshSeconds"
+    static let githubLimit = "githubLimit"  // PRs per search and per list, ListLimit
     static let claudeLocalFallback = "claudeLocalFallback"  // estimate from local logs while the API is rate-limited
     static let claudeManualLimit = "claudeManualLimit"  // tokens per 5h session; 0 = automatic
     static let usageCalibrationLimit = "usageCalibrationLimit"  // internal: tokens that equalled 100% in the last real reading
@@ -81,6 +82,7 @@ enum SettingsKey {
     static let islandTheme = "islandTheme"  // IslandTheme.rawValue: "calma" (Neutro) | "grafite" (Clássico)
     static let islandGlass = "islandGlass"  // Liquid Glass body for the expanded island (macOS 26+)
     static let islandDensity = "islandDensity"  // IslandDensity.rawValue: "regular" | "compact"
+    static let islandTextPercent = "islandTextPercent"  // the island's text size in %, 100–140 (IslandTextScale)
     static let islandStyle = "islandStyle"  // IslandStyle.rawValue: "camadas" | "bento"
     static let densityHotKey = "densityHotKey"  // HotKeyOption.rawValue that toggles Normal / Compacto
     static let showFocus = "showFocus"  // focus timer block in the island
@@ -105,7 +107,7 @@ enum SettingsKey {
     static let jiraJQL = "jiraJQL"
     static let jiraApproverEnabled = "jiraApproverEnabled"
     static let jiraApproverJQL = "jiraApproverJQL"
-    static let jiraMaxTasks = "jiraMaxTasks"
+    static let jiraMaxTasks = "jiraMaxTasks"  // tasks per search and per list, ListLimit
     static let jiraRefreshSeconds = "jiraRefreshSeconds"
     static let jiraRowTemplate = "jiraRowTemplate"  // Jira card rows: JiraRowTemplate raw value (simples/completo/personalizado)
     static let jiraRowCustom = "jiraRowCustom"  // the «Personalizado» elements, JiraRowOptions.encoded

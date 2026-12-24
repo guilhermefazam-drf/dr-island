@@ -15,6 +15,7 @@ struct IslandView: View {
     var openSettings: () -> Void
     /// Height of the screen this island is on: the columns never grow past half of it, they scroll instead.
     var screenHeight: CGFloat = 900
+    var screenWidth: CGFloat = 1440
 
     @State private var showContent = false
     /// The tooltip being shown (see `islandTip`).
@@ -54,6 +55,7 @@ struct IslandView: View {
     /// The pulse follows the mini island when that alert is on, otherwise the notch ring.
     @State private var alertOnMini = false
     @AppStorage(SettingsKey.showCost) private var showCostLine = false
+    @AppStorage(SettingsKey.githubLimit) private var prLimit = ListLimit.standard
     @AppStorage(SettingsKey.costEnabled) private var costEnabled = true
     private var showCost: Bool { showCostLine && costEnabled }
     @AppStorage(SettingsKey.showFocus) private var showFocus = false
@@ -93,6 +95,8 @@ struct IslandView: View {
     @AppStorage(SettingsKey.redThreshold) private var red = 85.0
     @AppStorage(SettingsKey.workStart) private var workStart = WeeklyPace.defaultWorkStartMinute
     @AppStorage(SettingsKey.showWeekly) private var showWeekly = true
+    @AppStorage(SettingsKey.jiraSite) private var jiraSite = ""
+    @AppStorage(SettingsKey.jiraMaxTasks) private var jiraLimit = ListLimit.standard
     @AppStorage(SettingsKey.jiraRowTemplate) private var jiraRowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var jiraRowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
     @AppStorage(SettingsKey.jiraSort) private var jiraSortRaw = JiraTaskSort.priority.rawValue
@@ -122,6 +126,7 @@ struct IslandView: View {
             island
             ring
             miniIsland
+                .environment(\.islandMetrics, designMetrics)  // it keeps its size: it must not cover the menu bar
             ConfettiBurst(tick: confettiTick)
                 .offset(y: metrics.height + 8)
                 .allowsHitTesting(false)
@@ -138,7 +143,10 @@ struct IslandView: View {
         .environment(tips)
         .environment(\.islandPalette, islandPalette)
         .environment(\.islandMetrics, islandMetrics)
+        // What sets no size of its own (the rows' icons) follows the text too; 13 pt is the Mac's default.
+        .font(.system(size: islandMetrics.type(13)))
         .environment(\.linkedPullRequests, LinkedPullRequests.index(prStore.snapshot.authored + prStore.snapshot.reviewRequested))
+        .environment(\.linkedTasks, linkedTasks)
         .animation(.easeOut(duration: 0.2), value: state.expanded)
         .animation(.easeInOut(duration: 0.2), value: syncing)
         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: prStore.unseen.isEmpty)
@@ -237,18 +245,27 @@ struct IslandView: View {
 
     // MARK: Pull requests
 
-    private func prRows(for list: PRList) -> [PRRow] {
-        if list == .review && !includeReviews { return [] }
+    /// A list of the Git card, up to the user's limit, in its groups.
+    private func prContent(for list: PRList) -> PRListContent {
+        if list == .review && !includeReviews { return PRListContent() }
         let all = list == .authored ? prStore.snapshot.authored : prStore.snapshot.reviewRequested
-        let items = PullRequestOrder.mergeLast(all)
-        if !items.isEmpty {
-            let expanded = list == .authored ? state.showAllPRs : state.showAllReviews
-            let limit = expanded ? IslandLayout.expandedRowLimit : IslandLayout.maxPullRequestRows
-            var rows = items.prefix(limit).map(PRRow.pr)
-            if items.count > limit { rows.append(expanded ? .overflow(items.count - limit) : .more(items.count - limit)) }
-            if expanded && items.count > IslandLayout.maxPullRequestRows { rows.append(.less) }
-            return staleGitRows + rows
+        guard !all.isEmpty else { return PRListContent(notes: emptyPRRows(for: list)) }
+        let limit = ListLimit.clamped(prLimit)
+        let groups = PullRequestGroup.groups(of: Array(all.prefix(limit))).map { group in
+            PRListContent.Group(kind: group.kind, title: group.title, rows: prRows(group, in: list))
         }
+        return PRListContent(notes: staleGitRows, groups: groups, unlisted: max(all.count - limit, 0))
+    }
+
+    private func prRows(_ group: PullRequestGroup, in list: PRList) -> [PRRow] {
+        let collapsed = IslandLayout.maxPullRequestRows
+        guard group.prs.count > collapsed else { return group.prs.map(PRRow.pr) }
+        if state.expandedPRGroups[list, default: []].contains(group.kind) { return group.prs.map(PRRow.pr) + [.less] }
+        return group.prs.prefix(collapsed).map(PRRow.pr) + [.more(group.prs.count - collapsed)]
+    }
+
+    /// What an empty list says instead.
+    private func emptyPRRows(for list: PRList) -> [PRRow] {
         // Setup problems are reported once, in the first block.
         switch prStore.status {
         case .disabled: return []
@@ -288,10 +305,11 @@ struct IslandView: View {
     /// The unseen changes that tag their PR or task row (none with row alerts off).
     private var rowChanges: [PRChange] { alertRow ? prStore.unseen : [] }
 
-    private func setShowAll(_ list: PRList, _ value: Bool) {
-        switch list {
-        case .authored: state.showAllPRs = value
-        case .review: state.showAllReviews = value
+    private func setShowAll(_ list: PRList, _ group: PullRequestGroup.Kind, _ value: Bool) {
+        if value {
+            state.expandedPRGroups[list, default: []].insert(group)
+        } else {
+            state.expandedPRGroups[list]?.remove(group)
         }
     }
 
@@ -340,12 +358,13 @@ struct IslandView: View {
         }
     }
 
-    private func jiraTaskRows(_ tasks: [JiraTask], expanded: Bool) -> [JiraRow] {
-        let limit = expanded ? IslandLayout.expandedRowLimit : IslandLayout.maxJiraRows
-        var rows = tasks.prefix(limit).map(JiraRow.task)
-        if tasks.count > limit { rows.append(expanded ? .overflow(tasks.count - limit) : .more(tasks.count - limit)) }
-        if expanded && tasks.count > IslandLayout.maxJiraRows { rows.append(.less) }
-        return rows
+    /// A list's first rows, or up to `limit` (the user's, unless given) once expanded.
+    private func jiraTaskRows(_ tasks: [JiraTask], expanded: Bool, limit: Int? = nil) -> [JiraRow] {
+        let shown = tasks.prefix(limit ?? ListLimit.clamped(jiraLimit)).map(JiraRow.task)
+        let collapsed = IslandLayout.maxJiraRows
+        if shown.count > collapsed && !expanded { return shown.prefix(collapsed) + [.more(tasks.count - collapsed)] }
+        return shown + (tasks.count > shown.count ? [.overflow(tasks.count - shown.count)] : [])
+            + (shown.count > collapsed ? [.less] : [])
     }
 
     /// What the sprint card lists for one active sprint (a director may have several, one per stream).
@@ -400,7 +419,7 @@ struct IslandView: View {
         jiraStore.backlog.map { group in
             BacklogBlock.Group(
                 id: group.id, title: "\(group.title) · \(group.tasks.count)",
-                rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id)))
+                rows: jiraTaskRows(group.tasks, expanded: state.expandedBacklog.contains(group.id), limit: IslandLayout.expandedRowLimit))
         }
     }
 
@@ -463,13 +482,13 @@ struct IslandView: View {
     /// Tabs on the Git card only when there are reviews to show and both lists have something.
     private var gitTabs: [TwoListTab] {
         TabChoice.tabs(
-            firstCount: prRows(for: .authored).count, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
+            firstCount: prContent(for: .authored).rowCount, secondCount: includeReviews ? prStore.snapshot.reviewRequested.count : 0,
             secondEnabled: includeReviews)
     }
 
     /// The list the Git card shows: the chosen tab, or the only list with something.
     private var gitList: PRList {
-        if gitTabs.isEmpty { return prRows(for: .authored).isEmpty ? .review : .authored }
+        if gitTabs.isEmpty { return prContent(for: .authored).isEmpty ? .review : .authored }
         return state.gitTab == .first ? .authored : .review
     }
 
@@ -734,7 +753,12 @@ struct IslandView: View {
         let saved = cache.layout.value(for: layoutJSON) { IslandLayoutConfig.decode($0) }
         return IslandOverrides.columns.map { saved.resized(to: $0) } ?? saved
     }
-    private var layoutWidth: CGFloat { CGFloat(layout.width(density: islandDensity, style: islandStyle)) }
+    private var layoutWidth: CGFloat {
+        CGFloat(
+            layout.width(
+                density: islandDensity, style: islandStyle, textScale: islandMetrics.textScale,
+                available: Double(IslandLayout.availableWidth(screenWidth))))
+    }
 
     // MARK: Theme and density
 
@@ -758,7 +782,12 @@ struct IslandView: View {
     }
     /// Ink for the header strip (logo, greeting, buttons): it sits on the collar, which stays black on light themes.
     private var headerInk: Color { islandPalette.isLight ? Color.white : Color(islandPalette.text) }
-    private var islandMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity, theme: islandTheme) }
+    @AppStorage(SettingsKey.islandTextPercent) private var textPercent = IslandTextScale.standard
+    private var designMetrics: IslandMetrics { IslandMetrics.forDensity(islandDensity, theme: islandTheme) }
+    /// The theme's and density's sizes at the user's text size.
+    private var islandMetrics: IslandMetrics {
+        designMetrics.scaled(by: IslandTextScale.factor(percent: IslandOverrides.textPercent ?? textPercent))
+    }
     /// The gap between two columns (no divider: the cards already separate them).
     private var columnGap: CGFloat { CGFloat(islandMetrics.columnGap) }
     private var sidePadding: CGFloat { CGFloat(islandMetrics.sideMargin) }
@@ -793,7 +822,7 @@ struct IslandView: View {
     private func isVisible(_ block: IslandBlock) -> Bool {
         switch block {
         case .claude: return true
-        case .pullRequests: return !prRows(for: .authored).isEmpty || !prRows(for: .review).isEmpty
+        case .pullRequests: return !prContent(for: .authored).isEmpty || !prContent(for: .review).isEmpty
         case .sprint: return showSprint && jiraStore.status != .disabled
         case .jira: return jiraTaskRowCount > 0 || !approvalRows.isEmpty
         case .backlog: return showBacklog && jiraStore.status != .disabled
@@ -833,7 +862,7 @@ struct IslandView: View {
         case .claude:
             return ClaudeBlock.height(store, ring: gaugeIsRing, showForecast: showForecast, showCost: showCost, metrics: m)
         case .pullRequests:
-            return CGFloat(m.listCard(rows: prRows(for: gitList).count))
+            return CGFloat(prContent(for: gitList).height(m))
         case .sprint:
             let sections = sprintSections
             let counts =
@@ -1074,7 +1103,7 @@ struct IslandView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .frame(width: min(IslandLayout.noticeWidth, layoutWidth - 2 * sidePadding))
+            .frame(width: min(islandMetrics.type(IslandLayout.noticeWidth), layoutWidth - 2 * sidePadding))
             .background {
                 // Opaque: the theme's raised surface is translucent and the cards under it would show through.
                 let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -1101,13 +1130,15 @@ struct IslandView: View {
     private func noticeRow(_ change: PRChange) -> some View {
         HStack(spacing: 6) {
             Circle().fill(change.tone.color(in: islandPalette)).frame(width: 7, height: 7).frame(width: 14)
-            Text(change.kind.origin).font(.system(size: 9, weight: .bold)).foregroundStyle(Color(islandPalette.textTertiary))
-            Text(change.ref).font(.caption2.monospacedDigit()).foregroundStyle(Color(islandPalette.textSecondary))
-            Text(change.title).font(.caption).foregroundStyle(Color(islandPalette.text).opacity(0.9)).lineLimit(1).truncationMode(.tail)
+            Text(change.kind.origin).font(.system(size: islandMetrics.type(9), weight: .bold)).foregroundStyle(
+                Color(islandPalette.textTertiary))
+            Text(change.ref).font(islandMetrics.caption2.monospacedDigit()).foregroundStyle(Color(islandPalette.textSecondary))
+            Text(change.title).font(islandMetrics.caption).foregroundStyle(Color(islandPalette.text).opacity(0.9)).lineLimit(1)
+                .truncationMode(.tail)
             Spacer(minLength: 4)
             RowTag(change.label, change.tone.color(in: islandPalette))
         }
-        .frame(height: IslandLayout.peekRowHeight)
+        .frame(height: islandMetrics.room(IslandLayout.peekRowHeight))
     }
 
     /// Full ring flashing in the change's colour, drawn even when the normal border is turned off.
@@ -1498,7 +1529,7 @@ struct IslandView: View {
         HStack(spacing: 5) {
             Circle().fill(colour).frame(width: 6, height: 6)
                 .background(Circle().fill(colour.opacity(0.25)).padding(-3))
-            if !narrowHeader { Text(isOffline ? "sem ligação" : old ?? "ao vivo").font(.system(size: 11)).lineLimit(1) }
+            if !narrowHeader { Text(isOffline ? "sem ligação" : old ?? "ao vivo").font(.system(size: islandMetrics.type(11))).lineLimit(1) }
         }
         .foregroundStyle(headerInk.opacity(0.65))
         .padding(.horizontal, narrowHeader ? 3 : 6)
@@ -1607,6 +1638,27 @@ struct IslandView: View {
         }
     }
 
+    /// The most seals a row of a PR list shows (`ApprovalSeals`).
+    private func sealCount(in list: PRList) -> Int {
+        let prs = list == .authored ? prStore.snapshot.authored : prStore.snapshot.reviewRequested
+        return prs.filter { !$0.isDraft }.map(\.requiredHumanApprovals).max() ?? ApprovalRule.defaultHumans
+    }
+
+    /// The widest story points badge of a card's rows; nil when the settings hide them.
+    private func badgeWidth(for block: IslandBlock) -> CGFloat? {
+        guard block == .sprint || block == .jira, jiraRowOptions.shows(.points) else { return nil }
+        let points = Set((jiraStore.tasks + jiraStore.approvals + jiraStore.sprintTasks).map(\.storyPoints))
+        return points.map { RowBadge.width(StoryPointsLabel.badge($0), metrics: islandMetrics) }.max()
+    }
+
+    /// Finds the PRs' tasks among everything read from Jira (nothing with Jira off).
+    private var linkedTasks: LinkedTasks {
+        guard Settings.jiraEnabled else { return LinkedTasks() }
+        return LinkedTasks(
+            tasks: jiraStore.tasks + jiraStore.sprintTasks + jiraStore.approvals + jiraStore.backlog.flatMap(\.tasks),
+            site: JiraClient.normalizedSite(jiraSite))
+    }
+
     @ViewBuilder private func blockView(_ block: IslandBlock) -> some View {
         switch block {
         case .claude: ClaudeBlock(store: store, costStore: costStore, showCost: showCost)
@@ -1630,7 +1682,8 @@ struct IslandView: View {
                             selection: Binding(get: { state.gitTab.rawValue }, set: { state.gitTab = TwoListTab(rawValue: $0) ?? .first }))
                     }
                 }
-                PullRequestSection(list: list, rows: prRows(for: list), changes: rowChanges, showsHeader: false) { setShowAll(list, $0) }
+                PullRequestSection(content: prContent(for: list), changes: rowChanges) { setShowAll(list, $0, $1) }
+                    .environment(\.listSealCount, sealCount(in: list))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .blockCard()
@@ -1768,6 +1821,7 @@ struct IslandView: View {
                             ForEach(column, id: \.self) { block in
                                 blockView(block)
                                     .environment(\.listKeyCharacters, keyCharacters(for: block))
+                                    .environment(\.listBadgeWidth, badgeWidth(for: block))
                             }
                         }
                         .frame(width: columnWidth, alignment: .topLeading)
@@ -1882,7 +1936,7 @@ struct IslandView: View {
         if let date {
             TimelineView(.periodic(from: .now, by: 30)) { context in
                 Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))")
-                    .font(.caption2).foregroundStyle(Color(islandPalette.textSecondary))
+                    .font(islandMetrics.caption2).foregroundStyle(Color(islandPalette.textSecondary))
             }
         }
     }

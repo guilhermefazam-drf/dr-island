@@ -17,7 +17,7 @@ struct SprintStepper: View {
                 .font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
                 .foregroundStyle(Color(palette.text))
                 .lineLimit(1).truncationMode(.tail)
-                .frame(maxWidth: 110)
+                .frame(maxWidth: metrics.type(110))
             SprintStepButton(systemImage: "chevron.right", label: "Sprint seguinte") { step(to: index.map { $0 - 1 }) }
                 .disabled(index.map { $0 <= 0 } ?? true)
         }

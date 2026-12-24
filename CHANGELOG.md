@@ -4,6 +4,25 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+### Adicionado
+- «Tamanho da letra» em Definições → Aparência, de 100 % a 140 %: as linhas, os cards e a largura da ilha crescem com ela.
+- «Máximo de PRs por lista» em Definições → GitHub, de 1 a 50.
+- Os PRs mostram a sua task do Jira, com o ícone do Jira e as iniciais do estado; clicar nela abre a task.
+
+### Alterado
+- Os PRs aparecem em dois grupos, «Pendentes de aprovação» e «Falta merge», cada um com o seu «+N mais».
+- Cada PR e cada task ocupam uma só linha, também em Normal. Nas tasks, a chave vem antes do título, os story points são só o número («n/a» sem estimativa) e o estado aparece com as iniciais.
+- As aprovações de um PR passam de «1/2» para selos: verde para quem já aprovou, apagado para quem falta.
+- O coelho (CI e CodeRabbit) tem cor também no tema Neutro.
+- O máximo de tasks do Jira vai de 1 a 50. Nos PRs e nas tasks, o valor por omissão é 10, e ao expandir aparecem todos os que foram lidos.
+- No tema Neutro, os pontos de aviso ficam mais afastados do texto.
+
+### Corrigido
+- A cor do PR ligado a uma task não batia certo com a do coelho no card de PRs.
+- O máximo de tasks cortava também as tasks da sprint e as da label `2nd_review`.
+- Um PR ou uma task que entra ou sai da lista só por causa do limite deixa de gerar avisos falsos («fechado», «novo review», «task nova»).
+- A largura da ilha mostrada nas definições ignorava o estilo Bento.
+
 ## [1.2.1] — 2026-12-23
 
 ### Alterado

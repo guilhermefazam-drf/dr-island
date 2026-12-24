@@ -64,6 +64,11 @@ final class JiraStore {
         .flatMap { try? JSONDecoder().decode([JiraFingerprint].self, from: $0) }
     private var baseline: [JiraFingerprint]? = UserDefaults.standard.data(forKey: JiraStore.baselineKey)
         .flatMap { try? JSONDecoder().decode([JiraFingerprint].self, from: $0) }
+    private static let baselineCutKey = "jiraBaselineCutAt"
+    private static let approvalsCutKey = "jiraApprovalsBaselineCutAt"
+    /// When each baseline was read, if that reading was cut at the user's limit (`JiraDiff.changes`).
+    private var baselineCutAt = UserDefaults.standard.object(forKey: JiraStore.baselineCutKey) as? Date
+    private var approvalsCutAt = UserDefaults.standard.object(forKey: JiraStore.approvalsCutKey) as? Date
     private var observer: NSObjectProtocol?
 
     init() {
@@ -148,12 +153,17 @@ final class JiraStore {
         }
         do {
             if Settings.showSprint, sprintField == nil { sprintField = try? await client.sprintFieldID(config) }
+            let started = Date()
             let fresh = try await client.fetchApprovals(
                 config, sprintField: Settings.showSprint ? sprintField : nil, pointsField: pointsField, rankField: rankField)
             // Same diff as the user's own tasks; a task already announced there is not announced twice.
             let own = Set(tasks.map(\.key))
-            let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName).filter { !own.contains($0.ref) }
-            approvalsBaseline = JiraDiff.fingerprints(of: fresh, me: myName)
+            let changes = JiraDiff.changes(from: approvalsBaseline, to: fresh, me: myName, cutAt: approvalsCutAt).filter {
+                !own.contains($0.ref)
+            }
+            approvalsCutAt = fresh.count >= ListLimit.clamped(config.maxResults) ? started : nil
+            approvalsBaseline = JiraDiff.fingerprints(of: fresh, me: myName, keeping: approvalsCutAt == nil ? nil : approvalsBaseline)
+            UserDefaults.standard.set(approvalsCutAt, forKey: Self.approvalsCutKey)
             if let data = try? JSONEncoder().encode(approvalsBaseline) {
                 UserDefaults.standard.set(data, forKey: Self.approvalsBaselineKey)
             }
@@ -243,10 +253,13 @@ final class JiraStore {
                 rankField = ids.rank
                 fieldsRead = true
             }
+            let started = Date()
             let fresh = try await client.fetchTasks(config, pointsField: pointsField, rankField: rankField)
             // Only a successful reading is compared, as with PRs.
-            let changes = JiraDiff.changes(from: baseline, to: fresh, me: myName)
-            baseline = JiraDiff.fingerprints(of: fresh, me: myName)
+            let changes = JiraDiff.changes(from: baseline, to: fresh, me: myName, cutAt: baselineCutAt)
+            baselineCutAt = fresh.count >= ListLimit.clamped(config.maxResults) ? started : nil
+            baseline = JiraDiff.fingerprints(of: fresh, me: myName, keeping: baselineCutAt == nil ? nil : baseline)
+            UserDefaults.standard.set(baselineCutAt, forKey: Self.baselineCutKey)
             if let data = try? JSONEncoder().encode(baseline) { UserDefaults.standard.set(data, forKey: Self.baselineKey) }
             if !changes.isEmpty { onAlert?(changes) }
             tasks = fresh

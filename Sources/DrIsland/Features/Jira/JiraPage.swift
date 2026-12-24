@@ -8,7 +8,7 @@ struct JiraPage: View {
     @AppStorage(SettingsKey.jiraJQL) private var jql = JiraConfig.defaultJQL
     @AppStorage(SettingsKey.jiraApproverEnabled) private var approverEnabled = true
     @AppStorage(SettingsKey.jiraApproverJQL) private var approverJQL = JiraConfig.defaultApproverJQL
-    @AppStorage(SettingsKey.jiraMaxTasks) private var maxTasks = 20
+    @AppStorage(SettingsKey.jiraMaxTasks) private var maxTasks = ListLimit.standard
     @AppStorage(SettingsKey.jiraRowTemplate) private var rowTemplate = JiraRowTemplate.complete.rawValue
     @AppStorage(SettingsKey.jiraRowCustom) private var rowCustom = JiraRowTemplate.complete.options?.encoded ?? ""
     @AppStorage(SettingsKey.jiraSort) private var sortRaw = JiraTaskSort.priority.rawValue
@@ -89,7 +89,11 @@ struct JiraPage: View {
             .disabled(!enabled)
             Section("Tasks") {
                 TextField("JQL", text: $jql, axis: .vertical).lineLimit(2...4)
-                Stepper("Máximo de tasks: \(maxTasks)", value: $maxTasks, in: 1...20)
+                ListLimitRow(
+                    title: "Máximo de tasks por lista",
+                    detail:
+                        "De 1 a 50, pela ordem do JQL, nas tuas tasks (contando as da sprint) e nas aprovações. Só há avisos das tasks lidas; aplica-se na próxima leitura.",
+                    limit: $maxTasks)
                 SliderRow(title: "Atualizar a cada", value: "\(Int(refresh)) s", number: $refresh, range: 60...900, step: 30)
             }
             .disabled(!enabled)
@@ -105,7 +109,7 @@ struct JiraPage: View {
                 Text("Linhas dos cards Jira e Sprint")
             } footer: {
                 Text(
-                    "«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda."
+                    "«Simples» mostra o ícone, a chave, o estado e o responsável; «Completo» junta a prioridade, os story points e o PR ligado. Para esconder só os story points, desliga o interruptor deles. Mudar um interruptor passa a «Personalizado». Vale para os cards Jira e Sprint; o Backlog não muda."
                 )
             }
             .disabled(!enabled)

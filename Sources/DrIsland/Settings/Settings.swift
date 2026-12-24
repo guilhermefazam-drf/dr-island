@@ -30,6 +30,7 @@ enum Settings {
             SettingsKey.githubIncludeReviewRequests: true,
             SettingsKey.githubScope: "",
             SettingsKey.githubRefreshSeconds: 120.0,
+            SettingsKey.githubLimit: ListLimit.standard,
             SettingsKey.claudeLocalFallback: true,
             SettingsKey.claudeManualLimit: 0.0,
             SettingsKey.animSpeed: Settings.defaultAnimSpeed,
@@ -85,6 +86,7 @@ enum Settings {
             SettingsKey.islandTheme: IslandTheme.classico.rawValue,
             SettingsKey.islandGlass: false,
             SettingsKey.islandDensity: IslandDensity.regular.rawValue,
+            SettingsKey.islandTextPercent: IslandTextScale.standard,
             SettingsKey.islandStyle: IslandStyle.camadas.rawValue,
             SettingsKey.densityHotKey: HotKeyOption.off.rawValue,
             SettingsKey.showFocus: false,
@@ -108,7 +110,7 @@ enum Settings {
             SettingsKey.jiraJQL: JiraConfig.defaultJQL,
             SettingsKey.jiraApproverEnabled: true,
             SettingsKey.jiraApproverJQL: JiraConfig.defaultApproverJQL,
-            SettingsKey.jiraMaxTasks: 20,
+            SettingsKey.jiraMaxTasks: ListLimit.standard,
             SettingsKey.jiraRefreshSeconds: 180.0,
             SettingsKey.jiraRowTemplate: JiraRowTemplate.complete.rawValue,
             SettingsKey.jiraRowCustom: JiraRowTemplate.complete.options?.encoded ?? "",
@@ -152,6 +154,7 @@ enum Settings {
             ghPath: d.string(forKey: SettingsKey.githubGhPath),
             includeReviewRequests: d.bool(forKey: SettingsKey.githubIncludeReviewRequests),
             scope: d.string(forKey: SettingsKey.githubScope) ?? "",
+            limit: d.integer(forKey: SettingsKey.githubLimit),
             includeMentions: d.bool(forKey: SettingsKey.alertComments))
     }
     static var claudeLocalFallback: Bool { UserDefaults.standard.bool(forKey: SettingsKey.claudeLocalFallback) }

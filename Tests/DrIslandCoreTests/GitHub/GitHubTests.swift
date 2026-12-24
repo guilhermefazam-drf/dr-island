@@ -222,6 +222,21 @@ import Testing
         #expect(GitHubClient.arguments(for: .init(limit: 0)).contains("n=1"))
     }
 
+    /// Only a search GitHub cut short has a cutoff: the oldest update it returned.
+    @Test func aSearchCutAtTheLimitKnowsItsOldestUpdate() throws {
+        func node(_ n: Int, _ updated: String) -> String {
+            #"{"number":\#(n),"title":"t","url":"https://github.com/a/b/pull/\#(n)","state":"OPEN","updatedAt":"\#(updated)","repository":{"nameWithOwner":"a/b"}}"#
+        }
+        let two = node(1, "2026-12-24T10:00:00Z") + "," + node(2, "2026-12-23T10:00:00Z")
+        let json =
+            #"{"data":{"authored":{"issueCount":5,"nodes":[\#(two)]},"review":{"issueCount":2,"nodes":[\#(two)]}}}"#
+        let snap = try GitHubParser.parse(Data(json.utf8))
+        #expect(snap.cutoffs == [.authored: ISO8601DateFormatter().date(from: "2026-12-23T10:00:00Z")!])
+        #expect(snap.authored.first?.updatedAt == ISO8601DateFormatter().date(from: "2026-12-24T10:00:00Z")!)
+        let query = GitHubClient.arguments(for: .init()).last ?? ""
+        #expect(query.contains("issueCount") && query.contains("updatedAt"))
+    }
+
     @Test func errorClassification() {
         #expect(GitHubClient.classify(stderr: "To get started with GitHub CLI, please run:  gh auth login", status: 4) == .notAuthenticated)
         #expect(GitHubClient.classify(stderr: "HTTP 401: Bad credentials", status: 1) == .notAuthenticated)

@@ -175,7 +175,8 @@ Quando algo muda (review pedido, CI, aprovação, comentário, conflito, novidad
 
 - Um PR está **aprovado** com o CodeRabbit e 1 pessoa, ou 2 pessoas se a task do Jira tiver a label `2nd_review`.
 - Cada aprovação num PR teu avisa com o nome de quem aprovou. A que completa a regra avisa «PR aprovado».
-- Cada linha de PR mostra um coelho na cor do CI (cheio quando o CodeRabbit aprovou) e quantas pessoas já aprovaram das necessárias. Aprovado e ainda aberto, diz «falta merge».
+- Os PRs dividem-se em «Pendentes de aprovação» e «Falta merge»; quantos se leem escolhe-se em Definições → GitHub (1 a 50).
+- Cada linha de PR mostra a task do Jira com o seu estado (clica para a abrir), um coelho na cor do CI (cheio quando o CodeRabbit aprovou) e um selo por cada aprovação pedida: verde quando já foi dada, apagado enquanto falta.
 
 **Silêncio e histórico**
 

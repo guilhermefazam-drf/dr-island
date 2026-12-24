@@ -15,9 +15,10 @@ struct HourlyColumnChart: View {
     var height: CGFloat
     var labelStride = 3
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
 
-    private static let axisHeight: CGFloat = 12
-    private static let valueHeight: CGFloat = 11
+    private var axisHeight: CGFloat { metrics.type(12) }
+    private var valueHeight: CGFloat { metrics.type(11) }
 
     var body: some View {
         let hours = Array(range)
@@ -29,8 +30,8 @@ struct HourlyColumnChart: View {
             let width = geo.size.width
             let slot = width / CGFloat(max(hours.count, 1))
             let column = min(max(slot * 0.62, 3), 16)
-            let baseline = geo.size.height - Self.axisHeight - 3
-            let plotH = baseline - Self.valueHeight
+            let baseline = geo.size.height - axisHeight - 3
+            let plotH = baseline - valueHeight
             ZStack(alignment: .topLeading) {
                 Rectangle().fill(Color(palette.text).opacity(0.1)).frame(width: width, height: 0.5).offset(y: baseline)
                 ForEach(hours.indices, id: \.self) { i in
@@ -53,19 +54,21 @@ struct HourlyColumnChart: View {
                         .position(x: x, y: baseline / 2)
                         .islandTip("\(Self.hourLabel(hours[i])): \(values[i]) \(values[i] == 1 ? "evento" : "eventos")")
                     if i == peakIndex {
-                        Text("\(values[i])").font(.system(size: 9, weight: .semibold)).foregroundStyle(Color(palette.text))
+                        Text("\(values[i])").font(.system(size: metrics.type(9), weight: .semibold)).foregroundStyle(Color(palette.text))
                             .monospacedDigit()
-                            .position(x: x, y: baseline - h - Self.valueHeight / 2 - 1)
+                            .position(x: x, y: baseline - h - valueHeight / 2 - 1)
                     }
                 }
                 ForEach(labelHours(hours), id: \.self) { hour in
                     if let i = hours.firstIndex(of: hour) {
                         let isNow = hour == nowHour
                         Text(isNow ? "agora" : Self.hourLabel(hour))
-                            .font(.system(size: 9, weight: isNow ? .semibold : .regular)).monospacedDigit()
+                            .font(.system(size: metrics.type(9), weight: isNow ? .semibold : .regular)).monospacedDigit()
                             .foregroundStyle(isNow ? Color(palette.text) : Color(palette.textTertiary))
                             .fixedSize()
-                            .position(x: min(max(slot * (CGFloat(i) + 0.5), 14), width - 14), y: baseline + 3 + Self.axisHeight / 2)
+                            .position(
+                                x: min(max(slot * (CGFloat(i) + 0.5), metrics.type(14)), width - metrics.type(14)),
+                                y: baseline + 3 + axisHeight / 2)
                     }
                 }
             }

@@ -7,7 +7,7 @@ import Testing
         let m = IslandMetrics.forDensity(.regular)
         #expect(m == .regular)
         #expect(m.cardPadding == 14); #expect(m.cardGap == 12); #expect(m.cardRadius == 18)
-        #expect(m.rowHeight == 40); #expect(m.rowHasMeta); #expect(m.cardHeader == 26); #expect(m.tile == 24)
+        #expect(m.rowHeight == 26); #expect(m.rowHasMeta); #expect(m.cardHeader == 26); #expect(m.tile == 24)
         #expect(m.titleSize == 13); #expect(m.bodySize == 13); #expect(m.metaSize == 11.5)
         #expect(m.ringSize == 84); #expect(m.dockIcon == 30)
     }
@@ -22,13 +22,12 @@ import Testing
         #expect(m.listHeader == 16); #expect(m.listRule == 9); #expect(m.sectionSpacing == 8)
     }
 
-    @Test func aRowFitsItsTwoLinesInBothThemes() {
-        // The title, 2 pt and the details line (15 pt), with some air above and below.
+    @Test func aRowFitsItsAvatarInEveryLook() {
+        // The avatar is the row's tallest part: 4 pt smaller than the tile at Normal, 2 pt at Compacto.
         for theme in [IslandTheme.classico, .neutro] {
-            let m = IslandMetrics.forDensity(.regular, theme: theme)
-            #expect(m.rowHasMeta && m.rowHeight >= m.bodySize * 1.25 + 2 + 15 + 4, "\(theme)")
+            let regular = IslandMetrics.forDensity(.regular, theme: theme), compact = IslandMetrics.forDensity(.compact, theme: theme)
+            #expect(regular.rowHeight >= regular.tile - 4 + 2 && compact.rowHeight >= compact.tile - 2 + 2, "\(theme)")
         }
-        #expect(IslandMetrics.forDensity(.regular, theme: .neutro).rowHeight == 38)
     }
 
     @Test func cardAddsPaddingOnBothSides() {
@@ -38,19 +37,26 @@ import Testing
 
     @Test func emptyListSectionTakesNoRoom() {
         #expect(IslandMetrics.regular.listSection(rows: 0) == 0)
-        #expect(IslandMetrics.regular.listSection(rows: 3) == 20 + 2 + 3 * 40)
+        #expect(IslandMetrics.regular.listSection(rows: 3) == 20 + 2 + 3 * 26)
     }
 
     @Test func listCardWithOneUntitledList() {
         let m = IslandMetrics.regular
         #expect(m.listCard(rows: 0) == 28 + 26)
-        #expect(m.listCard(rows: 4) == 28 + 26 + 4 * 40)
+        #expect(m.listCard(rows: 4) == 28 + 26 + 4 * 26)
+    }
+
+    @Test func listCardWithNotesAroundTitledLists() {
+        let m = IslandMetrics.forDensity(.regular)
+        #expect(m.listCard(untitled: 1, sections: [2, 3]) == m.listCard(sections: [2, 3]) + 26)
+        #expect(m.listCard(untitled: 2, sections: []) == m.listCard(rows: 2))
     }
 
     @Test func listCardWithTitledListsSkipsEmptyOnesAndRulesBetween() {
         let m = IslandMetrics.regular
         // Two non-empty lists: header, both sections and one rule.
-        #expect(m.listCard(sections: [2, 3]) == 28 + 26 + (22 + 80) + (22 + 120) + 13)
+        let two: Double = 22 + 2 * 26, three: Double = 22 + 3 * 26
+        #expect(m.listCard(sections: [2, 3]) == 28 + 26 + two + three + 13)
         // An empty list adds neither a section nor a rule.
         #expect(m.listCard(sections: [2, 0]) == m.listCard(sections: [2]))
         #expect(m.listCard(sections: [0, 0]) == m.card(26))

@@ -11,7 +11,7 @@ struct UsageHistoryChart: View {
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
 
-    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { CGFloat(m.cardHeader) + 6 + IslandLayout.historyContent }
+    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { CGFloat(m.cardHeader) + 6 + IslandLayout.historyContent(m) }
 
     var body: some View {
         let days = UsageHistory.lastDays(14, from: history)
@@ -41,11 +41,11 @@ struct UsageHistoryChart: View {
                         UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4)
                             .fill(color ?? Color(palette.text).opacity(0.1))
                             .opacity(index < 7 ? 0.28 : isToday ? 1 : ChartGlow.dimmed + 0.2)
-                            .frame(height: peak.map { max(3, 28 * $0) } ?? 2)
+                            .frame(height: peak.map { max(3, metrics.type(28) * $0) } ?? 2)
                             .frame(maxWidth: 12)
                             .glow(color ?? .clear, palette, radius: isToday && color != nil ? 5 : 0)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28)
+                    .frame(maxWidth: .infinity, minHeight: metrics.type(28), maxHeight: metrics.type(28))
                     .islandTip(
                         "\(entry.date.formatted(.dateTime.weekday(.wide).day().month())): \(peak.map { "\(Int(($0 * 100).rounded()))%" } ?? "sem dados")"
                     )
@@ -55,10 +55,10 @@ struct UsageHistoryChart: View {
             HStack(spacing: 3) {
                 ForEach(days, id: \.date) { entry in
                     Text(entry.date.formatted(.dateTime.weekday(.narrow)))
-                        .font(.system(size: 8)).foregroundStyle(Color(palette.textTertiary)).frame(maxWidth: .infinity)
+                        .font(.system(size: metrics.type(8))).foregroundStyle(Color(palette.textTertiary)).frame(maxWidth: .infinity)
                 }
             }
         }
-        .frame(height: IslandLayout.historyContent, alignment: .bottom)
+        .frame(height: IslandLayout.historyContent(metrics), alignment: .bottom)
     }
 }

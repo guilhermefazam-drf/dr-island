@@ -20,13 +20,13 @@ enum IslandLayout {
     static let prHeaderHeight: CGFloat = 26
 
     // The «Gestão» page: header strip, the burndown card (title, chart, legend, summary) and the gaps between.
-    static let managementHeader: CGFloat = 24
-    static let managementSummary: CGFloat = 18
+    static func managementHeader(_ m: IslandMetrics) -> CGFloat { m.room(24) }
+    static func managementSummary(_ m: IslandMetrics) -> CGFloat { m.room(18) }
     /// The plot of a «Gestão» card (its legend lives in the card header).
-    static func managementChart(_ m: IslandMetrics) -> CGFloat { m.rowHasMeta ? 136 : 88 }
+    static func managementChart(_ m: IslandMetrics) -> CGFloat { m.room(m.rowHasMeta ? 136 : 88) }
     /// A «Gestão» card's content: the header, the chart and the summary pills, 8 pt apart.
     static func managementCardContent(_ m: IslandMetrics) -> CGFloat {
-        CGFloat(m.cardHeader) + 8 + managementChart(m) + 8 + managementSummary
+        CGFloat(m.cardHeader) + 8 + managementChart(m) + 8 + managementSummary(m)
     }
     /// The cards of the «Gestão» page: four in a column, or two rows of two when the island is wide.
     static func managementGrid(columns: Int, metrics m: IslandMetrics) -> CGFloat {
@@ -36,16 +36,22 @@ enum IslandLayout {
 
     // Content heights of the blocks; a block drawn on a card adds the density's card padding on each side.
     /// The Claude card's bar gauge under its header: the big percentage, the bar and the week row.
-    static let claudeBarBody: CGFloat = 76
-    static let forecastExtra: CGFloat = 27  // the "esgota às" chip and its spacing
-    static let costTileHeight: CGFloat = 38
-    static let costExtra: CGFloat = 8 + costTileHeight
-    static let historyContent: CGFloat = 42
+    static func claudeBarBody(_ m: IslandMetrics) -> CGFloat { m.room(76) }
+    /// The "esgota às" chip and its spacing.
+    static func forecastExtra(_ m: IslandMetrics) -> CGFloat { m.room(19) + 8 }
+    static func costTileHeight(_ m: IslandMetrics) -> CGFloat { m.room(38) }
+    static func costExtra(_ m: IslandMetrics) -> CGFloat { 8 + costTileHeight(m) }
+    static func historyContent(_ m: IslandMetrics) -> CGFloat { m.room(42) }
 
     static func baseHeight(_ metrics: NotchMetrics) -> CGFloat { metrics.height + 116 }
-    static func panelSize(_ metrics: NotchMetrics) -> CGSize {
-        CGSize(width: CGFloat(IslandLayoutConfig.maxWidth) + 2 * overshootX, height: maxHeight(metrics) + overshootY)
+    /// The room the panel keeps for the widest island: the widest layout, and more on a screen that has it, for bigger text.
+    static func panelSize(_ metrics: NotchMetrics, screenWidth: CGFloat) -> CGSize {
+        let widest = CGFloat(IslandLayoutConfig.maxWidth), biggest = widest * CGFloat(IslandTextScale.range.upperBound / 100)
+        return CGSize(
+            width: max(widest, min(biggest, availableWidth(screenWidth))) + 2 * overshootX, height: maxHeight(metrics) + overshootY)
     }
+    /// How wide bigger text may make the island: the screen less a margin on each side.
+    static func availableWidth(_ screenWidth: CGFloat) -> CGFloat { screenWidth - 40 }
 
     /// The tallest island possible: every block in a single column, the lists fully expanded. Uses the roomiest
     /// density, so the panel is big enough for any.
@@ -53,7 +59,7 @@ enum IslandLayout {
         let m = IslandMetrics.forDensity(.regular)
         func card(_ content: CGFloat) -> CGFloat { CGFloat(m.card(Double(content))) }
         let prRowHeight = CGFloat(m.rowHeight), sectionSpacing = CGFloat(m.sectionSpacing)
-        let claude = card(CGFloat(m.cardHeader) + 8 + max(claudeBarBody + forecastExtra, CGFloat(m.ringSize)) + costExtra)
+        let claude = card(CGFloat(m.cardHeader) + 8 + max(claudeBarBody(m) + forecastExtra(m), CGFloat(m.ringSize)) + costExtra(m))
         let blocks =
             claude + card(FocusBlock.contentHeight(m)) + card(MusicBlock.maxContentHeight(m)) + card(UsageHistoryChart.contentHeight(m))
             + 18  // the footer row with the shortcuts

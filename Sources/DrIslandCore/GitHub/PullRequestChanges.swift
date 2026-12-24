@@ -29,8 +29,11 @@ public struct PRFingerprint: Codable, Equatable, Sendable {
     public var teamReview: ReviewState?
     public var reviewPending: Bool?
     public var headCommit: String?
+    /// Last activity when it was read (`nil` when unknown or stored by an older version).
+    public var updatedAt: Date?
 
     public init(_ pr: PullRequest) {
+        updatedAt = pr.updatedAt
         approvers = pr.approvers?.map { $0.lowercased() }
         codeRabbitApproved = pr.approvalTally?.codeRabbit
         codeRabbitRejected = pr.approvalTally?.codeRabbitRejected
@@ -180,16 +183,32 @@ public enum PullRequestDiff {
     private static let searchIndexDelay: TimeInterval = 10 * 60
 
     /// The new baseline. With `previous`, a PR still listed keeps everyone it was already announced as approved by,
-    /// so an approval that is dismissed (a new push) or missing from one reading and then comes back is not announced again.
+    /// so an approval that is dismissed (a new push) or missing from one reading and then comes back is not announced again,
+    /// and a PR that only fell past the read limit keeps its fingerprint for when it is back.
     public static func fingerprints(of snapshot: PullRequestSnapshot, keeping previous: [PRFingerprint]? = nil) -> [PRFingerprint] {
         let old = Dictionary((previous ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return (snapshot.authored + snapshot.reviewRequested + snapshot.mentions).map { pr in
+        let listed = (snapshot.authored + snapshot.reviewRequested + snapshot.mentions).map { pr in
             var print = PRFingerprint(pr)
             if let now = print.approvers, let was = old[pr.id]?.approvers {
                 print.approvers = was + now.filter { !was.contains($0) }
             }
             return print
         }
+        let listedIDs = Set(listed.map(\.id))
+        let past = (previous ?? []).filter {
+            !listedIDs.contains($0.id) && !snapshot.unlistedOpenIDs.contains($0.id) && !snapshot.mergedIDs.contains($0.id)
+                && isPastLimit($0, cutoffs: snapshot.cutoffs)
+        }
+        return listed + past.prefix(maxPastLimit)
+    }
+
+    /// How many PRs past the limit are remembered: one closed while there is never announced, so they would pile up.
+    private static let maxPastLimit = 200
+
+    /// Missing from a reading cut at the limit, and last updated no later than what the reading reached.
+    private static func isPastLimit(_ print: PRFingerprint, cutoffs: [PullRequest.Role: Date]) -> Bool {
+        guard let cutoff = cutoffs[print.role] else { return false }
+        return print.updatedAt.map { $0 <= cutoff } ?? true
     }
 
     /// Changes between the cached fingerprints and a new, successful reading.
@@ -197,9 +216,11 @@ public enum PullRequestDiff {
     /// Every PR reports other people's new comments. The user's own PRs report being opened, CI (again after each push), review, approvals (people and
     /// CodeRabbit), CodeRabbit's comments or request for changes, and conflicts. Review requests report arrival, being
     /// asked again, new commits after the user's verdict and the team approving them.
-    /// `lastReading` is when `old` was read; without it no PR is announced as just opened.
+    /// `lastReading` is when `old` was read; without it no PR is announced as just opened. `cutoffs` are that reading's: a
+    /// review request it could not reach is not new when it enters the list.
     public static func changes(
-        from old: [PRFingerprint]?, to snapshot: PullRequestSnapshot, since lastReading: Date? = nil
+        from old: [PRFingerprint]?, to snapshot: PullRequestSnapshot, since lastReading: Date? = nil,
+        cutoffs: [PullRequest.Role: Date] = [:]
     ) -> [PRChange] {
         guard let old else { return [] }
         let previous = Dictionary(old.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -214,7 +235,8 @@ public enum PullRequestDiff {
             }
             defer { result += found }
             guard let before = previous[pr.id] else {
-                if pr.role == .reviewRequested, pr.reviewPending { change(.reviewRequested) }
+                let wasPastLimit = cutoffs[pr.role].flatMap { cutoff in pr.updatedAt.map { $0 <= cutoff } } ?? false
+                if pr.role == .reviewRequested, pr.reviewPending, !wasPastLimit { change(.reviewRequested) }
                 if pr.role == .mentioned { change(.mentioned) }
                 // Just opened: CI is often already running by the first reading that lists it, so say where it stands.
                 // One opened before the last reading only entered the list (another filter or account, or it was past the
@@ -285,6 +307,7 @@ public enum PullRequestDiff {
         }
         for gone in old where !currentIDs.contains(gone.id) && !snapshot.unlistedOpenIDs.contains(gone.id) && gone.role != .mentioned {
             let merged = gone.role == .authored && snapshot.mergedIDs.contains(gone.id)
+            if !merged, isPastLimit(gone, cutoffs: snapshot.cutoffs) { continue }
             // A merge carries the PR title; someone else's PR that left carries who opened it.
             result.append(
                 PRChange(
@@ -350,12 +373,21 @@ public struct JiraFingerprint: Codable, Equatable, Sendable {
 }
 
 public enum JiraDiff {
-    public static func fingerprints(of tasks: [JiraTask], me: String? = nil) -> [JiraFingerprint] {
-        tasks.map { JiraFingerprint($0, me: me) }
+    /// `keeping`: the earlier baseline when this reading was cut at the limit. The tasks it left out stay known, so
+    /// they are not announced as new when they come back.
+    public static func fingerprints(
+        of tasks: [JiraTask], me: String? = nil, keeping old: [JiraFingerprint]? = nil
+    ) -> [JiraFingerprint] {
+        let read = Set(tasks.map(\.key))
+        return tasks.map { JiraFingerprint($0, me: me) } + (old ?? []).filter { !read.contains($0.key) }.prefix(200)
     }
 
     /// `old == nil` is the first reading: it only becomes the baseline.
-    public static func changes(from old: [JiraFingerprint]?, to tasks: [JiraTask], me: String? = nil) -> [PRChange] {
+    /// `cutAt`: when the earlier reading was made, if it was cut at the limit. An unknown task not touched since was
+    /// only past the limit, so it is not new.
+    public static func changes(
+        from old: [JiraFingerprint]?, to tasks: [JiraTask], me: String? = nil, cutAt: Date? = nil
+    ) -> [PRChange] {
         guard let old else { return [] }
         let previous = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         var result: [PRChange] = []
@@ -363,7 +395,11 @@ public enum JiraDiff {
             func change(_ kind: PRChange.Kind, _ title: String) {
                 result.append(PRChange(prID: "jira-" + task.key, ref: task.key, title: title, kind: kind))
             }
-            guard let before = previous[task.key] else { change(.jiraNew, task.summary); continue }
+            guard let before = previous[task.key] else {
+                if let cutAt, let updated = task.updated, updated <= cutAt { continue }
+                change(.jiraNew, task.summary)
+                continue
+            }
             if task.status != before.status { change(.jiraStatus, task.status) }
             // Only other people's comments: the user's own never raise the alert.
             let mine = JiraFingerprint(task, me: me).ownCommentCount ?? 0

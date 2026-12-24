@@ -1,7 +1,7 @@
 import DrIslandCore
 import SwiftUI
 
-/// What every PR or task row has around its content, with one line or two: the density's height, the calm look's dot
+/// What every PR or task row has around its content: the density's height, the calm look's dot
 /// and the tint.
 struct ListRowFrame: ViewModifier {
     let tint: Color?
@@ -11,11 +11,13 @@ struct ListRowFrame: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Air between the calm look's dot and the row; on every row, marked or not, so the titles stay in line.
+            .padding(.leading, palette.quietChrome ? 5 : 0)
             .frame(height: CGFloat(metrics.rowHeight))
-            // The calm look's dot sits in the card's own side padding, so it takes no room from the row.
+            // The calm look's dot sits in the card's own side padding.
             .overlay(alignment: .leading) {
                 if palette.quietChrome {
-                    Circle().fill(mark ?? .clear).frame(width: 5, height: 5).offset(x: -8).accessibilityHidden(true)
+                    Circle().fill(mark ?? .clear).frame(width: 5, height: 5).offset(x: -6).accessibilityHidden(true)
                 }
             }
             .background {

@@ -10,13 +10,13 @@ struct FocusBlock: View {
     @Environment(\.islandMetrics) private var metrics
 
     /// Normal shows the round dots under the label; Compacto keeps a single line.
-    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { m.rowHasMeta ? 40 : CGFloat(m.rowHeight) }
+    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { m.rowHasMeta ? m.room(40) : CGFloat(m.rowHeight) }
 
     var body: some View {
         let timer = store.timer
         let config = store.config
         let tint = timer.phase == .focus ? Color(palette.accent) : Color(palette.green)
-        let button = CGFloat(metrics.rowHasMeta ? 30 : 22)
+        let button = CGFloat(metrics.room(metrics.rowHasMeta ? 30 : 22))
         TimelineView(.animation(minimumInterval: 1, paused: contentHidden)) { context in
             let remaining = Int(timer.remaining(now: context.date, config).rounded(.up))
             HStack(spacing: 10) {

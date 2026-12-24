@@ -29,7 +29,7 @@ struct AlertsPopover: View {
             }
         }
         .padding(10)
-        .frame(width: Self.width)
+        .frame(width: metrics.type(Self.width))
         .background {
             let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
             shape.fill(Color(palette.surfaceRaised.over(palette.base.last ?? ThemeColor(0x000000))))

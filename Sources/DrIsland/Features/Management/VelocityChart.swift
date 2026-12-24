@@ -7,6 +7,7 @@ import SwiftUI
 /// sprint shows its numbers.
 struct VelocityChart: View {
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
     let result: VelocityResult
     @State private var hovered: String?
 
@@ -36,8 +37,9 @@ struct VelocityChart: View {
                 .glow(accent, palette, radius: lit ? 5 : 0)
                 .annotation(position: .top, spacing: 3) {
                     if sprint.id == latest?.id, selected == nil, sprint.completed >= sprint.planned {
-                        Text(VelocityChart.format(sprint.completed)).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(
-                            Color(palette.text))
+                        Text(VelocityChart.format(sprint.completed)).font(.system(size: metrics.type(10.5), weight: .semibold))
+                            .foregroundStyle(
+                                Color(palette.text))
                     }
                 }
             }
@@ -46,9 +48,11 @@ struct VelocityChart: View {
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                 .annotation(position: .trailing, alignment: .center, spacing: 4) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("média").font(.system(size: 9)).foregroundStyle(Color(palette.textSecondary))
-                        Text(VelocityChart.format(result.averageCompleted.rounded())).font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(Color(palette.text))
+                        Text("média").font(.system(size: metrics.type(9))).foregroundStyle(Color(palette.textSecondary))
+                        Text(VelocityChart.format(result.averageCompleted.rounded())).font(
+                            .system(size: metrics.type(10.5), weight: .semibold)
+                        )
+                        .foregroundStyle(Color(palette.text))
                     }
                 }
             if let sprint = selected {
@@ -73,7 +77,7 @@ struct VelocityChart: View {
             }
         }
         .chartYScale(domain: 0...scale.top)
-        .chartPlotStyle { plot in plot.padding(.trailing, 32) }  // the average's label sits past the bars
+        .chartPlotStyle { plot in plot.padding(.trailing, metrics.type(32)) }  // the average's label sits past the bars
         .chartLegend(.hidden)
         .chartXAxis {
             AxisMarks { value in
@@ -83,13 +87,13 @@ struct VelocityChart: View {
                             .foregroundStyle(name == latest?.shortName ? Color(palette.text) : Color(palette.textTertiary))
                     }
                 }
-                .font(.system(size: 9))
+                .font(.system(size: metrics.type(9)))
             }
         }
         .chartYAxis {
             AxisMarks(position: .leading, values: scale.ticks) {
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(ChartGlow.grid(palette))
-                AxisValueLabel().font(.system(size: 9)).foregroundStyle(Color(palette.textTertiary))
+                AxisValueLabel().font(.system(size: metrics.type(9))).foregroundStyle(Color(palette.textTertiary))
             }
         }
         .chartHover($hovered)

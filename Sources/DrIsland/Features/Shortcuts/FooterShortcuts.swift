@@ -10,6 +10,7 @@ struct FooterShortcuts: View {
     let height: CGFloat
     @State private var hovered: String?
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
 
     private static let icon: CGFloat = 16
     /// What a click has to hit: the icon and half the gap on each side, taller than the row.
@@ -56,8 +57,9 @@ struct FooterShortcuts: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: playing.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 9, weight: .bold))
-                Text(playing.title).font(.system(size: 11)).lineLimit(1).frame(maxWidth: 110, alignment: .leading)
+                    .font(.system(size: metrics.type(9), weight: .bold))
+                Text(playing.title).font(.system(size: metrics.type(11))).lineLimit(1)
+                    .frame(maxWidth: metrics.type(110), alignment: .leading)
             }
             .foregroundStyle(Color(palette.textSecondary))
         }

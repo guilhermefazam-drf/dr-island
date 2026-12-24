@@ -7,6 +7,7 @@ struct GitHubPage: View {
     @AppStorage(SettingsKey.githubIncludeReviewRequests) private var includeReviews = true
     @AppStorage(SettingsKey.githubScope) private var scope = ""
     @AppStorage(SettingsKey.githubRefreshSeconds) private var refresh = 120.0
+    @AppStorage(SettingsKey.githubLimit) private var limit = ListLimit.standard
     @State private var testing = false
     @State private var testResult: String?
 
@@ -16,6 +17,12 @@ struct GitHubPage: View {
                 ToggleRow("Mostrar pull requests", isOn: $enabled)
                 ToggleRow("Bloco «A rever»", detail: "PRs onde te pediram review.", isOn: $includeReviews)
                     .disabled(!enabled)
+                ListLimitRow(
+                    title: "Máximo de PRs por lista",
+                    detail: "De 1 a 50, os atualizados mais recentemente. Só há avisos dos PRs lidos; aplica-se na próxima leitura.",
+                    limit: $limit
+                )
+                .disabled(!enabled)
             }
             Section("Ligação") {
                 TextField("Caminho do gh", text: $ghPath, prompt: Text(GitHubClient.locateGh() ?? "não encontrado"))

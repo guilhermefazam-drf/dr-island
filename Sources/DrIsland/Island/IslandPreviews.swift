@@ -27,11 +27,14 @@ private struct IslandPreview: View {
 
     var body: some View {
         IslandView(
-            metrics: metrics, expandedSize: IslandLayout.panelSize(metrics), state: state, store: stores.usage,
+            metrics: metrics, expandedSize: IslandLayout.panelSize(metrics, screenWidth: 1440), state: state, store: stores.usage,
             prStore: stores.prs, jiraStore: stores.jira, musicStore: stores.music, costStore: stores.cost,
             focusStore: stores.focus, managementStore: stores.management, openSettings: {}, screenHeight: 1117
         )
-        .frame(width: IslandLayout.panelSize(metrics).width, height: IslandLayout.panelSize(metrics).height)
+        .frame(
+            width: IslandLayout.panelSize(metrics, screenWidth: 1440).width,
+            height: IslandLayout.panelSize(metrics, screenWidth: 1440).height
+        )
         .background(Color(white: 0.35))
         .task {
             // The island opens the way it does on hover: its content only shows after the open animation starts.

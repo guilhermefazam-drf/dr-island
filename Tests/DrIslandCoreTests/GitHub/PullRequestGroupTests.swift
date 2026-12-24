@@ -3,7 +3,7 @@ import Testing
 
 @testable import DrIslandCore
 
-@Suite struct PullRequestOrderTests {
+@Suite struct PullRequestGroupTests {
     private func pr(
         _ n: Int, ci: CIState = .passing, review: ReviewState = .reviewRequired, draft: Bool = false,
         conflicts: Bool = false, role: PullRequest.Role = .authored, teamReview: ReviewState? = nil
@@ -23,8 +23,16 @@ import Testing
         #expect(!pr(1, review: .approved, role: .reviewRequested, teamReview: .reviewRequired).awaitsMerge)
     }
 
-    @Test func prsAwaitingMergeGoLastKeepingOrder() {
-        let list = [pr(1, review: .approved), pr(2), pr(3, review: .approved), pr(4, ci: .failing)]
-        #expect(PullRequestOrder.mergeLast(list).map(\.number) == [2, 4, 1, 3])
+    @Test func splitsPendingFromAwaitingMergeKeepingOrder() {
+        let groups = PullRequestGroup.groups(of: [pr(1, review: .approved), pr(2), pr(3, review: .approved), pr(4, ci: .failing)])
+        #expect(groups.map(\.kind) == [.pending, .awaitingMerge])
+        #expect(groups.map { $0.prs.map(\.number) } == [[2, 4], [1, 3]])
+        #expect(groups.map(\.title) == ["Pendentes de aprovação · 2", "Falta merge · 2"])
+    }
+
+    @Test func emptyGroupsAreLeftOut() {
+        #expect(PullRequestGroup.groups(of: []).isEmpty)
+        #expect(PullRequestGroup.groups(of: [pr(1)]).map(\.kind) == [.pending])
+        #expect(PullRequestGroup.groups(of: [pr(1, review: .approved)]).map(\.kind) == [.awaitingMerge])
     }
 }

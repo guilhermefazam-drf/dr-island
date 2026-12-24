@@ -10,7 +10,7 @@ struct ListExpander: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.caption2.weight(.medium)).foregroundStyle(Color(palette.info))
+            Text(title).font(metrics.caption2.weight(.medium)).foregroundStyle(Color(palette.info))
                 .frame(
                     maxWidth: .infinity, minHeight: CGFloat(metrics.rowHeight), maxHeight: CGFloat(metrics.rowHeight), alignment: .leading
                 )

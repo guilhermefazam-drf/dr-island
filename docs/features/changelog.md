@@ -4,6 +4,22 @@
 
 ## Por lançar
 
+- Novo «Tamanho da letra» em Definições → Aparência, de 100 % a 140 %: as linhas, os cards e a largura da ilha crescem com ela.
+- Os PRs aparecem em dois grupos, «Pendentes de aprovação» e «Falta merge», em «Meus» e em «A rever», cada um com o seu «+N mais». As linhas deixam de ter a etiqueta «falta merge», que o grupo já diz.
+- Novo «Máximo de PRs por lista» em Definições → GitHub, de 1 a 50 (10 por omissão). Ao expandir aparecem todos, sem o teto de 8.
+- O máximo de tasks do Jira também vai de 1 a 50 (era 20) e passa a 10 por omissão, por lista. Ao expandir aparecem todas, sem o teto de 8. Uma task que só estava para lá do limite não avisa «task nova».
+- Cada task do Jira ocupa uma só linha, também em Normal: tipo, chave, story points (só o número, numa badge; «n/a» sem estimativa), título, PR ligado, estado e dono. O título fica com o espaço que sobra.
+- Corrigido: a cor do PR ligado a uma task não batia certo com a do coelho no card de PRs. Usam agora a mesma regra (CI e CodeRabbit).
+- O estado das tasks passa a uma badge com as iniciais («In Dev» → «ID»); o nome completo está na dica.
+- Corrigido: o máximo de tasks cortava também as tasks da sprint e as da label `2nd_review`.
+- Um PR que fica para lá do limite deixa de avisar «fechado», e um que volta a entrar na lista deixa de avisar «novo review».
+- Cada PR ocupa uma só linha, também em Normal: número, coelho, aprovações, título, task do Jira e dono. O coelho (CI e CodeRabbit) tem cor também no tema Neutro.
+- Os PRs mostram a sua task do Jira, com o ícone do Jira e as iniciais do estado; clicar nela abre a task.
+- As aprovações de um PR passam de «1/2» para selos: um por cada pessoa que tem de aprovar, verde quando já aprovou e apagado enquanto falta. Substituem também o olho de «aguarda review».
+- Corrigido: em Compacto, o número de um rascunho ficava desalinhado dos outros.
+- No tema Neutro, os pontos de aviso à esquerda das linhas ficam mais afastados do texto.
+- Corrigido: a largura da ilha mostrada nas definições ignorava o estilo Bento; agora conta com ele e com o tamanho da letra.
+
 ## v1.2.1 (23/dez/2026)
 
 - A mini ilha volta aos 320 pt de largura: com 420 ficava grande demais. O aviso dentro da ilha aberta mantém os 420.

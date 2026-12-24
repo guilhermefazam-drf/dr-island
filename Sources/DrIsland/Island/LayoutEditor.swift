@@ -97,7 +97,7 @@ struct LayoutEditor: View {
         let tileState = state(block)
         let radius = min(CGFloat(metrics.cardRadius), 10)
         return HStack(spacing: 7) {
-            Image(systemName: "line.3.horizontal").font(.system(size: 10, weight: .semibold))
+            Image(systemName: "line.3.horizontal").font(.system(size: metrics.type(10), weight: .semibold))
                 .foregroundStyle(Color(palette.textTertiary))
                 .opacity(tileState == .heldOutside ? 0 : 1)
             SourceTile(icon: block.icon, source: block)
@@ -125,7 +125,7 @@ struct LayoutEditor: View {
             withAnimation(motion) { save(layout.setting(block, hidden: !hidden)) }
         } label: {
             Image(systemName: hidden ? "eye.slash" : "eye")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: metrics.type(10), weight: .semibold))
                 .foregroundStyle(Color(hidden ? palette.textSecondary : palette.textTertiary))
                 .frame(width: 18, height: 18)
                 .contentShape(Rectangle())

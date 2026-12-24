@@ -22,6 +22,7 @@ final class PullRequestStore {
     private static let unseenKey = "prUnseen"
     private static let versionKey = "prBaselineVersion"
     private static let baselineDateKey = "prBaselineDate"
+    private static let baselineCutoffsKey = "prBaselineCutoffs"
     private static let maxUnseen = 40
 
     private let client = GitHubClient()
@@ -29,6 +30,8 @@ final class PullRequestStore {
     private var baseline: [PRFingerprint]?
     /// When `baseline` was read, to tell a PR just opened from one that only entered the list.
     private var baselineDate: Date?
+    /// How far back `baseline` reached when the limit cut it (see `PullRequestSnapshot.cutoffs`).
+    private var baselineCutoffs: [PullRequest.Role: Date] = [:]
     /// The last good reading since launch; with a failing `status`, how old what is on screen is.
     private(set) var readAt: Date?
     private var loop: Task<Void, Never>?
@@ -46,6 +49,9 @@ final class PullRequestStore {
         }
         baseline = defaults.data(forKey: Self.baselineKey).flatMap { try? JSONDecoder().decode([PRFingerprint].self, from: $0) }
         baselineDate = defaults.object(forKey: Self.baselineDateKey) as? Date
+        for (role, date) in defaults.dictionary(forKey: Self.baselineCutoffsKey) as? [String: Date] ?? [:] {
+            if let role = PullRequest.Role(rawValue: role) { baselineCutoffs[role] = date }
+        }
         unseen = defaults.data(forKey: Self.unseenKey).flatMap { try? JSONDecoder().decode([PRChange].self, from: $0) } ?? []
     }
 
@@ -126,9 +132,10 @@ final class PullRequestStore {
             // The bar each PR's Jira task asks for (CodeRabbit + 1 person, or + 2 with `2nd_review`), before comparing,
             // so "PR aprovado" is announced against the right bar.
             fresh = fresh.requiringApprovals(secondReviewKeys: JiraStore.secondReviewKeys)
-            register(PullRequestDiff.changes(from: baseline, to: fresh, since: baselineDate))
+            register(PullRequestDiff.changes(from: baseline, to: fresh, since: baselineDate, cutoffs: baselineCutoffs))
             baseline = PullRequestDiff.fingerprints(of: fresh, keeping: baseline)
             baselineDate = started
+            baselineCutoffs = fresh.cutoffs
             saveBaseline()
             snapshot = fresh
             readAt = Date()
@@ -224,6 +231,8 @@ final class PullRequestStore {
 
     private func saveBaseline() {
         UserDefaults.standard.set(baselineDate, forKey: Self.baselineDateKey)
+        let cutoffs = Dictionary(uniqueKeysWithValues: baselineCutoffs.map { ($0.key.rawValue, $0.value) })
+        UserDefaults.standard.set(cutoffs, forKey: Self.baselineCutoffsKey)
         if let data = try? JSONEncoder().encode(baseline) { UserDefaults.standard.set(data, forKey: Self.baselineKey) }
     }
 

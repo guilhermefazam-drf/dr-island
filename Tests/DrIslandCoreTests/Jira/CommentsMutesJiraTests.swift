@@ -120,6 +120,26 @@ import Testing
         #expect(JiraDiff.changes(from: old, to: [task("A-1")]).isEmpty)
     }
 
+    @Test func aTaskThatWasPastTheLimitIsNotNew() {
+        let cutAt = Date(timeIntervalSince1970: 1_000)
+        func t(_ key: String, _ status: String = "To Do", updated: TimeInterval) -> JiraTask {
+            JiraTask(
+                key: key, summary: "S", status: status, category: .todo, priority: nil,
+                url: URL(string: "https://x.atlassian.net/browse/\(key)")!, commentCount: nil,
+                updated: Date(timeIntervalSince1970: updated))
+        }
+        let old = JiraDiff.fingerprints(of: [t("A-1", updated: 900)])
+        // Not touched since the cut reading: it only came up in the list. Touched since: new to the user.
+        #expect(JiraDiff.changes(from: old, to: [t("A-2", updated: 500)], cutAt: cutAt).isEmpty)
+        #expect(kinds(JiraDiff.changes(from: old, to: [t("A-3", updated: 1_100)], cutAt: cutAt)) == [.jiraNew])
+        #expect(kinds(JiraDiff.changes(from: old, to: [t("A-2", updated: 500)])) == [.jiraNew])
+        // Pushed out by the limit and back: known, so only what changed is announced.
+        let kept = JiraDiff.fingerprints(of: [t("A-3", updated: 1_100)], keeping: old)
+        #expect(kept.map(\.key) == ["A-3", "A-1"])
+        #expect(JiraDiff.changes(from: kept, to: [t("A-1", updated: 1_200)], cutAt: cutAt).isEmpty)
+        #expect(kinds(JiraDiff.changes(from: kept, to: [t("A-1", "Done", updated: 1_200)], cutAt: cutAt)) == [.jiraStatus])
+    }
+
     @Test func jiraApproverChanges() {
         let old = JiraDiff.fingerprints(of: [task("A-1", approvers: ["Ana"])])
         let added = JiraDiff.changes(from: old, to: [task("A-1", approvers: ["Ana", "Rui"])])

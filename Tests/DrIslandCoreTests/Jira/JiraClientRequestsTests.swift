@@ -58,6 +58,21 @@ final class JiraStubProtocol: URLProtocol, @unchecked Sendable {
         #expect(requests.allSatisfy { $0.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Basic ") == true })
     }
 
+    @Test func theLimitCutsTheUsersListsOnly() async throws {
+        let jira = client()
+        JiraStubProtocol.routes = [("search/jql", 200, #"{"issues":[]}"#)]
+        var small = config
+        small.maxResults = 2
+        _ = try await jira.fetchTasks(small)
+        _ = try await jira.fetchApprovals(small)
+        _ = try await jira.fetchSprintTasks(small, field: nil, sprintIDs: [1])
+        _ = try await jira.fetchKeys(small, jql: ApprovalRule.secondReviewJQL)
+        let asked = JiraStubProtocol.requests.compactMap { request in
+            URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "maxResults" }?.value
+        }
+        #expect(asked == ["2", "2", "50", "50"])
+    }
+
     @Test func incompleteConfigNeverReachesTheNetwork() async {
         let jira = client()
         await #expect(throws: JiraError.notConfigured) {

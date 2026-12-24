@@ -49,6 +49,8 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
     public let headCommit: String?
     /// When it was opened (nil when unknown), to tell a PR just opened from one that only entered the list.
     public let createdAt: Date?
+    /// GitHub's last activity on it (nil when unknown): what the searches are sorted by (see `PullRequestSnapshot.cutoffs`).
+    public let updatedAt: Date?
 
     public init(
         number: Int, title: String, url: URL, repository: String, isDraft: Bool,
@@ -56,9 +58,10 @@ public struct PullRequest: Equatable, Identifiable, Sendable {
         reviewPending: Bool = true, teamReview: ReviewState? = nil, author: String? = nil, isMine: Bool? = nil, ownCommentCount: Int? = nil,
         unresolvedThreadCount: Int? = nil, approvers: [String]? = nil,
         approvalTally: ApprovalTally? = nil, ownReview: ReviewState? = nil, requiredHumanApprovals: Int = ApprovalRule.defaultHumans,
-        headCommit: String? = nil, createdAt: Date? = nil
+        headCommit: String? = nil, createdAt: Date? = nil, updatedAt: Date? = nil
     ) {
         self.createdAt = createdAt
+        self.updatedAt = updatedAt
         self.approvers = approvers
         self.headCommit = headCommit
         self.approvalTally = approvalTally
@@ -108,10 +111,14 @@ public struct PullRequestSnapshot: Equatable, Sendable {
     /// Open PRs the user reviewed that are no longer listed (they approved them, or commented without being asked).
     /// They are not gone, so dropping out of the list must not be announced as "fechado".
     public var unlistedOpenIDs: Set<String>
+    /// For a list whose search had more results than the limit, the oldest update it returned (the searches are sorted by
+    /// it). A missing PR last updated before that is only past the limit, not closed.
+    public var cutoffs: [PullRequest.Role: Date]
     public init(
         authored: [PullRequest] = [], reviewRequested: [PullRequest] = [], mentions: [PullRequest] = [], mergedIDs: Set<String> = [],
-        unlistedOpenIDs: Set<String> = []
+        unlistedOpenIDs: Set<String> = [], cutoffs: [PullRequest.Role: Date] = [:]
     ) {
+        self.cutoffs = cutoffs
         self.unlistedOpenIDs = unlistedOpenIDs
         self.authored = authored; self.reviewRequested = reviewRequested; self.mentions = mentions; self.mergedIDs = mergedIDs
     }
@@ -140,7 +147,7 @@ public struct PullRequestSnapshot: Equatable, Sendable {
                     reviewPending: pr.reviewPending, teamReview: pr.teamReview, author: pr.author, isMine: pr.isMine,
                     ownCommentCount: pr.ownCommentCount, unresolvedThreadCount: pr.unresolvedThreadCount, approvers: pr.approvers,
                     approvalTally: pr.approvalTally, ownReview: pr.ownReview, requiredHumanApprovals: pr.requiredHumanApprovals,
-                    headCommit: pr.headCommit, createdAt: pr.createdAt)
+                    headCommit: pr.headCommit, createdAt: pr.createdAt, updatedAt: pr.updatedAt)
             }
         }
         var copy = self
@@ -188,12 +195,25 @@ public enum GitHubParser {
             .filter { !requested.contains($0.id) }
         let known = Set((authored + review).map(\.id))
         let merged = ((payload["merged"] as? [String: Any])?["nodes"] as? [[String: Any]] ?? []).compactMap { $0["url"] as? String }
+        // «A rever» joins two searches: the later cutoff is the one below which a PR may be missing from either.
+        var cutoffs: [PullRequest.Role: Date] = [:]
+        cutoffs[.authored] = cutoff(of: payload["authored"])
+        cutoffs[.reviewRequested] = [payload["review"], payload["reviewed"]].compactMap { cutoff(of: $0) }.max()
         return PullRequestSnapshot(
             authored: authored, reviewRequested: review,
             mentions: pullRequests(in: payload["mentions"], role: .mentioned, viewer: me).filter { !known.contains($0.id) },
             mergedIDs: Set(merged).union(ids(in: payload["authored"], state: "MERGED")),
-            unlistedOpenIDs: ids(in: payload["reviewed"], state: "OPEN").subtracting(known)
+            unlistedOpenIDs: ids(in: payload["reviewed"], state: "OPEN").subtracting(known),
+            cutoffs: cutoffs
         )
+    }
+
+    /// The oldest update a search returned, when it had more results than it returned.
+    private static func cutoff(of search: Any?) -> Date? {
+        guard let search = search as? [String: Any], let nodes = search["nodes"] as? [[String: Any]],
+            let total = search["issueCount"] as? Int, total > nodes.count
+        else { return nil }
+        return nodes.compactMap { ($0["updatedAt"] as? String).flatMap(SprintParser.parseDate) }.min()
     }
 
     /// The PRs of a search in one state. The user's own search can still list a PR merged moments ago, before the
@@ -244,7 +264,8 @@ public enum GitHubParser {
                 approvalTally: approvalTally(node),
                 ownReview: own,
                 headCommit: commit?["oid"] as? String,
-                createdAt: (node["createdAt"] as? String).flatMap(SprintParser.parseDate)
+                createdAt: (node["createdAt"] as? String).flatMap(SprintParser.parseDate),
+                updatedAt: (node["updatedAt"] as? String).flatMap(SprintParser.parseDate)
             )
         }
     }

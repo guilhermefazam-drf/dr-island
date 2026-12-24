@@ -2,9 +2,9 @@ import AppKit
 import DrIslandCore
 import SwiftUI
 
-/// One Jira task: an icon (blocked, else sprint goal, else the type), the summary, its key, story points, PR, priority,
-/// status and what changed, and the owner. Each part but the title can be hidden (`JiraRowOptions`). Two lines at Normal
-/// density, one at Compacto.
+/// One Jira task: an icon (blocked, else sprint goal, else the type), its key, story points and summary, then what
+/// changed, its priority, PR, status and owner, all in one line: the summary gets the room the rest leaves. Each part but
+/// the summary can be hidden (`JiraRowOptions`).
 struct JiraTaskRow: View {
     let task: JiraTask
     /// The unseen change on this task (nil with row alerts off).
@@ -14,65 +14,44 @@ struct JiraTaskRow: View {
     var options: JiraRowOptions = .standard
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
+    @Environment(\.listBadgeWidth) private var badgeWidth
     @Environment(\.linkedPullRequests) private var linkedPullRequests
 
     var body: some View {
         Button {
             NSWorkspace.shared.open(task.url)
         } label: {
-            if metrics.rowHasMeta { twoLines } else { oneLine }
+            row
         }
         .buttonStyle(.plain)
         .islandTip((task.isSprintGoal ? "Sprint goal · " : "") + (task.issueType.map { "\($0) · " } ?? "") + task.summary, reads: .nothing)
         .accessibilityLabel(task.spoken(change: change, linked: linked))
     }
 
-    /// Compacto: everything in one line.
-    private var oneLine: some View {
+    private var row: some View {
         ListRow(
-            key: options.shows(.key) ? task.key : nil, title: task.summary, tint: tint,
+            key: options.shows(.key) ? task.key : nil, title: task.summary, keySpacing: 4, tint: tint,
             mark: palette.mark(for: emphasis).map(Color.init)
         ) {
             kindIcon
+        } afterKey: {
+            pointsBadge
         } trailing: {
             if options.shows(.priority) { priorityIcon }
             if let changeText { Pill(changeText.text, changeText.color) }
-            // A blocked task has the block icon instead (its status is in the icon's tip).
-            if options.shows(.points), let points = task.storyPoints {
-                Pill(StoryPointsLabel.text(points), Color(palette.neutral)).islandTip("Story points")
-            }
             if options.shows(.pullRequest) { LinkedPRBadge(prs: linked) }
-            if options.shows(.status) && !task.isBlocked { Pill(task.status, statusColor) }
+            // A blocked task has the block icon instead (its status is in the icon's tip).
+            if options.shows(.status) && !task.isBlocked { TaskStatusBadge(task: task) }
             if options.shows(.avatar) { Avatar(name: task.assignee, isMine: isMine) }
         }
     }
 
-    /// Normal: the title has the row's width; the key and the rest go under it.
-    private var twoLines: some View {
-        let details = options.details(for: task, hasPullRequest: !linked.isEmpty)
-        return TwoLineRow(
-            title: task.summary, tint: tint, mark: palette.mark(for: emphasis).map(Color.init),
-            showsDetails: !details.isEmpty || change != nil
-        ) {
-            kindIcon
-        } details: {
-            ForEach(details, id: \.self) { detail($0) }
-            if let changeText { RowState(changeText.text, changeText.color).layoutPriority(1) }  // the last to be cut
-        } trailing: {
-            if options.shows(.avatar) { Avatar(name: task.assignee, isMine: isMine) }
-        }
-    }
-
-    @ViewBuilder private func detail(_ element: JiraRowOptions.Element) -> some View {
-        switch element {
-        case .key: RowKey(task.key, tinted: tint != nil)
-        case .points:
-            Text(task.storyPoints.map(StoryPointsLabel.text) ?? "").foregroundStyle(Color(palette.textSecondary)).fixedSize()
-                .islandTip("Story points")
-        case .pullRequest: LinkedPRBadge(prs: linked)
-        case .priority: priorityIcon
-        case .status: RowState(task.status, statusColor)
-        case .icon, .avatar: EmptyView()  // outside the details line
+    /// Story points: dimmed «n/a» without an estimate.
+    @ViewBuilder private var pointsBadge: some View {
+        if options.shows(.points) {
+            RowBadge(StoryPointsLabel.badge(task.storyPoints), Color(palette.textSecondary), width: badgeWidth)
+                .opacity(task.storyPoints == nil ? 0.55 : 1)
+                .islandTip(task.storyPoints.map { "Story points: " + StoryPointsLabel.number($0) } ?? "Sem story points")
         }
     }
 
@@ -107,7 +86,7 @@ struct JiraTaskRow: View {
                     Color.clear
                 }
             }
-            .frame(width: 14)
+            .frame(width: metrics.type(14))
         }
     }
 
@@ -115,15 +94,6 @@ struct JiraTaskRow: View {
         if let symbol = Self.prioritySymbol(task.priority, palette) {
             Image(systemName: symbol.name).font(.system(size: CGFloat(metrics.metaSize))).foregroundStyle(symbol.color)
                 .islandTip("Prioridade: " + (task.priority ?? ""))
-        }
-    }
-
-    /// The status by workflow category: in progress in the info colour, done in green, the rest neutral.
-    private var statusColor: Color {
-        switch task.category {
-        case .inProgress: Color(palette.info)
-        case .done: Color(palette.green)
-        default: Color(palette.neutral)
         }
     }
 

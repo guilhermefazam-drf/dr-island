@@ -10,8 +10,8 @@ struct TimelineBlock: View {
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
 
-    nonisolated static let chartHeight: CGFloat = 54
-    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { CGFloat(m.cardHeader) + 6 + chartHeight }
+    nonisolated static func chartHeight(_ m: IslandMetrics) -> CGFloat { m.room(54) }
+    nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat { CGFloat(m.cardHeader) + 6 + chartHeight(m) }
 
     var body: some View {
         let total = counts.reduce(0, +)
@@ -28,12 +28,14 @@ struct TimelineBlock: View {
                     .buttonStyle(.plain).pointingHandCursor()
                     .islandTip("Todos os eventos do dia, nas definições", reads: .hint)
             }
-            HourlyColumnChart(counts: counts, range: DayBriefing.hourRange(counts, endHour: hour), nowHour: hour, height: Self.chartHeight)
-                .overlay {
-                    if total == 0 {
-                        Text("Ainda sem eventos hoje").font(.caption2).foregroundStyle(Color(palette.textSecondary)).padding(.bottom, 14)
-                    }
+            HourlyColumnChart(
+                counts: counts, range: DayBriefing.hourRange(counts, endHour: hour), nowHour: hour, height: Self.chartHeight(metrics)
+            )
+            .overlay {
+                if total == 0 {
+                    Text("Ainda sem eventos hoje").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary)).padding(.bottom, 14)
                 }
+            }
         }
         .frame(height: Self.contentHeight(metrics), alignment: .top)
         .blockCard()

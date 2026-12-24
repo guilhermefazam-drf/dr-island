@@ -52,11 +52,12 @@ struct KPITile: View {
     @Environment(\.islandPalette) private var palette
     @Environment(\.islandMetrics) private var metrics
 
-    nonisolated private static let valueSize: CGFloat = 26
+    nonisolated private static func valueSize(_ m: IslandMetrics) -> CGFloat { m.room(26) }
+    nonisolated private static func detailHeight(_ m: IslandMetrics) -> CGFloat { m.room(14) }
 
     /// The tile's content height (inside the card's padding).
     nonisolated static func contentHeight(_ m: IslandMetrics) -> CGFloat {
-        m.rowHasMeta ? CGFloat(m.tile) + 8 + valueSize + 4 + 14 + 8 + 5 : CGFloat(m.tile)
+        m.rowHasMeta ? CGFloat(m.tile) + 8 + valueSize(m) + 4 + detailHeight(m) + 8 + 5 : CGFloat(m.tile)
     }
 
     var body: some View {
@@ -85,23 +86,23 @@ struct KPITile: View {
             .frame(height: CGFloat(metrics.tile))
             Spacer().frame(height: 8)
             HStack(alignment: .bottom, spacing: 8) {
-                number(size: Self.valueSize)
+                number(size: Self.valueSize(metrics))
                 Spacer(minLength: 0)
                 if let aside = model.aside {
                     VStack(alignment: .trailing, spacing: 0) {
                         Text(aside.label).font(.system(size: CGFloat(metrics.metaSize) - 1, weight: .medium))
                             .foregroundStyle(Color(palette.textSecondary))
-                        Text(aside.value).font(.system(size: 14, weight: .bold, design: .rounded).monospacedDigit())
+                        Text(aside.value).font(.system(size: metrics.type(14), weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(aside.color ?? Color(palette.text))
                     }
                     .lineLimit(1)
                 }
             }
-            .frame(height: Self.valueSize, alignment: .bottomLeading)
+            .frame(height: Self.valueSize(metrics), alignment: .bottomLeading)
             Spacer().frame(height: 4)
             Text(model.detail).font(.system(size: CGFloat(metrics.metaSize)))
                 .foregroundStyle(Color(palette.textSecondary)).lineLimit(1).truncationMode(.tail)
-                .frame(height: 14)
+                .frame(height: Self.detailHeight(metrics))
             Spacer().frame(height: 8)
             gauge.frame(height: 5)
         }
@@ -150,7 +151,7 @@ struct KPITile: View {
                 .foregroundStyle(model.valueColor ?? Color(palette.text))
                 .contentTransition(.numericText())
             if let unit = model.unit {
-                Text(unit).font(.system(size: max(size * 0.42, 10), weight: .semibold))
+                Text(unit).font(.system(size: max(size * 0.42, metrics.type(10)), weight: .semibold))
                     .foregroundStyle(Color(palette.textSecondary))
             }
         }

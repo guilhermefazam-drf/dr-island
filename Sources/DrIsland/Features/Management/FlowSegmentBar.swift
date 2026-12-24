@@ -6,6 +6,7 @@ struct FlowSegmentBar: View {
     let groups: [FlowGroup]
     let height: CGFloat
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
 
     var body: some View {
         let shown = groups.filter { $0.amount > 0 }
@@ -19,7 +20,7 @@ struct FlowSegmentBar: View {
                         RoundedRectangle(cornerRadius: 4, style: .continuous).fill(group.color(palette))
                         if width >= 24 {
                             Text(ManagementKPIs.format(group.amount))
-                                .font(.system(size: 11, weight: .bold).monospacedDigit())
+                                .font(.system(size: metrics.type(11), weight: .bold).monospacedDigit())
                                 .foregroundStyle(group.ink(palette))
                                 .padding(.leading, 7)
                         }

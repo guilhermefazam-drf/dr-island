@@ -15,8 +15,7 @@ final class IslandState {
     /// shorter page does not leave the pointer outside it and close the island.
     var hitHeight: CGFloat = 0
     /// "+N mais" clicked: show the full list for that section until the island closes.
-    var showAllPRs = false
-    var showAllReviews = false
+    var expandedPRGroups: [PRList: Set<PullRequestGroup.Kind>] = [:]
     var showAllJira = false
     var showAllBlocked = false
     /// Sprint lists opened with "+N mais": "t<sprint id>" for the tasks, "b<sprint id>" for the blocked ones, "a<sprint id>" for the approvals.

@@ -204,6 +204,45 @@ import Testing
         #expect(kinds(PullRequestDiff.changes(from: old, to: snap())) == [.left])
     }
 
+    /// With a low limit PRs move in and out of the reading as others are updated: that is neither "closed" nor "new".
+    @Test func pullRequestPastTheLimitIsNeitherClosedNorNew() {
+        let day = Date(timeIntervalSince1970: 1_000_000)
+        func review(_ n: Int, _ updated: TimeInterval, role: PullRequest.Role = .reviewRequested) -> PullRequest {
+            PullRequest(
+                number: n, title: "PR \(n)", url: URL(string: "https://github.com/o/r/pull/\(n)")!, repository: "o/r", isDraft: false,
+                ci: .none, review: .reviewRequired, hasConflicts: false, role: role, updatedAt: day + updated)
+        }
+        let before = PullRequestDiff.fingerprints(of: snap(review: [review(1, 100), review(2, 50)]))
+        let cut = PullRequestSnapshot(reviewRequested: [review(3, 200), review(1, 100)], cutoffs: [.reviewRequested: day + 100])
+        #expect(PullRequestDiff.changes(from: before, to: cut).map(\.prID) == [review(3, 0).id])  // 3 is new, 2 only fell past the limit
+        let kept = PullRequestDiff.fingerprints(of: cut, keeping: before)
+        #expect(Set(kept.map(\.ref)) == ["#1", "#2", "#3"])
+
+        // 1 closes (it was newer than the cutoff, so it would still be listed) and 2 is back: only 1 is announced.
+        let after = PullRequestSnapshot(reviewRequested: [review(3, 200), review(2, 50)], cutoffs: [.reviewRequested: day + 50])
+        let changes = PullRequestDiff.changes(from: kept, to: after, cutoffs: cut.cutoffs)
+        #expect(changes.map(\.kind) == [.left] && changes.map(\.ref) == ["#1"])
+
+        // 4 was never read because it was past the last reading's limit; 5 asks for the review since then.
+        let raised = snap(review: [review(5, 300), review(3, 200), review(2, 50), review(4, 20)])
+        let entering = PullRequestDiff.changes(
+            from: PullRequestDiff.fingerprints(of: after), to: raised, cutoffs: after.cutoffs)
+        #expect(entering.map(\.ref) == ["#5"])
+    }
+
+    @Test func mergedPastTheLimitIsAnnouncedOnce() {
+        let day = Date(timeIntervalSince1970: 1_000_000)
+        func mine(_ n: Int, _ updated: TimeInterval) -> PullRequest {
+            PullRequest(
+                number: n, title: "PR \(n)", url: URL(string: "https://github.com/o/r/pull/\(n)")!, repository: "o/r", isDraft: false,
+                ci: .none, review: .none, hasConflicts: false, role: .authored, updatedAt: day + updated)
+        }
+        let before = PullRequestDiff.fingerprints(of: snap(authored: [mine(1, 100), mine(2, 50)]))
+        let now = PullRequestSnapshot(authored: [mine(3, 200)], mergedIDs: [mine(2, 0).id], cutoffs: [.authored: day + 200])
+        #expect(kinds(PullRequestDiff.changes(from: before, to: now)) == [.merged])
+        #expect(PullRequestDiff.fingerprints(of: now, keeping: before).map(\.ref) == ["#3", "#1"])
+    }
+
     @Test func noCacheIsOnlyABaseline() {
         #expect(
             PullRequestDiff.changes(from: nil, to: snap(authored: [pr(1, ci: .failing)], review: [pr(2, role: .reviewRequested)])).isEmpty)

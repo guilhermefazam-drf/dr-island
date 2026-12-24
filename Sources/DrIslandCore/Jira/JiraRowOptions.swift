@@ -70,11 +70,16 @@ public enum JiraRowTemplate: String, CaseIterable, Sendable {
     public init(stored: String) { self = JiraRowTemplate(rawValue: stored) ?? .complete }
 }
 
-/// Story points as the row shows them: «3 pts», «1 pt», «0,5 pts».
+/// Story points: the number alone in the row's badge («3», «0,5», «n/a» with no estimate), with the unit in its tip and for VoiceOver («3 pts»).
 public enum StoryPointsLabel {
-    public static func text(_ points: Double) -> String {
-        let number =
-            points.rounded() == points ? String(Int(points)) : String(format: "%g", points).replacingOccurrences(of: ".", with: ",")
-        return number + (points == 1 ? " pt" : " pts")
+    /// The badge of a task with no estimate: not «0», which is an estimate too.
+    public static let missing = "n/a"
+
+    public static func badge(_ points: Double?) -> String { points.map(number) ?? missing }
+
+    public static func number(_ points: Double) -> String {
+        points.rounded() == points ? String(Int(points)) : String(format: "%g", points).replacingOccurrences(of: ".", with: ",")
     }
+
+    public static func text(_ points: Double) -> String { number(points) + (points == 1 ? " pt" : " pts") }
 }

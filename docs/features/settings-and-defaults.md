@@ -8,8 +8,9 @@
 | Refresh Claude | 120s (60–600) |
 | Refresh GitHub | 120s (60–600) |
 | Refresh Jira | 180s (60–900) |
-| Limite PRs | 20 (1–50) |
-| Máx. tasks Jira | 20 (1–20) |
+| Máximo de PRs por lista (`githubLimit`) | 10 (1–50) |
+| Tamanho da letra da ilha (`islandTextPercent`) | 100 % (100–140) |
+| Máximo de tasks do Jira por lista (`jiraMaxTasks`) | 10 (1–50) |
 | Espessura da borda | 3pt (1–8) |
 | `showWeekly` | ligado |
 | `showForecast` | ligado |

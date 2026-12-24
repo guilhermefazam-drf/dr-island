@@ -100,6 +100,7 @@ public struct JiraConfig: Equatable, Sendable {
     public var jql: String
     /// Tasks waiting on (or involving) the user as approver; shown in their own block.
     public var approverJQL: String
+    /// How many of the user's tasks, and of their approvals, a reading asks for (`ListLimit`).
     public var maxResults: Int
 
     public static let defaultJQL = "assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC, updated DESC"
@@ -114,7 +115,7 @@ public struct JiraConfig: Equatable, Sendable {
 
     public init(
         site: String, email: String, token: String, jql: String = JiraConfig.defaultJQL,
-        approverJQL: String = JiraConfig.defaultApproverJQL, maxResults: Int = 25
+        approverJQL: String = JiraConfig.defaultApproverJQL, maxResults: Int = ListLimit.standard
     ) {
         self.site = site; self.email = email; self.token = token; self.jql = jql; self.approverJQL = approverJQL;
         self.maxResults = maxResults
@@ -255,7 +256,7 @@ public struct JiraClient: Sendable {
                     "summary", "status", "priority", "issuetype", "updated", "comment", "labels", "assignee", JiraConfig.approversField,
                     JiraConfig.flaggedField,
                 ] + extraFields).joined(separator: ",")),
-            URLQueryItem(name: "maxResults", value: String(max(1, min(maxResults, 50)))),
+            URLQueryItem(name: "maxResults", value: String(ListLimit.clamped(maxResults))),
         ]
         return components?.url
     }
@@ -274,13 +275,14 @@ public struct JiraClient: Sendable {
         "\(SprintJQL.field(field)) in (\(sprintIDs.map(String.init).joined(separator: ","))) AND assignee was currentUser() ORDER BY rank"
     }
 
+    /// Always as many as a search allows: the sprint card counts its tasks, finished ones included.
     public func fetchSprintTasks(
         _ config: JiraConfig, field: String?, sprintIDs: [Int], pointsField: String? = nil, rankField: String? = nil
     ) async throws -> [JiraTask] {
         guard !sprintIDs.isEmpty else { return [] }
         return try await search(
-            config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), sprintField: field, pointsField: pointsField,
-            rankField: rankField)
+            config, jql: Self.sprintTasksJQL(field: field, sprintIDs: sprintIDs), limit: ListLimit.most, sprintField: field,
+            pointsField: pointsField, rankField: rankField)
     }
 
     /// The tasks where the user is an approver (`config.approverJQL`).
@@ -292,11 +294,12 @@ public struct JiraClient: Sendable {
     }
 
     private func search(
-        _ config: JiraConfig, jql: String, sprintField: String? = nil, pointsField: String? = nil, rankField: String? = nil
+        _ config: JiraConfig, jql: String, limit: Int? = nil, sprintField: String? = nil, pointsField: String? = nil,
+        rankField: String? = nil
     ) async throws -> [JiraTask] {
         let (site, header) = try prepare(config)
         let extra = [sprintField, pointsField, rankField].compactMap { $0 }
-        guard let url = Self.searchURL(site: site, jql: jql, maxResults: config.maxResults, extraFields: extra) else {
+        guard let url = Self.searchURL(site: site, jql: jql, maxResults: limit ?? config.maxResults, extraFields: extra) else {
             throw JiraError.invalidSite
         }
         let data = try await get(url, authorization: header)
@@ -304,8 +307,9 @@ public struct JiraClient: Sendable {
     }
 
     /// Keys of the issues a JQL finds (e.g. `ApprovalRule.secondReviewJQL`); a plain search, read-only.
+    /// Not cut at the user's limit: a key left out would lower its PR's approval bar.
     public func fetchKeys(_ config: JiraConfig, jql: String) async throws -> Set<String> {
-        Set(try await search(config, jql: jql).map(\.key))
+        Set(try await search(config, jql: jql, limit: ListLimit.most).map(\.key))
     }
 
     /// Returns the account's display name; used by the settings "Testar" button.

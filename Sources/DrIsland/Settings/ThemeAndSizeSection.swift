@@ -1,11 +1,13 @@
 import DrIslandCore
 import SwiftUI
 
-/// «Aparência» › «Tema e tamanho»: the island's colour theme, its size (Normal / Compacto) and the shortcut that switches it.
+/// «Aparência» › «Tema e tamanho»: the island's colour theme, its size (Normal / Compacto), the shortcut that switches
+/// it and the text size.
 struct ThemeAndSizeSection: View {
     @AppStorage(SettingsKey.islandTheme) private var themeName = IslandTheme.classico.rawValue
     @AppStorage(SettingsKey.islandGlass) private var glass = false
     @AppStorage(SettingsKey.islandDensity) private var density = IslandDensity.regular.rawValue
+    @AppStorage(SettingsKey.islandTextPercent) private var textPercent = IslandTextScale.standard
     @AppStorage(SettingsKey.islandStyle) private var style = IslandStyle.camadas.rawValue
     @AppStorage(SettingsKey.densityHotKey) private var densityHotKey = HotKeyOption.off.rawValue
     @AppStorage(SettingsKey.hotKey) private var hotKey = HotKeyOption.default.rawValue
@@ -50,6 +52,11 @@ struct ThemeAndSizeSection: View {
             }
             .pickerStyle(.segmented)
             Text("O Compacto tem cards mais pequenos e linhas de uma só linha.").font(.caption).foregroundStyle(.secondary)
+            SliderRow(
+                title: "Tamanho da letra", value: "\(Int(textPercent)) %", number: $textPercent, range: IslandTextScale.range,
+                step: IslandTextScale.step)
+            Text("As linhas, os cards e a largura da ilha crescem com a letra. A mini ilha dos avisos fica igual.")
+                .font(.caption).foregroundStyle(.secondary)
             Picker("Atalho para alternar o tamanho", selection: $densityHotKey) {
                 ForEach(HotKeyOption.allCases, id: \.rawValue) { option in
                     Text(option.title).tag(option.rawValue)

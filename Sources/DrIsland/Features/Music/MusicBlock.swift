@@ -13,17 +13,17 @@ struct MusicBlock: View {
     /// the source tells the track's length. With nothing playing, a single «Nada a tocar» row.
     nonisolated static func contentHeight(_ playing: NowPlaying?, _ m: IslandMetrics) -> CGFloat {
         guard let playing else { return CGFloat(m.rowHeight) }
-        let line: CGFloat = m.rowHasMeta ? 40 : CGFloat(m.rowHeight)
-        return line + (m.rowHasMeta && playing.duration != nil ? 18 : 0)
+        let line: CGFloat = m.rowHasMeta ? m.room(40) : CGFloat(m.rowHeight)
+        return line + (m.rowHasMeta && playing.duration != nil ? 6 + m.room(12) : 0)
     }
 
     /// The tallest the block gets (for the panel's maximum size).
     nonisolated static func maxContentHeight(_ m: IslandMetrics) -> CGFloat {
-        (m.rowHasMeta ? 40 : CGFloat(m.rowHeight)) + (m.rowHasMeta ? 18 : 0)
+        (m.rowHasMeta ? m.room(40) : CGFloat(m.rowHeight)) + (m.rowHasMeta ? 6 + m.room(12) : 0)
     }
 
-    private var coverSize: CGFloat { metrics.rowHasMeta ? 40 : CGFloat(metrics.rowHeight) }
-    private var mainButton: CGFloat { metrics.rowHasMeta ? 30 : 22 }
+    private var coverSize: CGFloat { metrics.rowHasMeta ? metrics.room(40) : CGFloat(metrics.rowHeight) }
+    private var mainButton: CGFloat { metrics.room(metrics.rowHasMeta ? 30 : 22) }
 
     var body: some View {
         if let playing = store.nowPlaying {
@@ -111,13 +111,13 @@ struct MusicBlock: View {
             let position = playing.currentPosition(now: context.date) ?? 0
             let length = playing.duration ?? 1
             HStack(spacing: 6) {
-                Text(Self.clock(position)).frame(width: 34, alignment: .trailing)
+                Text(Self.clock(position)).frame(width: metrics.type(34), alignment: .trailing)
                 UsageBar(fraction: position / length, color: Color(palette.text).opacity(0.85), height: 3.5)
-                Text(Self.clock(length)).frame(width: 34, alignment: .leading)
+                Text(Self.clock(length)).frame(width: metrics.type(34), alignment: .leading)
             }
-            .font(.system(size: 9).monospacedDigit()).foregroundStyle(Color(palette.textSecondary))
+            .font(.system(size: metrics.type(9)).monospacedDigit()).foregroundStyle(Color(palette.textSecondary))
         }
-        .frame(height: 12)
+        .frame(height: metrics.room(12))
     }
 
     private func subtitle(_ playing: NowPlaying) -> String {

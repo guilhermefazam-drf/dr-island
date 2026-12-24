@@ -27,8 +27,9 @@ struct ClaudeBlock: View {
         let gauge =
             ring
             ? CGFloat(metrics.ringSize)
-            : IslandLayout.claudeBarBody + (showsForecast(store, enabled: showForecast, metrics: metrics) ? IslandLayout.forecastExtra : 0)
-        let content = CGFloat(metrics.cardHeader) + 8 + gauge + (showCost ? IslandLayout.costExtra : 0)
+            : IslandLayout.claudeBarBody(metrics)
+                + (showsForecast(store, enabled: showForecast, metrics: metrics) ? IslandLayout.forecastExtra(metrics) : 0)
+        let content = CGFloat(metrics.cardHeader) + 8 + gauge + (showCost ? IslandLayout.costExtra(metrics) : 0)
         return CGFloat(metrics.card(Double(content)))
     }
 
@@ -45,7 +46,9 @@ struct ClaudeBlock: View {
                 ringBody
             } else {
                 // Pinned to the height `height(...)` assumes, so the card never clips or leaves a gap.
-                barBody.frame(height: IslandLayout.claudeBarBody + (showsForecast ? IslandLayout.forecastExtra : 0), alignment: .top)
+                barBody.frame(
+                    height: IslandLayout.claudeBarBody(metrics) + (showsForecast ? IslandLayout.forecastExtra(metrics) : 0),
+                    alignment: .top)
             }
             if showCost { costTiles }
         }
@@ -72,21 +75,21 @@ struct ClaudeBlock: View {
             }
             .frame(width: CGFloat(metrics.ringSize), height: CGFloat(metrics.ringSize))
             VStack(alignment: .leading, spacing: metrics.rowHasMeta ? 7 : 3) {
-                Text("Sessão · 5 h").font(.caption2).foregroundStyle(Color(palette.textSecondary))
+                Text("Sessão · 5 h").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
                 resetLabel(store.sessionResetsAt, prefix: "reinicia em")
                 if showsForecast, let eta = store.sessionExhaustsAt {
                     Label("esgota às \(eta.formatted(date: .omitted, time: .shortened))", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
+                        .font(metrics.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
                         .padding(.horizontal, 8).padding(.vertical, 3)
                         .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
                 }
                 if showWeekly, let weekly = store.weeklyFraction {
                     HStack(spacing: 6) {
-                        Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary))
+                        Text("Semana").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
                         weeklyBar(weekly)
-                        Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                        Text("\(Int((weekly * 100).rounded()))%").font(metrics.caption2.monospacedDigit()).foregroundStyle(
                             Color(palette.textSecondary))
-                        if columnWidth >= islandWideColumn { resetLabel(store.weeklyResetsAt, prefix: "·") }
+                        if columnWidth >= metrics.type(islandWideColumn) { resetLabel(store.weeklyResetsAt, prefix: "·") }
                         weeklyBadges
                     }
                     .help(weeklyHelp)
@@ -101,7 +104,7 @@ struct ClaudeBlock: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline) {
                 Text("\(store.isEstimate ? "≈" : "")\(Int((store.sessionFraction * 100).rounded()))%")
-                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .font(.system(size: metrics.type(34), weight: .semibold, design: .rounded))
                     .foregroundStyle(color(store.sessionFraction))
                     .contentTransition(.numericText())
                 Spacer()
@@ -115,18 +118,19 @@ struct ClaudeBlock: View {
                     "Ao ritmo atual, esgota às \(eta.formatted(date: .omitted, time: .shortened))",
                     systemImage: "exclamationmark.triangle.fill"
                 )
-                .font(.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
+                .font(metrics.caption2.weight(.medium)).foregroundStyle(Color(palette.amber))
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(Capsule().fill(Color(palette.amber).opacity(0.16)))
             }
             if showWeekly, let weekly = store.weeklyFraction {
                 HStack(spacing: 8) {
-                    Text("Semana").font(.caption2).foregroundStyle(Color(palette.textSecondary)).frame(width: 44, alignment: .leading)
+                    Text("Semana").font(metrics.caption2).foregroundStyle(Color(palette.textSecondary)).frame(
+                        width: metrics.type(44), alignment: .leading)
                     weeklyBar(weekly)
-                    Text("\(Int((weekly * 100).rounded()))%").font(.caption2.monospacedDigit()).foregroundStyle(
+                    Text("\(Int((weekly * 100).rounded()))%").font(metrics.caption2.monospacedDigit()).foregroundStyle(
                         Color(palette.textSecondary)
                     )
-                    .frame(width: 30, alignment: .trailing)
+                    .frame(width: metrics.type(30), alignment: .trailing)
                     resetLabel(store.weeklyResetsAt, prefix: "·")
                     weeklyBadges
                 }
@@ -168,11 +172,14 @@ struct ClaudeBlock: View {
 
     private func tile(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(title).font(.caption2).foregroundStyle(Color(palette.textSecondary))
-            Text(value).font(.caption.weight(.semibold).monospacedDigit())
+            Text(title).font(metrics.caption2).foregroundStyle(Color(palette.textSecondary))
+            Text(value).font(metrics.caption.weight(.semibold).monospacedDigit())
         }
         .padding(.horizontal, 9)
-        .frame(maxWidth: .infinity, minHeight: IslandLayout.costTileHeight, maxHeight: IslandLayout.costTileHeight, alignment: .leading)
+        .frame(
+            maxWidth: .infinity, minHeight: IslandLayout.costTileHeight(metrics), maxHeight: IslandLayout.costTileHeight(metrics),
+            alignment: .leading
+        )
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color(palette.text).opacity(0.06)))
     }
 
@@ -230,7 +237,7 @@ struct ClaudeBlock: View {
     }
 
     private func badge(_ text: String, color: ThemeColor) -> some View {
-        Text(text).font(.caption2.weight(.medium)).foregroundStyle(Color(color))
+        Text(text).font(metrics.caption2.weight(.medium)).foregroundStyle(Color(color))
             .padding(.horizontal, 6).padding(.vertical, 1)
             .background(Capsule().fill(Color(color).opacity(0.16)))
             .fixedSize()
@@ -261,7 +268,7 @@ struct ClaudeBlock: View {
     @ViewBuilder private func resetLabel(_ date: Date?, prefix: String) -> some View {
         if let date {
             TimelineView(.animation(minimumInterval: 30, paused: contentHidden)) { context in
-                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(.caption2).foregroundStyle(
+                Text("\(prefix) \(RemainingTime.string(until: date, now: context.date))").font(metrics.caption2).foregroundStyle(
                     Color(palette.textSecondary))
             }
         }

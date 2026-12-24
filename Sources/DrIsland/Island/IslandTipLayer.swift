@@ -10,6 +10,7 @@ struct IslandTipLayer: View {
     let expandedSize: CGSize
     @State private var size: CGSize = .zero
     @Environment(\.islandPalette) private var palette
+    @Environment(\.islandMetrics) private var metrics
 
     var body: some View {
         if let tip = tips.tip, state.expanded {
@@ -22,9 +23,9 @@ struct IslandTipLayer: View {
                 .frame(width: expandedSize.width, height: expandedSize.height)
                 .overlay(alignment: .topLeading) {
                     Text(tip.text)
-                        .font(.caption2).foregroundStyle(Color(palette.text))
+                        .font(metrics.caption2).foregroundStyle(Color(palette.text))
                         .multilineTextAlignment(.leading)
-                        .frame(width: Self.textWidth(tip.text), alignment: .leading)
+                        .frame(width: textWidth(tip.text), alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 8).padding(.vertical, 5)
                         .background(
@@ -46,11 +47,11 @@ struct IslandTipLayer: View {
     }
 
     /// The bubble is as wide as its longest line (up to 240 pt, then it wraps), so a short tip is a small bubble.
-    private static func textWidth(_ text: String) -> CGFloat {
-        let font = NSFont.systemFont(ofSize: 10)
+    private func textWidth(_ text: String) -> CGFloat {
+        let font = NSFont.systemFont(ofSize: metrics.type(10), weight: .medium)
         let longest =
             text.split(separator: "\n", omittingEmptySubsequences: false)
             .map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return min(ceil(longest) + 4, 224)
+        return min(ceil(longest) + 4, metrics.type(224))
     }
 }

@@ -55,7 +55,7 @@ final class IslandInstance {
     }
 
     /// Panel size: always the maximum, so content height changes never resize the window.
-    private var panelSize: CGSize { IslandLayout.panelSize(metrics) }
+    private var panelSize: CGSize { IslandLayout.panelSize(metrics, screenWidth: screenFrame.width) }
     /// What is actually visible while expanded (for hover hit-testing).
     private var visibleExpandedSize: CGSize {
         CGSize(width: state.visibleWidth, height: max(state.visibleHeight, state.hitHeight, metrics.height))
@@ -76,7 +76,7 @@ final class IslandInstance {
         let view = IslandView(
             metrics: metrics, expandedSize: panelSize, state: state, store: store, prStore: prStore, jiraStore: jiraStore,
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
-            openSettings: openSettings, screenHeight: screen.frame.height)
+            openSettings: openSettings, screenHeight: screen.frame.height, screenWidth: screen.frame.width)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         host.frame = CGRect(origin: .zero, size: frame.size)
@@ -388,8 +388,7 @@ final class IslandInstance {
                 MainActor.assumeIsolated {
                     guard let self, !self.state.expanded else { return }
                     self.showHeldPeek()
-                    self.state.showAllPRs = false
-                    self.state.showAllReviews = false
+                    self.state.expandedPRGroups = [:]
                     self.state.showAllJira = false
                     self.state.expandedSprintLists = []
                     self.state.showAllApprovals = false

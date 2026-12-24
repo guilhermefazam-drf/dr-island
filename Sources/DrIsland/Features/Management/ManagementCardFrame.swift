@@ -30,7 +30,7 @@ struct ManagementCardFrame<Accessory: View, Content: View, Footer: View>: View {
             HStack(spacing: 6) {
                 footer; Spacer(minLength: 0)
             }
-            .frame(height: IslandLayout.managementSummary)
+            .frame(height: IslandLayout.managementSummary(metrics))
         }
         .frame(
             maxWidth: .infinity, minHeight: IslandLayout.managementCardContent(metrics),

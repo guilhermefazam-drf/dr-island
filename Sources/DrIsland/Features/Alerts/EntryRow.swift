@@ -10,7 +10,7 @@ struct EntryRow: View {
     @Environment(\.islandMetrics) private var metrics
 
     /// A history row: a little shorter than a list row, since it is a single line.
-    nonisolated static func height(_ m: IslandMetrics) -> CGFloat { m.rowHasMeta ? 26 : 20 }
+    nonisolated static func height(_ m: IslandMetrics) -> CGFloat { m.room(m.rowHasMeta ? 26 : 20) }
 
     /// "agora", "5 min", "2 h", "ontem".
     static func relative(_ date: Date, now: Date) -> String {
