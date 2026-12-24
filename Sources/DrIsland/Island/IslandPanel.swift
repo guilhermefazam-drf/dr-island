@@ -43,12 +43,13 @@ final class IslandPanel: NSPanel {
         {
             let now = NSEvent.mouseLocation
             let delta = CGVector(dx: now.x - start.x, dy: now.y - start.y)
+            let centre = CGPoint(x: zone.midX + delta.dx, y: zone.midY + delta.dy)
             if next.type == .leftMouseUp {
-                onDrag(dragging ? .ended(dropCentre: CGPoint(x: zone.midX + delta.dx, y: zone.midY + delta.dy)) : .click)
+                onDrag(dragging ? .ended(centre: centre) : .click)
                 return
             }
             if !dragging, IslandPlacement.isDrag(from: start, to: now) { dragging = true }
-            if dragging { onDrag(.moved(delta)) }
+            if dragging { onDrag(.moved(delta, centre: centre)) }
         }
     }
 

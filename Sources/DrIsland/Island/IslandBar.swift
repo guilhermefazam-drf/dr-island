@@ -20,6 +20,8 @@ struct IslandBar: View {
         .monospacedDigit()
         .foregroundStyle(Color.white.opacity(0.9))
         .lineLimit(1)
+        .contentTransition(.numericText())
+        .animation(.snappy(duration: 0.3), value: parts)
         .padding(.horizontal, 14)
     }
 
@@ -39,8 +41,9 @@ struct IslandBar: View {
         case .music(let title):
             HStack(spacing: 4) {
                 Image(systemName: "music.note").font(.system(size: 10, weight: .semibold))
-                MarqueeText(text: title, font: .system(size: 11, weight: .medium), color: Color.white.opacity(0.8))
-                    .frame(maxWidth: 110)
+                // Cut short, not sliding: the bar is up all day, and a moving title would redraw it all day too.
+                Text(title).font(.system(size: 11, weight: .medium)).foregroundStyle(Color.white.opacity(0.8))
+                    .truncationMode(.tail)
             }
         }
     }

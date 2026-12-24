@@ -191,10 +191,18 @@ final class IslandController {
             screenFrame: screen.frame, size: CGSize(width: m.width, height: m.height), centerOffset: m.centerOffset)
     }
 
+    /// The closed island at `placement` on `screen`, in screen coordinates.
+    static func closedRect(at placement: IslandPlacement?, on screen: NSScreen) -> CGRect {
+        let m = currentMetrics(for: screen, placement: placement)
+        return placement?.barRect(screen: screen.frame, visible: screen.visibleFrame, barHeight: m.height)
+            ?? NotchGeometry.topCenteredFrame(
+                screenFrame: screen.frame, size: CGSize(width: m.width, height: m.height), centerOffset: m.centerOffset)
+    }
+
     /// Fine-tuning only applies to real notches; the pill on other screens keeps its fixed size, and off-centre it
     /// becomes the bar (`IslandPlacement.barWidth` wide, as tall as the menu bar), which everything drawn around the
     /// pill then follows. A bar dragged out of the notch is measured as on a screen without one.
-    private func currentMetrics(for screen: NSScreen, placement: IslandPlacement?) -> NotchMetrics {
+    private static func currentMetrics(for screen: NSScreen, placement: IslandPlacement?) -> NotchMetrics {
         if placement != nil {
             var bar = NotchGeometry.metrics(
                 screenWidth: screen.frame.width, safeAreaTop: 0, auxLeftWidth: nil, auxRightWidth: nil,
@@ -202,13 +210,13 @@ final class IslandController {
             bar.width = IslandPlacement.barWidth
             return bar
         }
-        var m = Self.detectedMetrics(for: screen)
+        var m = detectedMetrics(for: screen)
         guard m.hasNotch else { return m }
         let defaults = UserDefaults.standard
         // The width from the menu bar areas is one physical pixel (0.5 pt at 2x) short of the black cut-out, which left
         // the border partly hidden behind it; the user's own adjustment comes on top.
-        m.width = max(40, m.width + Self.notchPadding + defaults.double(forKey: SettingsKey.notchWidthAdjust))
-        m.centerOffset += Self.notchShift
+        m.width = max(40, m.width + notchPadding + defaults.double(forKey: SettingsKey.notchWidthAdjust))
+        m.centerOffset += notchShift
         m.height = max(16, m.height + defaults.double(forKey: SettingsKey.notchHeightAdjust))
         return m
     }
@@ -234,7 +242,7 @@ final class IslandController {
                     focusStore: focusStore, managementStore: managementStore, openSettings: openSettings)
             instances[id] = instance
             let placement = Self.placement(for: screen)
-            instance.update(screen: screen, metrics: currentMetrics(for: screen, placement: placement), placement: placement)
+            instance.update(screen: screen, metrics: Self.currentMetrics(for: screen, placement: placement), placement: placement)
         }
         for (id, instance) in instances where !seen.contains(id) {
             instance.close()

@@ -78,8 +78,17 @@ struct KPITile: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
                 SourceTile(icon: model.icon, source: model.source)
-                Text(model.title).font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
+                let title = Text(model.title).font(.system(size: CGFloat(metrics.metaSize), weight: .semibold))
                     .foregroundStyle(Color(palette.textSecondary)).lineLimit(1)
+                if model.controls.isEmpty {
+                    title
+                } else {
+                    // Beside the buttons of a narrow tile it is the whole title or none: the icon already says it.
+                    ViewThatFits(in: .horizontal) {
+                        title.fixedSize()
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                }
                 Spacer(minLength: 4)
                 controls
             }

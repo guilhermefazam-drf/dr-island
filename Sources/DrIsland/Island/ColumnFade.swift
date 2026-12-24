@@ -23,4 +23,14 @@ struct ColumnFade: ViewModifier {
 
 extension View {
     func columnFade(active: Bool) -> some View { modifier(ColumnFade(active: active)) }
+
+    /// Fades the right end of a row that scrolls sideways, so the card cut there reads as "there is more".
+    func sideFade() -> some View {
+        mask {
+            HStack(spacing: 0) {
+                Rectangle()
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 36)
+            }
+        }
+    }
 }

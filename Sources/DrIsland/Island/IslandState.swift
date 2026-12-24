@@ -42,9 +42,16 @@ final class IslandState {
     var openNotice: [PRChange] = []
     /// An app is in full screen on this island's display: the border and the notification dots stay hidden (the mini island still shows).
     var fullscreen = false
-    /// The liquid stretch of the closed island while it is dragged or lands (`LiquidDrag`, `LiquidEffect`).
-    var liquidAngle: CGFloat = 0
-    var liquidAmount: CGFloat = 0
+    /// How the closed island gives while it is dragged, and as it lands (`LiquidDrag`, `LiquidEffect`).
+    var stretch: CGFloat = 0
+    /// A little over 1 while it is held.
+    var lift: CGFloat = 1
+    /// Held in the air by the pointer (or on its way to an edge): round all over, with a shadow under it.
+    var lifted = false
+    /// Turning into another closed shape (the pill into the bar, the bar into the column on a side): only a black shape of
+    /// `shape`'s size is drawn, and what is written on the island waits until it has settled.
+    var arriving = false
+    var shape = CGSize.zero
     /// The launch splash has not played yet: the border and the dots wait for it. Cleared when the mini island folds back
     /// (or by `IslandInstance` if the splash never shows).
     var splashPending = IslandOverrides.showsSplash

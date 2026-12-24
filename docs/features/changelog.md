@@ -4,9 +4,13 @@
 
 ## Por lançar
 
+- [Ilha arrastável](./draggable-island.md) para qualquer borda do ecrã, com a posição guardada por ecrã: barrinha em cima e em baixo, coluna nas laterais.
+- Arrastar mostra um contorno no sítio onde a ilha vai encaixar; ao largar, ela voa até lá com uma mola que continua a velocidade do gesto e muda de forma pelo caminho.
+- Fora do centro, a faixa aberta empilha os cards em colunas equilibradas, e o painel lateral tem saudação, estado da ligação e sino dos avisos.
+- Corrigido: a barra de progresso da música animava 0,5 s em cada segundo e redesenhava o painel (~18 % de CPU com a ilha aberta em Camadas; agora ~1 %, medido na build de release em modo demo). Com a música em pausa, o relógio do card também para.
 - Corrigido: o ponto que pulsa no burndown redesenhava o gráfico sem parar (33–37 % de CPU com a ilha aberta), também fora do ecrã, depois de voltar da «Gestão» à vista geral. Agora pulsa três vezes e para, e a página que não se vê fica em pausa (medido na build de release: 0 % nas duas páginas).
 - A primeira leitura dos transcripts do Claude em cada arranque procura os campos nos bytes, sem converter cada linha em texto: ~1 GB (210 ficheiros) passou de ~5,9 s para ~0,8 s de CPU, com os mesmos registos.
-- As alturas da ilha contam os números do Bento sem construir cada mosaico, e uma task só decide uma vez se está bloqueada: 8 ciclos de abrir e fechar passaram de 3,06 s para 2,69 s de CPU (modo demo).
+- As alturas da ilha contam os números do Bento sem construir cada mosaico, e uma task só decide uma vez se está bloqueada: 8 ciclos de abrir e fechar passaram de 3,06 s para 2,75 s de CPU (modo demo).
 
 ## v1.3.0 (24/dez/2026)
 

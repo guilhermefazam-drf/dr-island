@@ -15,11 +15,14 @@ struct IslandSideBar: View {
     /// The alert pulse, in the change's colour, while it flashes.
     var pulseColor: Color = .clear
     var pulseOpacity: Double = 0
+    /// Held in the air: round all over, with a shadow.
+    var lifted = false
+    /// The black column's size while it is still turning into this shape (nil = it has); nothing else shows until then.
+    var shape: CGSize?
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: leftEdge ? 0 : 12, bottomLeadingRadius: leftEdge ? 0 : 12,
-            bottomTrailingRadius: leftEdge ? 12 : 0, topTrailingRadius: leftEdge ? 12 : 0)
+        let outline = UnevenRoundedRectangle.island(at: leftEdge ? .left : .right, floating: lifted, radius: 12)
+        let ring = SideBarRing(leftEdge: leftEdge, closed: lifted)
         VStack(spacing: 10) {
             ForEach(Array(parts.enumerated()), id: \.offset) { _, part in view(for: part) }
         }
@@ -28,20 +31,27 @@ struct IslandSideBar: View {
         .foregroundStyle(Color.white.opacity(0.9))
         .lineLimit(1)
         .minimumScaleFactor(0.7)
+        .opacity(shape == nil ? 1 : 0)
         .frame(width: IslandPlacement.sideBarSize.width, height: IslandPlacement.sideBarSize.height)
-        .background(shape.fill(Color.black))
+        .background {
+            outline.fill(Color.black).shadow(color: .black.opacity(lifted ? 0.45 : 0), radius: 14, y: 7)
+                .frame(
+                    width: shape?.width ?? IslandPlacement.sideBarSize.width,
+                    height: shape?.height ?? IslandPlacement.sideBarSize.height)
+        }
         .overlay {
             ZStack {
-                shape.stroke(Color.white.opacity(0.14), lineWidth: thickness)
+                ring.stroke(Color.white.opacity(0.14), lineWidth: thickness)
                 if let claudeFraction, claudeFraction > 0.001 {
-                    shape.trim(from: 0, to: claudeFraction)
+                    ring.trim(from: 0, to: claudeFraction)
                         .stroke(claudeColor, style: StrokeStyle(lineWidth: thickness, lineCap: .round))
                         .shadow(color: claudeColor.opacity(0.5), radius: 3)
                 }
-                shape.stroke(pulseColor, style: StrokeStyle(lineWidth: thickness + 1.5))
+                ring.stroke(pulseColor, style: StrokeStyle(lineWidth: thickness + 1.5))
                     .shadow(color: pulseColor.opacity(0.9), radius: 7)
                     .opacity(pulseOpacity)
             }
+            .opacity(shape == nil ? 1 : 0)
         }
     }
 

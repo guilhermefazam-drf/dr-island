@@ -107,12 +107,12 @@ struct MusicBlock: View {
     }
 
     private func progress(_ playing: NowPlaying) -> some View {
-        TimelineView(.animation(minimumInterval: 1, paused: contentHidden)) { context in
+        TimelineView(.animation(minimumInterval: 1, paused: contentHidden || !playing.isPlaying)) { context in
             let position = playing.currentPosition(now: context.date) ?? 0
             let length = playing.duration ?? 1
             HStack(spacing: 6) {
                 Text(Self.clock(position)).frame(width: metrics.type(34), alignment: .trailing)
-                UsageBar(fraction: position / length, color: Color(palette.text).opacity(0.85), height: 3.5)
+                UsageBar(fraction: position / length, color: Color(palette.text).opacity(0.85), height: 3.5, glides: false)
                 Text(Self.clock(length)).frame(width: metrics.type(34), alignment: .leading)
             }
             .font(.system(size: metrics.type(9)).monospacedDigit()).foregroundStyle(Color(palette.textSecondary))

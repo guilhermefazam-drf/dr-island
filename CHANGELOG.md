@@ -4,10 +4,15 @@ Todas as alterações relevantes. O formato segue o [Keep a Changelog](https://k
 
 ## [Por publicar]
 
+### Adicionado
+- Ilha arrastável: podes levá-la para qualquer borda do ecrã (no notch, com ⌘). Em cima ou em baixo fica uma barrinha com os números do dia; numa lateral, uma coluna fina. A posição fica guardada por ecrã e repõe-se em Definições → Geral.
+- Enquanto a arrastas, um contorno mostra onde vai encaixar; ao largar, voa até lá com a velocidade do gesto e muda de forma pelo caminho. Respeita «Reduzir movimento».
+
 ### Corrigido
+- Com música a tocar, a barra de progresso do card da música gastava perto de um quinto de um núcleo do processador com a ilha aberta.
 - O ponto que pulsa no burndown gastava cerca de um terço de um núcleo do processador enquanto a ilha estivesse aberta, mesmo depois de voltar à vista geral. Agora pulsa três vezes e para.
 - A primeira leitura dos transcripts do Claude, em cada arranque, gasta cerca de 7 vezes menos processador.
-- Abrir e fechar a ilha gasta cerca de 12 % menos processador.
+- Abrir e fechar a ilha gasta cerca de 10 % menos processador.
 
 ## [1.3.0] — 2026-12-24
 

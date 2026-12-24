@@ -44,14 +44,25 @@ final class IslandInstance {
     private var hoverWork: DispatchWorkItem?
     private var restingHover = RestingHover(delay: IslandInstance.hoverDelay)
     private static let hoverDelay: TimeInterval = 0.4
-    /// The panel's frame when the current drag started; nil while not dragging.
-    private var dragOrigin: CGRect?
+    private var isDragging = false
     /// The last drag reading and when it came, for the liquid stretch (`LiquidDrag`).
     private var lastDragDelta = CGVector.zero
     private var lastDragTime = Date()
     private var dragVelocity = CGVector.zero
     /// Springs the stretch back once the pointer stops moving (no drag event comes while it rests).
     private var liquidSettleWork: DispatchWorkItem?
+    /// Where the panel belongs; it is only away from it while the island is dragged or flying back.
+    private var homeFrame = CGRect.zero
+    /// How far from home the island was let go: a panel rebuilt for the new place starts there, not at its destination.
+    private var arrival = CGVector.zero
+    private var flight: DisplayTicker?
+    private let dropHint = IslandDropHint()
+    private var hintedEdge: IslandPlacement.Edge??
+    /// How much bigger the island gets when it is picked up.
+    private static let liftScale: CGFloat = 1.05
+    /// How far the panel reaches past the edge the island is docked to: room for its glow and its shadow, and for the
+    /// long shape it may still have when it arrives (the bar turning into the column on a side, and back).
+    private static let bleed: CGFloat = 160
 
     init(
         store: UsageStore, prStore: PullRequestStore, jiraStore: JiraStore, musicStore: MusicStore, costStore: CostStore,
@@ -117,6 +128,8 @@ final class IslandInstance {
         // AppKit rounds the panel's origin to whole points on some displays (a notch shift of 0.5 pt ends up as 0), so the frame
         // is compared with a tolerance: an exact match rebuilt the whole view on every settings change and cut its animations short.
         if let panel, unchanged, let locked = panel.lockedFrame, panel.frame.isClose(to: locked) { return }
+        // Something else changed while the island was flying home: it is rebuilt there, not on its way.
+        if flight != nil { settle() }
         metrics = newMetrics
         screenFrame = screen.frame
         visibleFrame = screen.visibleFrame
@@ -132,20 +145,48 @@ final class IslandInstance {
             musicStore: musicStore, costStore: costStore, focusStore: focusStore, managementStore: managementStore,
             openSettings: openSettings, screenHeight: screen.frame.height, screenWidth: screen.frame.width,
             placement: placement, barOffset: barCentreX - frame.midX, sideBarY: sideBarY)
-        let host = NSHostingView(rootView: view)
+        let edge = placement?.edge ?? .top
+        let outer = Self.outset(frame, past: edge)
+        let host = NSHostingView(rootView: view.padding(Self.side(of: edge), Self.bleed))
         host.sizingOptions = []
-        host.frame = CGRect(origin: .zero, size: frame.size)
+        host.frame = CGRect(origin: .zero, size: outer.size)
 
         if panel == nil {
-            panel = IslandPanel(frame: frame)
+            panel = IslandPanel(frame: outer)
             panel?.dragZone = { [weak self] in MainActor.assumeIsolated { self?.dragRect } }
             panel?.onDrag = { [weak self] event in MainActor.assumeIsolated { self?.handleDrag(event) } }
         }
         panel?.contentView = host
-        panel?.lockedFrame = frame
-        panel?.setFrame(frame, display: true)
+        homeFrame = outer
+        movePanel(by: arrival)
         panel?.orderFrontRegardless()
         startFullscreenWatch()
+    }
+
+    private static func side(of edge: IslandPlacement.Edge) -> Edge.Set {
+        switch edge {
+        case .top: .top
+        case .bottom: .bottom
+        case .left: .leading
+        case .right: .trailing
+        }
+    }
+
+    private static func outset(_ frame: CGRect, past edge: IslandPlacement.Edge) -> CGRect {
+        var outer = frame
+        switch edge {
+        case .top: outer.size.height += bleed
+        case .bottom: outer.origin.y -= bleed; outer.size.height += bleed
+        case .left: outer.origin.x -= bleed; outer.size.width += bleed
+        case .right: outer.size.width += bleed
+        }
+        return outer
+    }
+
+    private func movePanel(by offset: CGVector) {
+        let frame = homeFrame.offsetBy(dx: offset.dx, dy: offset.dy)
+        panel?.lockedFrame = frame
+        panel?.setFrame(frame, display: true)
     }
 
     /// Hides the border and dots while an app is in full screen. The Space change is reported as it starts, but the
@@ -207,6 +248,8 @@ final class IslandInstance {
         spaceObserver = nil
         cancelCollapse()
         panel?.orderOut(nil)
+        endFlight()
+        dropHint.hide()
         panel?.contentView = nil
         panel = nil
     }
@@ -408,7 +451,7 @@ final class IslandInstance {
     /// The closed pill or bar while it can be dragged; around the notch only with ⌘ held (it opens on hover).
     private var dragRect: CGRect? {
         guard IslandPlacement.canDrag(inNotch: metrics.hasNotch, commandHeld: NSEvent.modifierFlags.contains(.command)), !state.expanded,
-            !previewing, !hiddenForFullscreen, panel != nil
+            !previewing, !hiddenForFullscreen, panel != nil, flight == nil
         else { return nil }
         if let placement { return placement.barRect(screen: screenFrame, visible: visibleFrame, barHeight: metrics.height) }
         return NotchGeometry.topCenteredFrame(
@@ -416,7 +459,7 @@ final class IslandInstance {
     }
 
     func mouseMoved(at point: CGPoint) {
-        guard !previewing, dragOrigin == nil, !hiddenForFullscreen else { return }
+        guard !previewing, !isDragging, flight == nil, !hiddenForFullscreen else { return }
         // The panel is always max size, so only catch clicks over the visible island, the music controls and the bar that
         // can be dragged; everywhere else passes through. Also with hover off: an island opened by the shortcut must not
         // take the clicks around it.
@@ -453,7 +496,7 @@ final class IslandInstance {
                 guard let self else { return }
                 self.hoverWork = nil
                 // A button held down is the start of a drag, not a hover.
-                guard self.restingHover.isResting(at: Date()), self.dragOrigin == nil, NSEvent.pressedMouseButtons == 0,
+                guard self.restingHover.isResting(at: Date()), !self.isDragging, self.flight == nil, NSEvent.pressedMouseButtons == 0,
                     self.hotRect.contains(NSEvent.mouseLocation)
                 else { return }
                 self.restingHover.reset()
@@ -470,41 +513,19 @@ final class IslandInstance {
         hoverWork = nil
     }
 
-    /// Dragging moves the whole panel; letting go saves where it settled, and the controller then rebuilds the
-    /// island there (`update`). A click opens it.
+    // MARK: Drag
+
+    /// Dragging moves the whole panel. Letting go picks the edge it is headed for, rebuilds the island there (`update`)
+    /// and flies it home from where it was. A click opens it.
     private func handleDrag(_ event: IslandDragEvent) {
-        guard let panel else { return }
         switch event {
-        case .moved(let delta):
-            if dragOrigin == nil {
-                dragOrigin = panel.lockedFrame ?? panel.frame
-                cancelHoverOpen()
-                peekWork?.cancel()
-                state.peek = []
-                lastDragDelta = .zero
-                lastDragTime = Date()
-                dragVelocity = .zero
-            }
-            guard let origin = dragOrigin else { return }
-            let moved = origin.offsetBy(dx: delta.dx, dy: delta.dy)
-            panel.lockedFrame = moved
-            panel.setFrame(moved, display: true)
+        case .moved(let delta, let centre):
+            if !isDragging { pickUp() }
+            movePanel(by: delta)
             stretch(towards: delta)
-        case .ended(let dropCentre):
-            // Back where it was first: dropped in the same place, `update` sees no change and must find it there.
-            if let origin = dragOrigin {
-                panel.lockedFrame = origin
-                panel.setFrame(origin, display: true)
-            }
-            dragOrigin = nil
-            liquidSettleWork?.cancel()
-            // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
-            panel.ignoresMouseEvents = true
-            let notch = NSScreen.screens.first { $0.stableID == screenID }.flatMap(IslandController.notchRect(for:))
-            let target = IslandPlacement.snap(dropCentre: dropCentre, screen: screenFrame, visible: visibleFrame, notch: notch)
-            ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
-            if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
-            land(on: target?.edge)
+            hint(from: centre)
+        case .ended(let centre):
+            drop(at: centre)
         case .click:
             cancelHoverOpen()
             setExpanded(true, reason: "clique")
@@ -512,47 +533,147 @@ final class IslandInstance {
     }
 
     private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    private var screen: NSScreen? { NSScreen.screens.first { $0.stableID == screenID } }
 
-    /// Stretches the island along the drag, more the faster it goes, and lets it spring back with a wobble when the
-    /// pointer stops. Screen y points up and the view's down; at the bottom the view is mirrored, so it points up too.
+    private func pickUp() {
+        isDragging = true
+        cancelHoverOpen()
+        peekWork?.cancel()
+        state.peek = []
+        lastDragDelta = .zero
+        lastDragTime = Date()
+        dragVelocity = .zero
+        hintedEdge = nil
+        withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.7)) {
+            state.lifted = true
+            if !reduceMotion { state.lift = Self.liftScale }
+        }
+    }
+
+    /// Where the island would settle if it were let go with its centre at `centre`, at the speed it has now.
+    private func target(from centre: CGPoint, on screen: NSScreen) -> IslandPlacement? {
+        // A debug placement is never left.
+        if let fixed = IslandOverrides.placement { return fixed }
+        return IslandPlacement.snap(
+            dropCentre: LiquidDrag.projected(centre, velocity: dragVelocity), screen: screenFrame, visible: visibleFrame,
+            notch: IslandController.notchRect(for: screen))
+    }
+
+    /// Outlines the place it would settle, with a tap on the trackpad when that moves to another edge.
+    private func hint(from centre: CGPoint) {
+        guard let screen else { return }
+        let target = target(from: centre, on: screen)
+        dropHint.show(IslandController.closedRect(at: target, on: screen), edge: target?.edge, on: screen, reduceMotion: reduceMotion)
+        if let hintedEdge, hintedEdge != target?.edge {
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+        }
+        hintedEdge = .some(target?.edge)
+    }
+
+    private func drop(at centre: CGPoint) {
+        dropHint.hide()
+        liquidSettleWork?.cancel()
+        isDragging = false
+        // The rebuilt panel may now cover the pointer: stay click-through until the next movement says otherwise.
+        panel?.ignoresMouseEvents = true
+        guard let screen else { settle(); return }
+        let target = target(from: centre, on: screen)
+        let old = IslandController.closedRect(at: placement, on: screen), new = IslandController.closedRect(at: target, on: screen)
+        ErrorLog.record("Ilha", "arrastada para \(target?.label ?? "o centro") ecrã=\(screenID)")
+        if !reduceMotion {
+            arrival = CGVector(dx: centre.x - new.midX, dy: centre.y - new.midY)
+            withTransaction(Transaction(animation: nil)) {
+                // It starts as the shape it had in the hand.
+                state.arriving = old.size != new.size
+                state.shape = old.size
+            }
+        }
+        // Saving it brings the controller back through `update`, which builds the island at the new place, `arrival` away.
+        if IslandOverrides.placement == nil { Settings.setPlacement(target, forScreen: screenID) }
+        guard !reduceMotion else { settle(); return }
+        fly(to: target?.edge, size: new.size)
+    }
+
+    /// Springs the panel home from `arrival`, carrying on the speed of the gesture, while the island takes its new shape.
+    private func fly(to edge: IslandPlacement.Edge?, size: CGSize) {
+        guard let panel else { settle(); return }
+        let spring = SpringFlight(from: arrival, velocity: dragVelocity)
+        var landed = false
+        flight?.stop()
+        flight = DisplayTicker(window: panel) { [weak self] time in
+            guard let self else { return }
+            if time == 0 {
+                // Not before the first frame: the new island has to be drawn in its old shape once, to change from it.
+                withAnimation(.spring(response: 0.36, dampingFraction: 0.84)) {
+                    self.state.shape = size
+                    self.state.lift = 1
+                    self.state.stretch = 0
+                }
+            }
+            // The numbers come back once the shape is as good as done.
+            if self.state.arriving, time > 0.34 { withAnimation(.easeOut(duration: 0.22)) { self.state.arriving = false } }
+            let offset = spring.offset(at: time)
+            if !landed, hypot(offset.dx, offset.dy) < Self.landingDistance {
+                landed = true
+                let before = spring.offset(at: time - 0.016)
+                self.land(on: edge, speed: hypot(offset.dx - before.dx, offset.dy - before.dy) / 0.016)
+            }
+            if spring.isSettled(at: time) { self.settle() } else { self.movePanel(by: offset) }
+        }
+    }
+    /// Close enough to the edge to count as touching it.
+    private static let landingDistance: CGFloat = 14
+
+    /// It touches the edge: the corners there square off, and it gives a little with the speed it still had.
+    private func land(on edge: IslandPlacement.Edge?, speed: CGFloat) {
+        NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.9)) { state.lifted = false }
+        withAnimation(.easeOut(duration: 0.09)) {
+            state.stretch = LiquidDrag.landing(on: edge, speed: speed)
+        } completion: { [weak self] in
+            withAnimation(.spring(response: 0.38, dampingFraction: 0.62)) { self?.state.stretch = 0 }
+        }
+    }
+
+    /// At home and at rest, whichever way it got there.
+    private func settle() {
+        endFlight()
+        arrival = .zero
+        movePanel(by: .zero)
+        if state.lifted { state.lifted = false }
+        if state.arriving { state.arriving = false }
+        if state.lift != 1 { state.lift = 1 }
+        if reduceMotion { state.stretch = 0 }
+    }
+
+    private func endFlight() {
+        flight?.stop()
+        flight = nil
+    }
+
+    /// Stretches the island along the drag, more the faster it goes, and lets it spring back when the pointer stops.
     private func stretch(towards delta: CGVector) {
-        guard !reduceMotion else { return }
         let now = Date()
         let sample = LiquidDrag.velocity(delta: delta, previous: lastDragDelta, interval: now.timeIntervalSince(lastDragTime))
         lastDragDelta = delta
         lastDragTime = now
         dragVelocity = LiquidDrag.smoothed(dragVelocity, sample)
-        let flip: CGFloat = placement?.edge == .bottom ? 1 : -1
-        let speed = hypot(dragVelocity.dx, dragVelocity.dy)
-        let amount = LiquidDrag.amount(speed: speed)
-        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.75)) {
-            if amount > 0.01 { state.liquidAngle = atan2(dragVelocity.dy * flip, dragVelocity.dx) }
-            state.liquidAmount = amount
+        if !reduceMotion {
+            withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.86)) {
+                state.stretch = LiquidDrag.stretch(velocity: dragVelocity)
+            }
         }
         liquidSettleWork?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            self.dragVelocity = .zero
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.35)) { self.state.liquidAmount = 0 }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                // At rest, letting go now drops it right here.
+                self.dragVelocity = .zero
+                withAnimation(.spring(response: 0.36, dampingFraction: 0.68)) { self.state.stretch = 0 }
+            }
         }
         liquidSettleWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08, execute: work)
-    }
-
-    /// The island lands flattened against its edge and wobbles back into shape, once it was rebuilt there.
-    private func land(on edge: IslandPlacement.Edge?) {
-        guard !reduceMotion else {
-            state.liquidAmount = 0
-            return
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
-            guard let self else { return }
-            withTransaction(Transaction(animation: nil)) {
-                self.state.liquidAngle = LiquidDrag.landingAngle(for: edge)
-                self.state.liquidAmount = LiquidDrag.landingSquash
-            }
-            withAnimation(.spring(response: 0.45, dampingFraction: 0.3)) { self.state.liquidAmount = 0 }
-        }
     }
 
     /// With `DR_ISLAND_TRACE_ISLAND=1`, one line per open/close in errors.log, so an island that stays open leaves the

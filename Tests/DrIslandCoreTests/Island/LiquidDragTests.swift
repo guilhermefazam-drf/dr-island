@@ -5,6 +5,7 @@ import Testing
 @Suite struct LiquidDragTests {
     @Test func restingIslandIsNotStretched() {
         #expect(LiquidDrag.amount(speed: 0) == 0)
+        #expect(LiquidDrag.stretch(velocity: .zero) == 0)
     }
 
     @Test func fasterDragStretchesMoreButNeverPastTheLimit() {
@@ -28,47 +29,48 @@ import Testing
         #expect(abs(s.dy - 50) < 0.001)
     }
 
+    @Test func stretchesTheWayItMoves() {
+        #expect(LiquidDrag.stretch(velocity: CGVector(dx: 2000, dy: 0)) > 0.05)
+        #expect(LiquidDrag.stretch(velocity: CGVector(dx: 0, dy: 2000)) < -0.05)
+        #expect(LiquidDrag.stretch(velocity: CGVector(dx: -900, dy: 0)) == LiquidDrag.stretch(velocity: CGVector(dx: 900, dy: 0)))
+    }
+
+    @Test func diagonalDragKeepsTheShape() {
+        #expect(abs(LiquidDrag.stretch(velocity: CGVector(dx: 1500, dy: -1500))) < 1e-9)
+    }
+
     @Test func stretchKeepsTheCentreAndTheArea() {
         let c = CGPoint(x: 50, y: 20)
-        let t = LiquidDrag.transform(angle: 0, amount: 0.25, about: c)
+        let t = LiquidDrag.transform(stretch: 0.25, about: c)
         #expect(c.applying(t).isNear(c))
-        #expect(CGPoint(x: 60, y: 20).applying(t).isNear(CGPoint(x: 62.5, y: 20)))
-        #expect(CGPoint(x: 50, y: 30).applying(t).isNear(CGPoint(x: 50, y: 28)))
+        #expect(CGPoint(x: 60, y: 30).applying(t).isNear(CGPoint(x: 62.5, y: 28)))
+        #expect(t.b == 0 && t.c == 0)
     }
 
-    @Test func stretchFollowsTheDirectionOfTheDrag() {
-        let c = CGPoint(x: 0, y: 0)
-        let t = LiquidDrag.transform(angle: .pi / 2, amount: 0.25, about: c)
-        #expect(CGPoint(x: 0, y: 10).applying(t).isNear(CGPoint(x: 0, y: 12.5)))
-        #expect(CGPoint(x: 10, y: 0).applying(t).isNear(CGPoint(x: 8, y: 0)))
+    @Test func liftGrowsItEvenly() {
+        let t = LiquidDrag.transform(stretch: 0, lift: 1.1, about: CGPoint(x: 10, y: 10))
+        #expect(CGPoint(x: 20, y: 0).applying(t).isNear(CGPoint(x: 21, y: -1)))
     }
 
-    @Test func negativeAmountSquashes() {
-        let t = LiquidDrag.transform(angle: 0, amount: -0.2, about: .zero)
-        #expect(CGPoint(x: 10, y: 0).applying(t).isNear(CGPoint(x: 8, y: 0)))
-        #expect(CGPoint(x: 0, y: 8).applying(t).isNear(CGPoint(x: 0, y: 10)))
-    }
-
-    @Test func noAmountLeavesTheIslandAlone() {
-        #expect(LiquidDrag.transform(angle: 1.2, amount: 0, about: CGPoint(x: 3, y: 4)).isIdentityish)
+    @Test func atRestTheIslandIsLeftAlone() {
+        #expect(LiquidDrag.transform(stretch: 0, about: CGPoint(x: 3, y: 4)).isIdentity)
     }
 
     @Test func landingFlattensAgainstTheEdge() {
-        #expect(LiquidDrag.landingAngle(for: .top) == .pi / 2)
-        #expect(LiquidDrag.landingAngle(for: .bottom) == .pi / 2)
-        #expect(LiquidDrag.landingAngle(for: nil) == .pi / 2)
-        #expect(LiquidDrag.landingAngle(for: .left) == 0)
-        #expect(LiquidDrag.landingAngle(for: .right) == 0)
-        #expect(LiquidDrag.landingSquash < 0)
+        #expect(LiquidDrag.landing(on: .top, speed: 900) > 0)
+        #expect(LiquidDrag.landing(on: nil, speed: 900) == LiquidDrag.landing(on: .bottom, speed: 900))
+        #expect(LiquidDrag.landing(on: .left, speed: 900) < 0)
+        #expect(LiquidDrag.landing(on: .right, speed: 0) == 0)
+        #expect(LiquidDrag.landing(on: .top, speed: 1_000_000) == LiquidDrag.maxLandingSquash)
+    }
+
+    @Test func flickCarriesTheDropOn() {
+        let drop = CGPoint(x: 100, y: 100)
+        #expect(LiquidDrag.projected(drop, velocity: .zero) == drop)
+        #expect(LiquidDrag.projected(drop, velocity: CGVector(dx: 1000, dy: -500)).isNear(CGPoint(x: 220, y: 40)))
     }
 }
 
 private extension CGPoint {
     func isNear(_ other: CGPoint) -> Bool { abs(x - other.x) < 0.001 && abs(y - other.y) < 0.001 }
-}
-
-private extension CGAffineTransform {
-    var isIdentityish: Bool {
-        abs(a - 1) < 1e-9 && abs(b) < 1e-9 && abs(c) < 1e-9 && abs(d - 1) < 1e-9 && abs(tx) < 1e-9 && abs(ty) < 1e-9
-    }
 }
